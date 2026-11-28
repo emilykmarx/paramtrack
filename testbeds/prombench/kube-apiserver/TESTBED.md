@@ -44,8 +44,8 @@ VM and run `python3 cc_vm.py check <config> | restart <config> | health | shippe
 details). It hasn't been run yet (written 2026-11-28); if it fails, say how in `result.md`.
 - **Checking a candidate:** the API server has no check command. `cc_vm.py check` does the same checks the API server
   does at start, without serving:
-  - it builds `modules/kube-apiserver/flags/check_flags` in the checkout and runs it in the node, where kind's files
-    are;
+  - it builds the flag check program (paramtrack's `flags/`, with `modules/kube-apiserver/flags/`) in the checkout
+    and runs it in the node, where kind's files are;
   - the checks are parsing the flags (kind's, with the config's in place of the same names), then the options'
     `Complete` and `Validate`.
 

@@ -26,6 +26,9 @@ None of these is large. Details below, with what I checked against the all6 run
 - **Flag list:** taken from the table (168 flags); every flag on the 1.31 reference page is in it
   ([flags/README.md](flags/README.md)), so nothing to re-evaluate.
 - **4 (testbed): implemented** (`KubeAPIServer.FLAG_ROOT`, `flag_args`).
+- **Shared code (2026-11-28):** the flag programs' shared parts moved to paramtrack's [flags/](../../flags/README.md),
+  with `flagkeys.py`; this module's part is [flags/](flags/README.md) (`FLAG_DIR`). Finding the flags statically was
+  considered and rejected (flags/README.md, "Why at run time, not from the AST").
 - **Next:** the concreteconfig skill for the `flags` root, with an ignore file, then a testbed run, which also checks
   the argmatch fix (`GetLease` in the instrumented list).
 

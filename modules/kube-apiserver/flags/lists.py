@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the flags root's lists from flags.json (flag_table.go's output; README.md): flag_keys.txt, the documented keys
+"""Writes the flags root's lists from flags.json (the flag table; README.md): flag_keys.txt, the documented keys
 (every flag, as the docs lists' "<key>\t<type>" lines with pflag's type, e.g. "lease-reuse-duration-seconds\tint64"),
 and transformed.txt (the flags whose values are stored parsed: paramtrack's flagkeys.transformed_keys).
 
@@ -10,8 +10,8 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", "..", ".."))
-import flagkeys  # noqa: E402  (paramtrack's)
+sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "flags"))
+import flagkeys  # noqa: E402  (paramtrack's flags/flagkeys.py)
 
 table = json.load(open(f"{HERE}/flags.json"))
 with open(f"{HERE}/flag_keys.txt", "w") as f:

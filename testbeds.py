@@ -712,7 +712,7 @@ class KubeAPIServer(StaticPod):
                                     "--audit-webhook-batch-max-wait=5s"],
                    "encryption": ["--encryption-provider-config-automatic-reload=true"]}
     RELOADED = ("authentication", "authorization", "encryption")
-    # The root whose config is flags themselves (module.py's "flags" root; paramtrack's flagkeys.py): a JSON object,
+    # The root whose config is flags themselves (module.py's "flags" root; flags/flagkeys.py): a JSON object,
     # flag name => value (or a list: the flag once per element), passed on the command line in place of kind's
     FLAG_ROOT = "flags"
     # Marks the node once the API server has run with an encryption config: it encrypts the resources the config

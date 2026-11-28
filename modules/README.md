@@ -56,11 +56,11 @@
 
 ## Flags
 A config source with `flags: True` is the module's command-line flags, e.g. kube-apiserver's
-`--lease-reuse-duration-seconds`. The keys are a flat list (the flag names), so steps 2 and 4 take them from a flag
-table instead of the Unmarshaler graph and configkeys. [flagkeys.py](../flagkeys.py) describes the table, the
-concrete config's format, and how the sections are drawn.
-- `flag_table(module_dir, out_path)`: writes the flag table (step 2 runs it into its directory, as `flags.json`), e.g.
-  kube-apiserver's [flags/flag_table.go](kube-apiserver/flags/flag_table.go)
+`--lease-reuse-duration-seconds`. Steps 2 and 4 take its keys from a flag table, which a program finds at run time from
+the module's flag sets, instead of from the Unmarshaler graph and configkeys. [flags/README.md](../flags/README.md)
+describes the shared code and what a module adds.
+- `FLAG_DIR`: the module's part of the flag programs (flags/README.md, "Adding a module"), e.g. kube-apiserver's
+  [flags/](kube-apiserver/flags/README.md)
 - `root`: the type the flags are bound to, for the output's paths and sections only
 - The testbed passes the concrete config as flags (e.g. testbeds.py's `KubeAPIServer.FLAG_ROOT`)
 - A module whose targets are all flags roots skips step 1 (no graph needed); step 8 has no graph to draw, so it skips

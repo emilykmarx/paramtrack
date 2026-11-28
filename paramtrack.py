@@ -18,7 +18,7 @@ import sys
 
 import common
 import events  # (the events cut at the run's cutoff, for step 6)
-import flagkeys  # (a root of command-line flags: its keys from the module's flag table, not the graph)
+from flags import flagkeys  # (a root of command-line flags: its keys from the module's flag table, not the graph)
 import layout  # (where a run's step outputs are)
 import modules  # (modules/<module>/module.py: each module's settings and hooks)
 from common import ARGMATCH_LABELS, CONFIGKEYS, GOPLS, STATS, log_command, run, say, source_version
@@ -62,7 +62,7 @@ class Target:
     def __init__(self, m, name, root, docs, ignore, transformed, config, config_files, flags=False):
         self.m, self.name, self.dir, self.root, self.docs = m, name, f"{m.dir}/{name}", root, docs
         self.ignore, self.transformed, self.config, self.config_files_arg = ignore, transformed, config, config_files
-        self.flags = flags  # its keys are the module's command-line flags (flagkeys.py)
+        self.flags = flags  # its keys are the module's command-line flags (flags/flagkeys.py)
 
     def file(self, step, name):
         return f"{self.dir}/{step}/{name}"
@@ -151,7 +151,7 @@ class Workflow:
         m = t.m
         graph = f"{d}/flags_graph.json" if t.flags else self.graph(t)  # (d: the step's .partial directory)
         if t.flags:
-            m.mod.flag_table(m.src, f"{d}/flags.json")
+            flagkeys.write_table(m.mod, m.src, f"{d}/flags.json")
             table = flagkeys.load(f"{d}/flags.json")
             flagkeys.write_full_keys(table, t.root, f"{d}/configkeys_graph.csv")
             flagkeys.write_graph(table, t.root, graph)

@@ -2,11 +2,12 @@
 documentedkeys/README.md for what its config is and the decisions behind the roots)."""
 
 import os
-import subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DOCS = f"{HERE}/documentedkeys"
 FLAGS = f"{HERE}/flags"
+# The module's part of the flag programs (paramtrack's flags/README.md): options.go, table_main.go, check_main.go
+FLAG_DIR = FLAGS
 
 GO_MODULE = "k8s.io/kubernetes"
 # v1.31.1 plus 3 Dockerfile-only commits; go.work includes the staging modules (k8s.io/apiserver, ...), where the
@@ -31,7 +32,8 @@ CONFIG_SOURCES = {
                         "docs": f"{DOCS}/egress_selector_config_keys.txt"},
     "tracing": {"root": f"{_V}/v1beta1.TracingConfiguration",  # --tracing-config-file
                 "docs": f"{DOCS}/tracing_config_keys.txt"},
-    # The command-line flags (flags/README.md): keys from flag_table, not the graph (paramtrack's flagkeys.py)
+    # The command-line flags (flags/README.md): keys from the flag table (FLAG_DIR), not the graph (paramtrack's
+    # flags/flagkeys.py)
     "flags": {"root": "k8s.io/kubernetes/cmd/kube-apiserver/app/options.ServerRunOptions", "flags": True,
               "docs": f"{FLAGS}/flag_keys.txt", "ignore": f"{FLAGS}/ignore.txt",
               "transformed": f"{FLAGS}/transformed.txt"},
@@ -66,17 +68,6 @@ class CustomKeys:
 # The flags root's documented types: pflag's (flags/flag_keys.txt) that aren't strings
 FLAG_NUMBERS = {"int", "int32", "int64", "uint", "float32", "float64", "duration", "quantity", "Level"}
 FLAG_MAPS = {"mapStringString", "stringToString", "colonSeparatedMultimapStringString"}
-
-
-def flag_table(module_dir, out_path, timeout=900):
-    """Write the flags root's flag table (paramtrack's flagkeys.py) to out_path: flags/flag_table.go, run in the
-    checkout"""
-    r = subprocess.run(["go", "run", f"{FLAGS}/flag_table.go"], cwd=module_dir, capture_output=True, text=True,
-                       timeout=timeout)
-    if r.returncode != 0:
-        raise RuntimeError(f"flag_table.go failed ({r.returncode}): {r.stderr[-3000:]}")
-    with open(out_path, "w") as f:
-        f.write(r.stdout)
 
 
 def docs_kind(typ):

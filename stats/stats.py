@@ -679,7 +679,7 @@ def fill_from_run(args):
                                 f"edges; redo its steps from 1 (or point the step dirs at a redone graph)")
     args.configkeys = args.configkeys or need(f"{step('4-configkeys')}/configkeys.csv")
     args.param_values = args.param_values or need(f"{step('4-configkeys')}/param_values.txt")
-    # (a root of flags: step 2's stand-in for the graph, paramtrack's flagkeys.write_graph)
+    # (a root of flags: step 2's stand-in for the graph, flags/flagkeys.write_graph)
     flags_graph = f"{step('2-full-keys')}/flags_graph.json"
     args.graph = args.graph or (flags_graph if os.path.exists(flags_graph) else
                                 need(f"{step('1-unmarshaler-graph')}/unmarshaler_subgraph.text"))

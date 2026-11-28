@@ -7,7 +7,8 @@ manifest) with the config's flags in place of kind's flags of the same names, as
 down.
 
   cc_vm.py check <config>     parse, complete and validate kind's flags with the config's, as the API server does at
-                              start, without serving (modules/kube-apiserver/flags/check_flags, built in the checkout
+                              start, without serving (the flag check program: paramtrack's flags/check.go with
+                              modules/kube-apiserver/flags/, built in the checkout
                               and run in the node, where kind's files are)
   cc_vm.py restart <config>   restart the API server with the config; wait until it serves (if it doesn't within the
                               limit, put back the manifest it ran)
@@ -29,8 +30,10 @@ NODE = "prombench-control-plane"
 MANIFEST = "/etc/kubernetes/manifests/kube-apiserver.yaml"
 ORIGINAL = "/etc/kubernetes/paramtrack-original/kube-apiserver.yaml"  # (testbeds.KubeAPIServer saves kind's there)
 K8S = "/home/emily/go/src/k8s.io/kubernetes"
-CHECK = "/home/emily/projects/config_tracing/paramtrack/modules/kube-apiserver/flags/check_flags/main.go"
-GO = "/usr/local/go/bin/go"
+PARAMTRACK = "/home/emily/projects/config_tracing/paramtrack"
+FLAG_DIR = f"{PARAMTRACK}/modules/kube-apiserver/flags"  # (module.py's FLAG_DIR)
+sys.path.insert(0, f"{PARAMTRACK}/flags")
+import flagkeys  # noqa: E402  (paramtrack's flags/flagkeys.py: the flag programs)
 
 
 def run(cmd, timeout=120, check=True, input=None, cwd=None, env=None):
@@ -99,7 +102,10 @@ def replace_manifest(text, limit=900):
 
 def check(config):
     with tempfile.TemporaryDirectory() as d:
-        run([GO, "build", "-o", f"{d}/check_flags", CHECK], cwd=K8S, timeout=900, env={"CGO_ENABLED": "0"})
+        os.environ["PATH"] = "/usr/local/go/bin:" + os.environ["PATH"]  # (the VM's Go)
+        b = flagkeys.go(K8S, FLAG_DIR, "check", [], build=f"{d}/check_flags")
+        if b.returncode != 0:
+            sys.exit(f"building the flag check program failed ({b.returncode}):\n{b.stderr[-3000:]}")
         base = "\n".join(command_base()) + "\n"
         with open(f"{d}/base.txt", "w") as f:
             f.write(base)

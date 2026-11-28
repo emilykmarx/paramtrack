@@ -1,12 +1,16 @@
-// flag_table writes kube-apiserver's command-line flags as JSON, each with the field of the options struct it's bound
-// to (README.md here, "How flag_table.go maps flags to fields", with an example entry). Run from the kubernetes
-// checkout (it imports k8s.io/kubernetes):
+//go:build ignore
+
+// The shared part of a module's flag table program (README.md here): given the module's options struct and its flag
+// sets, writeTable writes each flag with the field of the options struct it sets, as JSON (flagkeys.py describes the
+// table). flagkeys.write_table runs it together with the module's own files, which build the options and register
+// the flags as the module's binary does (e.g. ../modules/kube-apiserver/flags/), from the module's checkout:
+// how each flag is matched to its field is in ../modules/kube-apiserver/flags/README.md, "How the flag table maps
+// flags to fields".
 //
-//	go run <this file> > flags.json
-//
-// Output: a JSON list, one object per flag. kind is the field's Go kind ("[]" before a slice's element kind). field, go_type and holder are empty for a flag
-// bound to a package variable rather than to the options struct (e.g. the global flags: logging, version, help);
-// its kind is then its pflag value's. holder is the struct type whose field the flag sets.
+// Output: a JSON list, one object per flag. kind is the field's Go kind ("[]" before a slice's element kind). field,
+// go_type and holder are empty for a flag bound to a package variable rather than to the options struct (e.g. global
+// flags: logging, version, help); its kind is then its pflag value's. holder is the struct type whose field the flag
+// sets.
 package main
 
 import (
@@ -16,10 +20,6 @@ import (
 	"sort"
 
 	"github.com/spf13/pflag"
-	"k8s.io/component-base/cli/globalflag"
-	"k8s.io/component-base/logs"
-	"k8s.io/component-base/version/verflag"
-	"k8s.io/kubernetes/cmd/kube-apiserver/app/options"
 )
 
 type field struct {
@@ -138,19 +138,14 @@ func target(val pflag.Value, byAddr map[uintptr][]field) (field, bool) {
 	return field{}, false
 }
 
-func main() {
-	s := options.NewServerRunOptions()
-	// As NewAPIServerCommand registers them
-	fss := s.Flags()
-	verflag.AddFlags(fss.FlagSet("global"))
-	globalflag.AddGlobalFlags(fss.FlagSet("global"), "kube-apiserver", logs.SkipLoggingConfigurationFlags())
-	options.AddCustomGlobalFlags(fss.FlagSet("generic"))
-
-	byAddr := fields(reflect.ValueOf(s))
+// writeTable writes the table of the flags in sets, whose values point into root (a pointer to the options struct),
+// to stdout
+func writeTable(root any, sets []namedSet) {
+	byAddr := fields(reflect.ValueOf(root))
 	var out []flag
-	for _, name := range fss.Order {
-		fss.FlagSets[name].VisitAll(func(f *pflag.Flag) {
-			fl := flag{Name: f.Name, FlagSet: name, Type: f.Value.Type(), Default: f.DefValue,
+	for _, set := range sets {
+		set.fs.VisitAll(func(f *pflag.Flag) {
+			fl := flag{Name: f.Name, FlagSet: set.name, Type: f.Value.Type(), Default: f.DefValue,
 				Deprecated: f.Deprecated != "", Hidden: f.Hidden}
 			if fd, ok := target(f.Value, byAddr); ok {
 				fl.Field, fl.GoType, fl.Holder, fl.Kind = fd.path, fd.goType, fd.holder, kindName(fd.typ)
