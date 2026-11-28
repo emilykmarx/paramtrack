@@ -105,6 +105,7 @@ def replace_manifest(text, limit=900):
 
 
 def check(config):
+    # (in /root, not /tmp: the node's /tmp is a tmpfs, which hides what docker cp writes there)
     with tempfile.TemporaryDirectory() as d:
         os.environ["PATH"] = "/usr/local/go/bin:" + os.environ["PATH"]  # (the VM's Go)
         b = flagkeys.go(K8S, FLAG_DIR, "check", [], build=f"{d}/check_flags")
@@ -113,11 +114,11 @@ def check(config):
         base = "\n".join(command_base()) + "\n"
         with open(f"{d}/base.txt", "w") as f:
             f.write(base)
-        run(["docker", "cp", f"{d}/check_flags", f"{NODE}:/tmp/paramtrack-check_flags"])
-        run(["docker", "cp", f"{d}/base.txt", f"{NODE}:/tmp/paramtrack-base-flags.txt"])
-        run(["docker", "cp", config, f"{NODE}:/tmp/paramtrack-flags.json"])
-    p = run(["docker", "exec", NODE, "/tmp/paramtrack-check_flags", "/tmp/paramtrack-flags.json",
-             "/tmp/paramtrack-base-flags.txt"], check=False, timeout=300)
+        run(["docker", "cp", f"{d}/check_flags", f"{NODE}:/root/paramtrack-check_flags"])
+        run(["docker", "cp", f"{d}/base.txt", f"{NODE}:/root/paramtrack-base-flags.txt"])
+        run(["docker", "cp", config, f"{NODE}:/root/paramtrack-flags.json"])
+    p = run(["docker", "exec", NODE, "/root/paramtrack-check_flags", "/root/paramtrack-flags.json",
+             "/root/paramtrack-base-flags.txt"], check=False, timeout=300)
     print(p.stdout.strip() or p.stderr.strip()[-2000:])
     sys.exit(p.returncode)
 
