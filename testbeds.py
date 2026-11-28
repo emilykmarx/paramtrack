@@ -678,7 +678,7 @@ class KubeAPIServer(StaticPod):
     """The Kubernetes API server, built from modules/kube-apiserver/argmatch.Dockerfile: the cluster's own, kind's static
     pod on the control-plane node (NODE), whose version upstream.NODE_IMAGE pins to the checkout's. Instrumented: kind's
     manifest with TAG's image, CONFTAMER_EVENTS, /argmatch-out mounted, patient probes, and each root's config passed
-    by its flag (FLAGS); the configs are in /argmatch-out/<NAME>/config/ and their files in .../files/<root>/ (the
+    by its flag (FLAGS; the flags root's config as the flags themselves: FLAG_ROOT); the configs are in /argmatch-out/<NAME>/config/ and their files in .../files/<root>/ (the
     host's upstream.ARGMATCH_OUT/<NAME>/...). Stock: kind's manifest (saved before the first change: ORIGINAL).
     Stopping it stops the cluster's API, so it stops last and starts first (COMPONENTS' order), and start() waits until
     it serves. The reload: the config files it reloads on a change (RELOADED) rewritten with a comment appended (the
@@ -712,6 +712,9 @@ class KubeAPIServer(StaticPod):
                                     "--audit-webhook-batch-max-wait=5s"],
                    "encryption": ["--encryption-provider-config-automatic-reload=true"]}
     RELOADED = ("authentication", "authorization", "encryption")
+    # The root whose config is flags themselves (module.py's "flags" root; paramtrack's flagkeys.py): a JSON object,
+    # flag name => value (or a list: the flag once per element), passed on the command line in place of kind's
+    FLAG_ROOT = "flags"
     # Marks the node once the API server has run with an encryption config: it encrypts the resources the config
     # names (configmaps, in the fixtures' configs) as they're written, and an API server without the config can't read
     # them back (InternalError: "identity transformer tried to read encrypted data"), so a run without one redeploys
@@ -732,15 +735,24 @@ class KubeAPIServer(StaticPod):
         if not self.instrumented:
             return original
         import yaml
-        unknown = set(self.configs) - set(self.FLAGS)
+        unknown = set(self.configs) - set(self.FLAGS) - {self.FLAG_ROOT}
         if unknown:
             raise RuntimeError(f"{self.NAME}: no flag for roots {', '.join(sorted(unknown))} (FLAGS)")
         pod = yaml.safe_load(original)
-        drop = tuple(f"{f}=" for r in self.configs for f in self.REPLACED.get(r, ()))
+        flags = self.flag_args()
+        # (the flags the file roots' configs set: the flags root mustn't set them too)
+        owned = {f for r in self.configs if r != self.FLAG_ROOT
+                 for f in [self.FLAGS[r], *self.REPLACED.get(r, ()), *(a.partition("=")[0] for a in self.EXTRA_FLAGS.get(r, []))]}
+        clash = sorted({a.partition("=")[0] for a in flags} & owned)
+        if clash:
+            raise RuntimeError(f"{self.NAME}: the flags root sets {', '.join(clash)}, which the file roots' configs set")
+        drop = tuple(f"{f}=" for r in self.configs for f in self.REPLACED.get(r, ())) + \
+            tuple(f"{a.partition('=')[0]}=" for a in flags)
         cmd = [a for a in pod["spec"]["containers"][0]["command"] if not a.startswith(drop)]
-        for root in sorted(self.configs):
+        for root in sorted(set(self.configs) - {self.FLAG_ROOT}):
             cmd.append(f"{self.FLAGS[root]}={self.config_path(root, self.pod_out)}")
             cmd += self.EXTRA_FLAGS.get(root, [])
+        cmd += flags
         c = self.instrument_pod(pod, cmd)
         c["volumeMounts"].append({"name": "paramtrack-kms", "mountPath": fixtures.KMS_DIR})
         pod["spec"]["volumes"].append(
@@ -748,6 +760,17 @@ class KubeAPIServer(StaticPod):
         # The fixtures' names (the kubelet adds them to a host-network pod's hosts file too)
         pod["spec"]["hostAliases"] = [{"ip": "127.0.0.1", "hostnames": fixtures.HOSTS}]
         return yaml.safe_dump(pod, sort_keys=False)
+
+    def flag_args(self):
+        """The flags root's config as command-line arguments (FLAG_ROOT), e.g. {"etcd-prefix": "/x", "etcd-servers":
+        ["https://a", "https://b"]} => --etcd-prefix=/x --etcd-servers=https://a --etcd-servers=https://b"""
+        if self.FLAG_ROOT not in self.configs:
+            return []
+        args = []
+        for name, value in sorted(json.load(open(self.configs[self.FLAG_ROOT])).items()):
+            for v in value if isinstance(value, list) else [value]:
+                args.append(f"--{name}={json.dumps(v) if isinstance(v, bool) else v}")
+        return args
 
     def serving(self):
         return subprocess.run(["kubectl", "--context", self.CTX, "get", "--raw", "/readyz"], capture_output=True,

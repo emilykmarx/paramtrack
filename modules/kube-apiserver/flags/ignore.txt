@@ -1,0 +1,43 @@
+# The flags root's ignore file (modules/README.md, "Scope"): flags the testbed can't exercise, or that the testbed
+# sets itself for the other roots. One fnmatch pattern per line. Drafted 2026-11-28, for review.
+
+# Set by the testbed for the config-file roots (testbeds.KubeAPIServer's FLAGS, EXTRA_FLAGS), from their configs'
+# paths; the flags root must not set them (KubeAPIServer.manifest refuses it)
+authentication-config
+authorization-config
+encryption-provider-config
+encryption-provider-config-automatic-reload
+audit-policy-file
+audit-log-path
+audit-log-maxsize
+audit-log-maxbackup
+audit-webhook-config-file
+audit-webhook-batch-max-wait
+egress-selector-config-file
+tracing-config-file
+
+# Refused alongside the config files the testbed passes: the oidc-* flags with --authentication-config, and
+# --authorization-mode and the --authorization-webhook-* flags with --authorization-config
+# (pkg/kubeapiserver/options/authentication.go, authorization.go)
+oidc-*
+authorization-mode
+authorization-webhook-*
+# Read only by an ABAC authorizer, which the authorization root's config doesn't configure
+authorization-policy-file
+
+# The process exits before serving
+help
+version
+
+# One API server: the mixed-version proxy to peer API servers (behind the UnknownVersionInteroperabilityProxy feature)
+peer-advertise-ip
+peer-advertise-port
+peer-ca-file
+
+# No client in the testbed: the debug socket, and the deprecated /logs handler
+debug-socket-path
+enable-logs-handler
+
+# Removed in-tree cloud providers (hidden, deprecated)
+cloud-config
+cloud-provider

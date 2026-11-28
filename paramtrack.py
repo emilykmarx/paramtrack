@@ -18,6 +18,7 @@ import sys
 
 import common
 import events  # (the events cut at the run's cutoff, for step 6)
+import flagkeys  # (a root of command-line flags: its keys from the module's flag table, not the graph)
 import layout  # (where a run's step outputs are)
 import modules  # (modules/<module>/module.py: each module's settings and hooks)
 from common import ARGMATCH_LABELS, CONFIGKEYS, GOPLS, STATS, log_command, run, say, source_version
@@ -58,9 +59,10 @@ class Target:
     (and files), docs, ignore and transformed files (README.md, "Several roots"). Its directory, <out>/<module>/<root>,
     has the steps run per target (PER_TARGET); the module's steps are in its parent (layout.py)"""
 
-    def __init__(self, m, name, root, docs, ignore, transformed, config, config_files):
+    def __init__(self, m, name, root, docs, ignore, transformed, config, config_files, flags=False):
         self.m, self.name, self.dir, self.root, self.docs = m, name, f"{m.dir}/{name}", root, docs
         self.ignore, self.transformed, self.config, self.config_files_arg = ignore, transformed, config, config_files
+        self.flags = flags  # its keys are the module's command-line flags (flagkeys.py)
 
     def file(self, step, name):
         return f"{self.dir}/{step}/{name}"
@@ -129,21 +131,36 @@ class Workflow:
         d = t.file("2-full-keys", "files")
         return d if os.path.isdir(d) else None
 
+    @staticmethod
+    def graph(t):
+        """The graph a target's full keys come from: the module's (step 1), or, for a root of flags, step 2's stand-in
+        (flagkeys.write_graph)"""
+        if t.flags:
+            return t.file("2-full-keys", "flags_graph.json")
+        return t.m.file("1-unmarshaler-graph", "unmarshaler_subgraph.text")
+
     def full_keys(self, t, d):
         """The in-scope full keys YAML (every full key the graph allows, but those --ignore leaves out: configkeys
         without a config, then stats.py's SD resolution), for the concreteconfig skill; copies of the concrete
-        config and its files, which the later steps read; and the static settings (settings.json)"""
+        config and its files, which the later steps read; and the static settings (settings.json). For a root of
+        flags, the full keys are the flags of the module's flag table (flags.json; flagkeys.py)."""
         # The static settings, defaults filled in, so later runs can match them (e.g. the concreteconfig skill's
         # score.py and check_labels.py match the baseline run's)
         with open(f"{d}/settings.json", "w") as f:
             json.dump(self.static_settings(t), f, indent=2)
         m = t.m
-        graph = m.file("1-unmarshaler-graph", "unmarshaler_subgraph.text")
-        cmd = [self.configkeys_bin(), "--unmarshaler-subgraph", graph, "--module-prefix", m.go, "--format",
-               m.format, "--output", f"{d}/configkeys_graph.csv"] + self.untagged_keys(m, "--")
-        if t.root:
-            cmd += ["--root", t.root]
-        run(cmd, log=f"{d}/configkeys.log", timeout=600)
+        graph = f"{d}/flags_graph.json" if t.flags else self.graph(t)  # (d: the step's .partial directory)
+        if t.flags:
+            m.mod.flag_table(m.src, f"{d}/flags.json")
+            table = flagkeys.load(f"{d}/flags.json")
+            flagkeys.write_full_keys(table, t.root, f"{d}/configkeys_graph.csv")
+            flagkeys.write_graph(table, t.root, graph)
+        else:
+            cmd = [self.configkeys_bin(), "--unmarshaler-subgraph", graph, "--module-prefix", m.go, "--format",
+                   m.format, "--output", f"{d}/configkeys_graph.csv"] + self.untagged_keys(m, "--")
+            if t.root:
+                cmd += ["--root", t.root]
+            run(cmd, log=f"{d}/configkeys.log", timeout=600)
         run([sys.executable, f"{STATS}/stats.py", "--full-keys-only", "--configkeys", f"{d}/configkeys_graph.csv",
              "--graph", graph, "--docs", t.docs, "--module", m.go, "--module-dir", m.src,
              "--root", t.root or "", "--out", d] + self.ignore(t),
@@ -236,6 +253,10 @@ class Workflow:
 
     def configkeys(self, t, d):
         m = t.m
+        if t.flags:  # (its outputs from the flag table step 2 wrote, as configkeys writes them: flagkeys.py)
+            flagkeys.write_configkeys(flagkeys.load(t.file("2-full-keys", "flags.json")), t.root, self.config_copy(t), d)
+            self.drop_out_of_scope_values(t, d)
+            return
         graph = m.file("1-unmarshaler-graph", "unmarshaler_subgraph.text")
         cmd = [self.configkeys_bin(), "--config", self.config_copy(t), "--txt-dir", d,
                "--strings-only", "--unmarshaler-subgraph", graph, "--module-prefix", m.go,
@@ -474,10 +495,11 @@ class Workflow:
         """stats.py's statistics and visuals (stats/STATISTICS.md) on the target's outputs (--run: the
         earlier steps' outputs and settings.json; --ignore and --transformed as given to this invocation), then
         visualize.sh's coloured graphs"""
-        shutil.copy(t.m.file("1-unmarshaler-graph", "unmarshaler_subgraph.text"), d)  # visualize.sh reads it here
         run([sys.executable, f"{STATS}/stats.py", "--run", t.dir, "--out", d] + self.ignore(t), log=f"{d}/stats.log",
             timeout=900)
-        run(["bash", f"{STATS}/visualize.sh", d, t.m.go], log=f"{d}/visualize.log", timeout=1200)
+        if not t.flags:  # (a root of flags has no graph to draw: its stand-in is the root and the flags' structs)
+            shutil.copy(self.graph(t), d)  # visualize.sh reads it here
+            run(["bash", f"{STATS}/visualize.sh", d, t.m.go], log=f"{d}/visualize.log", timeout=1200)
         say(f"tables in {t.file('8-stats', 'stats_tables.md')}")
 
     # ---------------------------------------------------------------------------------------------------------------
@@ -500,9 +522,11 @@ class Workflow:
         if step in layout.TESTBED_STEPS:
             return [((), [f"{self.out}/testbed/{step}"] + [f"{m.dir}/{step}" for m in self.mods], step)]
         # (A module with no --config, run with its shipped configs, skips step 1, whose graph only targets use (and a
-        # module not onboarded yet has no CONFIG_SOURCES), and step 6, as run 2 searched nothing in it)
+        # module not onboarded yet has no CONFIG_SOURCES), and step 6, as run 2 searched nothing in it. A module whose
+        # targets are all roots of flags skips step 1 too: their keys come from the flag table.)
         return [((m,), [f"{m.dir}/{step}"], f"{step} ({m.name})") for m in self.mods
-                if m.targets or step not in ("1-unmarshaler-graph", "6-label-values")]
+                if (m.targets or step not in ("1-unmarshaler-graph", "6-label-values"))
+                and not (step == "1-unmarshaler-graph" and m.targets and all(t.flags for t in m.targets))]
 
     def run(self):
         os.makedirs(self.out, exist_ok=True)
@@ -592,7 +616,7 @@ def targets(a, mods):
     for (m, name), config in configs.items():
         r = m.mod.CONFIG_SOURCES[name]
         m.targets.append(Target(m, name, r["root"], r["docs"], r.get("ignore", ""), r.get("transformed", ""), config,
-                                files.get((m, name))))
+                                files.get((m, name)), flags=r.get("flags", False)))
     # A module with no --config runs with the testbed's shipped configs (testbeds.py's SHIPPED_CONFIGS), e.g. in a
     # baseline run. The steps after run 1 need concrete configs, so they run only for the modules with a --config; the
     # others stay instrumented as in run 1 (e.g. a full run resuming a concreteconfig check, whose run 1 had the same

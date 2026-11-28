@@ -1,0 +1,1699 @@
+[
+  {
+    "name": "admission-control",
+    "flag_set": "admission",
+    "type": "stringSlice",
+    "default": "[]",
+    "field": "Options.Admission.PluginNames",
+    "go_type": "[]string",
+    "kind": "[]string",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.AdmissionOptions",
+    "deprecated": true
+  },
+  {
+    "name": "admission-control-config-file",
+    "flag_set": "admission",
+    "type": "string",
+    "default": "",
+    "field": "Options.Admission.GenericAdmission.ConfigFile",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/apiserver/pkg/server/options.AdmissionOptions"
+  },
+  {
+    "name": "advertise-address",
+    "flag_set": "generic",
+    "type": "ip",
+    "default": "\u003cnil\u003e",
+    "field": "Options.GenericServerRunOptions.AdvertiseAddress",
+    "go_type": "net.IP",
+    "kind": "[]uint8",
+    "holder": "k8s.io/apiserver/pkg/server/options.ServerRunOptions"
+  },
+  {
+    "name": "aggregator-reject-forwarding-redirect",
+    "flag_set": "misc",
+    "type": "bool",
+    "default": "true",
+    "field": "Options.AggregatorRejectForwardingRedirects",
+    "go_type": "bool",
+    "kind": "bool",
+    "holder": "k8s.io/kubernetes/pkg/controlplane/apiserver/options.Options"
+  },
+  {
+    "name": "allow-metric-labels",
+    "flag_set": "metrics",
+    "type": "stringToString",
+    "default": "[]",
+    "field": "Options.Metrics.AllowListMapping",
+    "go_type": "map[string]string",
+    "kind": "map",
+    "holder": "k8s.io/component-base/metrics.Options"
+  },
+  {
+    "name": "allow-metric-labels-manifest",
+    "flag_set": "metrics",
+    "type": "string",
+    "default": "",
+    "field": "Options.Metrics.AllowListMappingManifest",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/component-base/metrics.Options"
+  },
+  {
+    "name": "allow-privileged",
+    "flag_set": "misc",
+    "type": "bool",
+    "default": "false",
+    "field": "Extra.AllowPrivileged",
+    "go_type": "bool",
+    "kind": "bool",
+    "holder": "k8s.io/kubernetes/cmd/kube-apiserver/app/options.Extra"
+  },
+  {
+    "name": "anonymous-auth",
+    "flag_set": "authentication",
+    "type": "bool",
+    "default": "true",
+    "field": "Options.Authentication.Anonymous.Allow",
+    "go_type": "bool",
+    "kind": "bool",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.AnonymousAuthenticationOptions"
+  },
+  {
+    "name": "api-audiences",
+    "flag_set": "authentication",
+    "type": "stringSlice",
+    "default": "[]",
+    "field": "Options.Authentication.APIAudiences",
+    "go_type": "[]string",
+    "kind": "[]string",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.BuiltInAuthenticationOptions"
+  },
+  {
+    "name": "apiserver-count",
+    "flag_set": "misc",
+    "type": "int",
+    "default": "1",
+    "field": "Extra.MasterCount",
+    "go_type": "int",
+    "kind": "int",
+    "holder": "k8s.io/kubernetes/cmd/kube-apiserver/app/options.Extra",
+    "deprecated": true,
+    "hidden": true
+  },
+  {
+    "name": "audit-log-batch-buffer-size",
+    "flag_set": "auditing",
+    "type": "int",
+    "default": "10000",
+    "field": "Options.Audit.LogOptions.BatchOptions.BatchConfig.BufferSize",
+    "go_type": "int",
+    "kind": "int",
+    "holder": "k8s.io/apiserver/plugin/pkg/audit/buffered.BatchConfig"
+  },
+  {
+    "name": "audit-log-batch-max-size",
+    "flag_set": "auditing",
+    "type": "int",
+    "default": "1",
+    "field": "Options.Audit.LogOptions.BatchOptions.BatchConfig.MaxBatchSize",
+    "go_type": "int",
+    "kind": "int",
+    "holder": "k8s.io/apiserver/plugin/pkg/audit/buffered.BatchConfig"
+  },
+  {
+    "name": "audit-log-batch-max-wait",
+    "flag_set": "auditing",
+    "type": "duration",
+    "default": "0s",
+    "field": "Options.Audit.LogOptions.BatchOptions.BatchConfig.MaxBatchWait",
+    "go_type": "time.Duration",
+    "kind": "int64",
+    "holder": "k8s.io/apiserver/plugin/pkg/audit/buffered.BatchConfig"
+  },
+  {
+    "name": "audit-log-batch-throttle-burst",
+    "flag_set": "auditing",
+    "type": "int",
+    "default": "0",
+    "field": "Options.Audit.LogOptions.BatchOptions.BatchConfig.ThrottleBurst",
+    "go_type": "int",
+    "kind": "int",
+    "holder": "k8s.io/apiserver/plugin/pkg/audit/buffered.BatchConfig"
+  },
+  {
+    "name": "audit-log-batch-throttle-enable",
+    "flag_set": "auditing",
+    "type": "bool",
+    "default": "false",
+    "field": "Options.Audit.LogOptions.BatchOptions.BatchConfig.ThrottleEnable",
+    "go_type": "bool",
+    "kind": "bool",
+    "holder": "k8s.io/apiserver/plugin/pkg/audit/buffered.BatchConfig"
+  },
+  {
+    "name": "audit-log-batch-throttle-qps",
+    "flag_set": "auditing",
+    "type": "float32",
+    "default": "0",
+    "field": "Options.Audit.LogOptions.BatchOptions.BatchConfig.ThrottleQPS",
+    "go_type": "float32",
+    "kind": "float32",
+    "holder": "k8s.io/apiserver/plugin/pkg/audit/buffered.BatchConfig"
+  },
+  {
+    "name": "audit-log-compress",
+    "flag_set": "auditing",
+    "type": "bool",
+    "default": "false",
+    "field": "Options.Audit.LogOptions.Compress",
+    "go_type": "bool",
+    "kind": "bool",
+    "holder": "k8s.io/apiserver/pkg/server/options.AuditLogOptions"
+  },
+  {
+    "name": "audit-log-format",
+    "flag_set": "auditing",
+    "type": "string",
+    "default": "json",
+    "field": "Options.Audit.LogOptions.Format",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/apiserver/pkg/server/options.AuditLogOptions"
+  },
+  {
+    "name": "audit-log-maxage",
+    "flag_set": "auditing",
+    "type": "int",
+    "default": "0",
+    "field": "Options.Audit.LogOptions.MaxAge",
+    "go_type": "int",
+    "kind": "int",
+    "holder": "k8s.io/apiserver/pkg/server/options.AuditLogOptions"
+  },
+  {
+    "name": "audit-log-maxbackup",
+    "flag_set": "auditing",
+    "type": "int",
+    "default": "0",
+    "field": "Options.Audit.LogOptions.MaxBackups",
+    "go_type": "int",
+    "kind": "int",
+    "holder": "k8s.io/apiserver/pkg/server/options.AuditLogOptions"
+  },
+  {
+    "name": "audit-log-maxsize",
+    "flag_set": "auditing",
+    "type": "int",
+    "default": "0",
+    "field": "Options.Audit.LogOptions.MaxSize",
+    "go_type": "int",
+    "kind": "int",
+    "holder": "k8s.io/apiserver/pkg/server/options.AuditLogOptions"
+  },
+  {
+    "name": "audit-log-mode",
+    "flag_set": "auditing",
+    "type": "string",
+    "default": "blocking",
+    "field": "Options.Audit.LogOptions.BatchOptions.Mode",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/apiserver/pkg/server/options.AuditBatchOptions"
+  },
+  {
+    "name": "audit-log-path",
+    "flag_set": "auditing",
+    "type": "string",
+    "default": "",
+    "field": "Options.Audit.LogOptions.Path",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/apiserver/pkg/server/options.AuditLogOptions"
+  },
+  {
+    "name": "audit-log-truncate-enabled",
+    "flag_set": "auditing",
+    "type": "bool",
+    "default": "false",
+    "field": "Options.Audit.LogOptions.TruncateOptions.Enabled",
+    "go_type": "bool",
+    "kind": "bool",
+    "holder": "k8s.io/apiserver/pkg/server/options.AuditTruncateOptions"
+  },
+  {
+    "name": "audit-log-truncate-max-batch-size",
+    "flag_set": "auditing",
+    "type": "int64",
+    "default": "10485760",
+    "field": "Options.Audit.LogOptions.TruncateOptions.TruncateConfig.MaxBatchSize",
+    "go_type": "int64",
+    "kind": "int64",
+    "holder": "k8s.io/apiserver/plugin/pkg/audit/truncate.Config"
+  },
+  {
+    "name": "audit-log-truncate-max-event-size",
+    "flag_set": "auditing",
+    "type": "int64",
+    "default": "102400",
+    "field": "Options.Audit.LogOptions.TruncateOptions.TruncateConfig.MaxEventSize",
+    "go_type": "int64",
+    "kind": "int64",
+    "holder": "k8s.io/apiserver/plugin/pkg/audit/truncate.Config"
+  },
+  {
+    "name": "audit-log-version",
+    "flag_set": "auditing",
+    "type": "string",
+    "default": "audit.k8s.io/v1",
+    "field": "Options.Audit.LogOptions.GroupVersionString",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/apiserver/pkg/server/options.AuditLogOptions"
+  },
+  {
+    "name": "audit-policy-file",
+    "flag_set": "auditing",
+    "type": "string",
+    "default": "",
+    "field": "Options.Audit.PolicyFile",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/apiserver/pkg/server/options.AuditOptions"
+  },
+  {
+    "name": "audit-webhook-batch-buffer-size",
+    "flag_set": "auditing",
+    "type": "int",
+    "default": "10000",
+    "field": "Options.Audit.WebhookOptions.BatchOptions.BatchConfig.BufferSize",
+    "go_type": "int",
+    "kind": "int",
+    "holder": "k8s.io/apiserver/plugin/pkg/audit/buffered.BatchConfig"
+  },
+  {
+    "name": "audit-webhook-batch-initial-backoff",
+    "flag_set": "auditing",
+    "type": "duration",
+    "default": "10s",
+    "field": "Options.Audit.WebhookOptions.InitialBackoff",
+    "go_type": "time.Duration",
+    "kind": "int64",
+    "holder": "k8s.io/apiserver/pkg/server/options.AuditWebhookOptions",
+    "deprecated": true,
+    "hidden": true
+  },
+  {
+    "name": "audit-webhook-batch-max-size",
+    "flag_set": "auditing",
+    "type": "int",
+    "default": "400",
+    "field": "Options.Audit.WebhookOptions.BatchOptions.BatchConfig.MaxBatchSize",
+    "go_type": "int",
+    "kind": "int",
+    "holder": "k8s.io/apiserver/plugin/pkg/audit/buffered.BatchConfig"
+  },
+  {
+    "name": "audit-webhook-batch-max-wait",
+    "flag_set": "auditing",
+    "type": "duration",
+    "default": "30s",
+    "field": "Options.Audit.WebhookOptions.BatchOptions.BatchConfig.MaxBatchWait",
+    "go_type": "time.Duration",
+    "kind": "int64",
+    "holder": "k8s.io/apiserver/plugin/pkg/audit/buffered.BatchConfig"
+  },
+  {
+    "name": "audit-webhook-batch-throttle-burst",
+    "flag_set": "auditing",
+    "type": "int",
+    "default": "15",
+    "field": "Options.Audit.WebhookOptions.BatchOptions.BatchConfig.ThrottleBurst",
+    "go_type": "int",
+    "kind": "int",
+    "holder": "k8s.io/apiserver/plugin/pkg/audit/buffered.BatchConfig"
+  },
+  {
+    "name": "audit-webhook-batch-throttle-enable",
+    "flag_set": "auditing",
+    "type": "bool",
+    "default": "true",
+    "field": "Options.Audit.WebhookOptions.BatchOptions.BatchConfig.ThrottleEnable",
+    "go_type": "bool",
+    "kind": "bool",
+    "holder": "k8s.io/apiserver/plugin/pkg/audit/buffered.BatchConfig"
+  },
+  {
+    "name": "audit-webhook-batch-throttle-qps",
+    "flag_set": "auditing",
+    "type": "float32",
+    "default": "10",
+    "field": "Options.Audit.WebhookOptions.BatchOptions.BatchConfig.ThrottleQPS",
+    "go_type": "float32",
+    "kind": "float32",
+    "holder": "k8s.io/apiserver/plugin/pkg/audit/buffered.BatchConfig"
+  },
+  {
+    "name": "audit-webhook-config-file",
+    "flag_set": "auditing",
+    "type": "string",
+    "default": "",
+    "field": "Options.Audit.WebhookOptions.ConfigFile",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/apiserver/pkg/server/options.AuditWebhookOptions"
+  },
+  {
+    "name": "audit-webhook-initial-backoff",
+    "flag_set": "auditing",
+    "type": "duration",
+    "default": "10s",
+    "field": "Options.Audit.WebhookOptions.InitialBackoff",
+    "go_type": "time.Duration",
+    "kind": "int64",
+    "holder": "k8s.io/apiserver/pkg/server/options.AuditWebhookOptions"
+  },
+  {
+    "name": "audit-webhook-mode",
+    "flag_set": "auditing",
+    "type": "string",
+    "default": "batch",
+    "field": "Options.Audit.WebhookOptions.BatchOptions.Mode",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/apiserver/pkg/server/options.AuditBatchOptions"
+  },
+  {
+    "name": "audit-webhook-truncate-enabled",
+    "flag_set": "auditing",
+    "type": "bool",
+    "default": "false",
+    "field": "Options.Audit.WebhookOptions.TruncateOptions.Enabled",
+    "go_type": "bool",
+    "kind": "bool",
+    "holder": "k8s.io/apiserver/pkg/server/options.AuditTruncateOptions"
+  },
+  {
+    "name": "audit-webhook-truncate-max-batch-size",
+    "flag_set": "auditing",
+    "type": "int64",
+    "default": "10485760",
+    "field": "Options.Audit.WebhookOptions.TruncateOptions.TruncateConfig.MaxBatchSize",
+    "go_type": "int64",
+    "kind": "int64",
+    "holder": "k8s.io/apiserver/plugin/pkg/audit/truncate.Config"
+  },
+  {
+    "name": "audit-webhook-truncate-max-event-size",
+    "flag_set": "auditing",
+    "type": "int64",
+    "default": "102400",
+    "field": "Options.Audit.WebhookOptions.TruncateOptions.TruncateConfig.MaxEventSize",
+    "go_type": "int64",
+    "kind": "int64",
+    "holder": "k8s.io/apiserver/plugin/pkg/audit/truncate.Config"
+  },
+  {
+    "name": "audit-webhook-version",
+    "flag_set": "auditing",
+    "type": "string",
+    "default": "audit.k8s.io/v1",
+    "field": "Options.Audit.WebhookOptions.GroupVersionString",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/apiserver/pkg/server/options.AuditWebhookOptions"
+  },
+  {
+    "name": "authentication-config",
+    "flag_set": "authentication",
+    "type": "string",
+    "default": "",
+    "field": "Options.Authentication.AuthenticationConfigFile",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.BuiltInAuthenticationOptions"
+  },
+  {
+    "name": "authentication-token-webhook-cache-ttl",
+    "flag_set": "authentication",
+    "type": "duration",
+    "default": "2m0s",
+    "field": "Options.Authentication.WebHook.CacheTTL",
+    "go_type": "time.Duration",
+    "kind": "int64",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.WebHookAuthenticationOptions"
+  },
+  {
+    "name": "authentication-token-webhook-config-file",
+    "flag_set": "authentication",
+    "type": "string",
+    "default": "",
+    "field": "Options.Authentication.WebHook.ConfigFile",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.WebHookAuthenticationOptions"
+  },
+  {
+    "name": "authentication-token-webhook-version",
+    "flag_set": "authentication",
+    "type": "string",
+    "default": "v1beta1",
+    "field": "Options.Authentication.WebHook.Version",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.WebHookAuthenticationOptions"
+  },
+  {
+    "name": "authorization-config",
+    "flag_set": "authorization",
+    "type": "string",
+    "default": "",
+    "field": "Options.Authorization.AuthorizationConfigurationFile",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.BuiltInAuthorizationOptions"
+  },
+  {
+    "name": "authorization-mode",
+    "flag_set": "authorization",
+    "type": "stringSlice",
+    "default": "[]",
+    "field": "Options.Authorization.Modes",
+    "go_type": "[]string",
+    "kind": "[]string",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.BuiltInAuthorizationOptions"
+  },
+  {
+    "name": "authorization-policy-file",
+    "flag_set": "authorization",
+    "type": "string",
+    "default": "",
+    "field": "Options.Authorization.PolicyFile",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.BuiltInAuthorizationOptions"
+  },
+  {
+    "name": "authorization-webhook-cache-authorized-ttl",
+    "flag_set": "authorization",
+    "type": "duration",
+    "default": "5m0s",
+    "field": "Options.Authorization.WebhookCacheAuthorizedTTL",
+    "go_type": "time.Duration",
+    "kind": "int64",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.BuiltInAuthorizationOptions"
+  },
+  {
+    "name": "authorization-webhook-cache-unauthorized-ttl",
+    "flag_set": "authorization",
+    "type": "duration",
+    "default": "30s",
+    "field": "Options.Authorization.WebhookCacheUnauthorizedTTL",
+    "go_type": "time.Duration",
+    "kind": "int64",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.BuiltInAuthorizationOptions"
+  },
+  {
+    "name": "authorization-webhook-config-file",
+    "flag_set": "authorization",
+    "type": "string",
+    "default": "",
+    "field": "Options.Authorization.WebhookConfigFile",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.BuiltInAuthorizationOptions"
+  },
+  {
+    "name": "authorization-webhook-version",
+    "flag_set": "authorization",
+    "type": "string",
+    "default": "v1beta1",
+    "field": "Options.Authorization.WebhookVersion",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.BuiltInAuthorizationOptions"
+  },
+  {
+    "name": "bind-address",
+    "flag_set": "secure serving",
+    "type": "ip",
+    "default": "0.0.0.0",
+    "field": "Options.SecureServing.SecureServingOptions.BindAddress",
+    "go_type": "net.IP",
+    "kind": "[]uint8",
+    "holder": "k8s.io/apiserver/pkg/server/options.SecureServingOptions"
+  },
+  {
+    "name": "cert-dir",
+    "flag_set": "secure serving",
+    "type": "string",
+    "default": "/var/run/kubernetes",
+    "field": "Options.SecureServing.SecureServingOptions.ServerCert.CertDirectory",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/apiserver/pkg/server/options.GeneratableKeyCert"
+  },
+  {
+    "name": "client-ca-file",
+    "flag_set": "authentication",
+    "type": "string",
+    "default": "",
+    "field": "Options.Authentication.ClientCert.ClientCA",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/apiserver/pkg/server/options.ClientCertAuthenticationOptions"
+  },
+  {
+    "name": "cloud-config",
+    "flag_set": "cloud provider",
+    "type": "string",
+    "default": "",
+    "field": "CloudProvider.CloudConfigFile",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.CloudProviderOptions",
+    "deprecated": true,
+    "hidden": true
+  },
+  {
+    "name": "cloud-provider",
+    "flag_set": "cloud provider",
+    "type": "string",
+    "default": "",
+    "field": "CloudProvider.CloudProvider",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.CloudProviderOptions",
+    "deprecated": true,
+    "hidden": true
+  },
+  {
+    "name": "contention-profiling",
+    "flag_set": "features",
+    "type": "bool",
+    "default": "false",
+    "field": "Options.Features.EnableContentionProfiling",
+    "go_type": "bool",
+    "kind": "bool",
+    "holder": "k8s.io/apiserver/pkg/server/options.FeatureOptions"
+  },
+  {
+    "name": "cors-allowed-origins",
+    "flag_set": "generic",
+    "type": "stringSlice",
+    "default": "[]",
+    "field": "Options.GenericServerRunOptions.CorsAllowedOriginList",
+    "go_type": "[]string",
+    "kind": "[]string",
+    "holder": "k8s.io/apiserver/pkg/server/options.ServerRunOptions"
+  },
+  {
+    "name": "debug-socket-path",
+    "flag_set": "features",
+    "type": "string",
+    "default": "",
+    "field": "Options.Features.DebugSocketPath",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/apiserver/pkg/server/options.FeatureOptions"
+  },
+  {
+    "name": "default-not-ready-toleration-seconds",
+    "flag_set": "generic",
+    "type": "int64",
+    "default": "300",
+    "field": "",
+    "go_type": "",
+    "kind": "struct",
+    "holder": ""
+  },
+  {
+    "name": "default-unreachable-toleration-seconds",
+    "flag_set": "generic",
+    "type": "int64",
+    "default": "300",
+    "field": "",
+    "go_type": "",
+    "kind": "struct",
+    "holder": ""
+  },
+  {
+    "name": "default-watch-cache-size",
+    "flag_set": "etcd",
+    "type": "int",
+    "default": "100",
+    "field": "Options.Etcd.DefaultWatchCacheSize",
+    "go_type": "int",
+    "kind": "int",
+    "holder": "k8s.io/apiserver/pkg/server/options.EtcdOptions",
+    "deprecated": true,
+    "hidden": true
+  },
+  {
+    "name": "delete-collection-workers",
+    "flag_set": "etcd",
+    "type": "int",
+    "default": "1",
+    "field": "Options.Etcd.DeleteCollectionWorkers",
+    "go_type": "int",
+    "kind": "int",
+    "holder": "k8s.io/apiserver/pkg/server/options.EtcdOptions"
+  },
+  {
+    "name": "disable-admission-plugins",
+    "flag_set": "admission",
+    "type": "stringSlice",
+    "default": "[]",
+    "field": "Options.Admission.GenericAdmission.DisablePlugins",
+    "go_type": "[]string",
+    "kind": "[]string",
+    "holder": "k8s.io/apiserver/pkg/server/options.AdmissionOptions"
+  },
+  {
+    "name": "disable-http2-serving",
+    "flag_set": "secure serving",
+    "type": "bool",
+    "default": "false",
+    "field": "Options.SecureServing.SecureServingOptions.DisableHTTP2Serving",
+    "go_type": "bool",
+    "kind": "bool",
+    "holder": "k8s.io/apiserver/pkg/server/options.SecureServingOptions"
+  },
+  {
+    "name": "disabled-metrics",
+    "flag_set": "metrics",
+    "type": "stringSlice",
+    "default": "[]",
+    "field": "Options.Metrics.DisabledMetrics",
+    "go_type": "[]string",
+    "kind": "[]string",
+    "holder": "k8s.io/component-base/metrics.Options"
+  },
+  {
+    "name": "egress-selector-config-file",
+    "flag_set": "egress selector",
+    "type": "string",
+    "default": "",
+    "field": "Options.EgressSelector.ConfigFile",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/apiserver/pkg/server/options.EgressSelectorOptions"
+  },
+  {
+    "name": "emulated-version",
+    "flag_set": "generic",
+    "type": "stringSlice",
+    "default": "[]",
+    "field": "",
+    "go_type": "",
+    "kind": "struct",
+    "holder": ""
+  },
+  {
+    "name": "enable-admission-plugins",
+    "flag_set": "admission",
+    "type": "stringSlice",
+    "default": "[]",
+    "field": "Options.Admission.GenericAdmission.EnablePlugins",
+    "go_type": "[]string",
+    "kind": "[]string",
+    "holder": "k8s.io/apiserver/pkg/server/options.AdmissionOptions"
+  },
+  {
+    "name": "enable-aggregator-routing",
+    "flag_set": "misc",
+    "type": "bool",
+    "default": "false",
+    "field": "Options.EnableAggregatorRouting",
+    "go_type": "bool",
+    "kind": "bool",
+    "holder": "k8s.io/kubernetes/pkg/controlplane/apiserver/options.Options"
+  },
+  {
+    "name": "enable-bootstrap-token-auth",
+    "flag_set": "authentication",
+    "type": "bool",
+    "default": "false",
+    "field": "Options.Authentication.BootstrapToken.Enable",
+    "go_type": "bool",
+    "kind": "bool",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.BootstrapTokenAuthenticationOptions"
+  },
+  {
+    "name": "enable-garbage-collector",
+    "flag_set": "etcd",
+    "type": "bool",
+    "default": "true",
+    "field": "Options.Etcd.EnableGarbageCollection",
+    "go_type": "bool",
+    "kind": "bool",
+    "holder": "k8s.io/apiserver/pkg/server/options.EtcdOptions"
+  },
+  {
+    "name": "enable-logs-handler",
+    "flag_set": "misc",
+    "type": "bool",
+    "default": "false",
+    "field": "Options.EnableLogsHandler",
+    "go_type": "bool",
+    "kind": "bool",
+    "holder": "k8s.io/kubernetes/pkg/controlplane/apiserver/options.Options",
+    "deprecated": true,
+    "hidden": true
+  },
+  {
+    "name": "enable-priority-and-fairness",
+    "flag_set": "features",
+    "type": "bool",
+    "default": "true",
+    "field": "Options.Features.EnablePriorityAndFairness",
+    "go_type": "bool",
+    "kind": "bool",
+    "holder": "k8s.io/apiserver/pkg/server/options.FeatureOptions"
+  },
+  {
+    "name": "encryption-provider-config",
+    "flag_set": "etcd",
+    "type": "string",
+    "default": "",
+    "field": "Options.Etcd.EncryptionProviderConfigFilepath",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/apiserver/pkg/server/options.EtcdOptions"
+  },
+  {
+    "name": "encryption-provider-config-automatic-reload",
+    "flag_set": "etcd",
+    "type": "bool",
+    "default": "false",
+    "field": "Options.Etcd.EncryptionProviderConfigAutomaticReload",
+    "go_type": "bool",
+    "kind": "bool",
+    "holder": "k8s.io/apiserver/pkg/server/options.EtcdOptions"
+  },
+  {
+    "name": "endpoint-reconciler-type",
+    "flag_set": "misc",
+    "type": "string",
+    "default": "lease",
+    "field": "Extra.EndpointReconcilerType",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/kubernetes/cmd/kube-apiserver/app/options.Extra"
+  },
+  {
+    "name": "etcd-cafile",
+    "flag_set": "etcd",
+    "type": "string",
+    "default": "",
+    "field": "Options.Etcd.StorageConfig.Transport.TrustedCAFile",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/apiserver/pkg/storage/storagebackend.TransportConfig"
+  },
+  {
+    "name": "etcd-certfile",
+    "flag_set": "etcd",
+    "type": "string",
+    "default": "",
+    "field": "Options.Etcd.StorageConfig.Transport.CertFile",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/apiserver/pkg/storage/storagebackend.TransportConfig"
+  },
+  {
+    "name": "etcd-compaction-interval",
+    "flag_set": "etcd",
+    "type": "duration",
+    "default": "5m0s",
+    "field": "Options.Etcd.StorageConfig.CompactionInterval",
+    "go_type": "time.Duration",
+    "kind": "int64",
+    "holder": "k8s.io/apiserver/pkg/storage/storagebackend.Config"
+  },
+  {
+    "name": "etcd-count-metric-poll-period",
+    "flag_set": "etcd",
+    "type": "duration",
+    "default": "1m0s",
+    "field": "Options.Etcd.StorageConfig.CountMetricPollPeriod",
+    "go_type": "time.Duration",
+    "kind": "int64",
+    "holder": "k8s.io/apiserver/pkg/storage/storagebackend.Config"
+  },
+  {
+    "name": "etcd-db-metric-poll-interval",
+    "flag_set": "etcd",
+    "type": "duration",
+    "default": "30s",
+    "field": "Options.Etcd.StorageConfig.DBMetricPollInterval",
+    "go_type": "time.Duration",
+    "kind": "int64",
+    "holder": "k8s.io/apiserver/pkg/storage/storagebackend.Config"
+  },
+  {
+    "name": "etcd-healthcheck-timeout",
+    "flag_set": "etcd",
+    "type": "duration",
+    "default": "2s",
+    "field": "Options.Etcd.StorageConfig.HealthcheckTimeout",
+    "go_type": "time.Duration",
+    "kind": "int64",
+    "holder": "k8s.io/apiserver/pkg/storage/storagebackend.Config"
+  },
+  {
+    "name": "etcd-keyfile",
+    "flag_set": "etcd",
+    "type": "string",
+    "default": "",
+    "field": "Options.Etcd.StorageConfig.Transport.KeyFile",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/apiserver/pkg/storage/storagebackend.TransportConfig"
+  },
+  {
+    "name": "etcd-prefix",
+    "flag_set": "etcd",
+    "type": "string",
+    "default": "/registry",
+    "field": "Options.Etcd.StorageConfig.Prefix",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/apiserver/pkg/storage/storagebackend.Config"
+  },
+  {
+    "name": "etcd-readycheck-timeout",
+    "flag_set": "etcd",
+    "type": "duration",
+    "default": "2s",
+    "field": "Options.Etcd.StorageConfig.ReadycheckTimeout",
+    "go_type": "time.Duration",
+    "kind": "int64",
+    "holder": "k8s.io/apiserver/pkg/storage/storagebackend.Config"
+  },
+  {
+    "name": "etcd-servers",
+    "flag_set": "etcd",
+    "type": "stringSlice",
+    "default": "[]",
+    "field": "Options.Etcd.StorageConfig.Transport.ServerList",
+    "go_type": "[]string",
+    "kind": "[]string",
+    "holder": "k8s.io/apiserver/pkg/storage/storagebackend.TransportConfig"
+  },
+  {
+    "name": "etcd-servers-overrides",
+    "flag_set": "etcd",
+    "type": "stringSlice",
+    "default": "[]",
+    "field": "Options.Etcd.EtcdServersOverrides",
+    "go_type": "[]string",
+    "kind": "[]string",
+    "holder": "k8s.io/apiserver/pkg/server/options.EtcdOptions"
+  },
+  {
+    "name": "event-ttl",
+    "flag_set": "misc",
+    "type": "duration",
+    "default": "1h0m0s",
+    "field": "Options.EventTTL",
+    "go_type": "time.Duration",
+    "kind": "int64",
+    "holder": "k8s.io/kubernetes/pkg/controlplane/apiserver/options.Options"
+  },
+  {
+    "name": "external-hostname",
+    "flag_set": "generic",
+    "type": "string",
+    "default": "",
+    "field": "Options.GenericServerRunOptions.ExternalHost",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/apiserver/pkg/server/options.ServerRunOptions"
+  },
+  {
+    "name": "feature-gates",
+    "flag_set": "generic",
+    "type": "colonSeparatedMultimapStringString",
+    "default": "",
+    "field": "",
+    "go_type": "",
+    "kind": "struct",
+    "holder": ""
+  },
+  {
+    "name": "goaway-chance",
+    "flag_set": "generic",
+    "type": "float64",
+    "default": "0",
+    "field": "Options.GenericServerRunOptions.GoawayChance",
+    "go_type": "float64",
+    "kind": "float64",
+    "holder": "k8s.io/apiserver/pkg/server/options.ServerRunOptions"
+  },
+  {
+    "name": "help",
+    "flag_set": "global",
+    "type": "bool",
+    "default": "false",
+    "field": "",
+    "go_type": "",
+    "kind": "bool",
+    "holder": ""
+  },
+  {
+    "name": "http2-max-streams-per-connection",
+    "flag_set": "secure serving",
+    "type": "int",
+    "default": "0",
+    "field": "Options.SecureServing.SecureServingOptions.HTTP2MaxStreamsPerConnection",
+    "go_type": "int",
+    "kind": "int",
+    "holder": "k8s.io/apiserver/pkg/server/options.SecureServingOptions"
+  },
+  {
+    "name": "kubelet-certificate-authority",
+    "flag_set": "misc",
+    "type": "string",
+    "default": "",
+    "field": "Extra.KubeletConfig.TLSClientConfig.CAFile",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/kubernetes/pkg/kubelet/client.KubeletTLSConfig"
+  },
+  {
+    "name": "kubelet-client-certificate",
+    "flag_set": "misc",
+    "type": "string",
+    "default": "",
+    "field": "Extra.KubeletConfig.TLSClientConfig.CertFile",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/kubernetes/pkg/kubelet/client.KubeletTLSConfig"
+  },
+  {
+    "name": "kubelet-client-key",
+    "flag_set": "misc",
+    "type": "string",
+    "default": "",
+    "field": "Extra.KubeletConfig.TLSClientConfig.KeyFile",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/kubernetes/pkg/kubelet/client.KubeletTLSConfig"
+  },
+  {
+    "name": "kubelet-port",
+    "flag_set": "misc",
+    "type": "uint",
+    "default": "10250",
+    "field": "Extra.KubeletConfig.Port",
+    "go_type": "uint",
+    "kind": "uint",
+    "holder": "k8s.io/kubernetes/pkg/kubelet/client.KubeletClientConfig",
+    "deprecated": true,
+    "hidden": true
+  },
+  {
+    "name": "kubelet-preferred-address-types",
+    "flag_set": "misc",
+    "type": "stringSlice",
+    "default": "[Hostname,InternalDNS,InternalIP,ExternalDNS,ExternalIP]",
+    "field": "Extra.KubeletConfig.PreferredAddressTypes",
+    "go_type": "[]string",
+    "kind": "[]string",
+    "holder": "k8s.io/kubernetes/pkg/kubelet/client.KubeletClientConfig"
+  },
+  {
+    "name": "kubelet-read-only-port",
+    "flag_set": "misc",
+    "type": "uint",
+    "default": "10255",
+    "field": "Extra.KubeletConfig.ReadOnlyPort",
+    "go_type": "uint",
+    "kind": "uint",
+    "holder": "k8s.io/kubernetes/pkg/kubelet/client.KubeletClientConfig",
+    "deprecated": true,
+    "hidden": true
+  },
+  {
+    "name": "kubelet-timeout",
+    "flag_set": "misc",
+    "type": "duration",
+    "default": "5s",
+    "field": "Extra.KubeletConfig.HTTPTimeout",
+    "go_type": "time.Duration",
+    "kind": "int64",
+    "holder": "k8s.io/kubernetes/pkg/kubelet/client.KubeletClientConfig"
+  },
+  {
+    "name": "kubernetes-service-node-port",
+    "flag_set": "misc",
+    "type": "int",
+    "default": "0",
+    "field": "Extra.KubernetesServiceNodePort",
+    "go_type": "int",
+    "kind": "int",
+    "holder": "k8s.io/kubernetes/cmd/kube-apiserver/app/options.Extra"
+  },
+  {
+    "name": "lease-reuse-duration-seconds",
+    "flag_set": "etcd",
+    "type": "int64",
+    "default": "60",
+    "field": "Options.Etcd.StorageConfig.LeaseManagerConfig.ReuseDurationSeconds",
+    "go_type": "int64",
+    "kind": "int64",
+    "holder": "k8s.io/apiserver/pkg/storage/etcd3.LeaseManagerConfig"
+  },
+  {
+    "name": "livez-grace-period",
+    "flag_set": "generic",
+    "type": "duration",
+    "default": "0s",
+    "field": "Options.GenericServerRunOptions.LivezGracePeriod",
+    "go_type": "time.Duration",
+    "kind": "int64",
+    "holder": "k8s.io/apiserver/pkg/server/options.ServerRunOptions"
+  },
+  {
+    "name": "log-flush-frequency",
+    "flag_set": "logs",
+    "type": "duration",
+    "default": "5s",
+    "field": "Options.Logs.FlushFrequency.Duration.Duration",
+    "go_type": "time.Duration",
+    "kind": "int64",
+    "holder": "k8s.io/apimachinery/pkg/apis/meta/v1.Duration"
+  },
+  {
+    "name": "log-text-info-buffer-size",
+    "flag_set": "logs",
+    "type": "quantity",
+    "default": "0",
+    "field": "Options.Logs.Options.Text.OutputRoutingOptions.InfoBufferSize",
+    "go_type": "k8s.io/apimachinery/pkg/api/resource.QuantityValue",
+    "kind": "struct",
+    "holder": "k8s.io/component-base/logs/api/v1.OutputRoutingOptions"
+  },
+  {
+    "name": "log-text-split-stream",
+    "flag_set": "logs",
+    "type": "bool",
+    "default": "false",
+    "field": "Options.Logs.Options.Text.OutputRoutingOptions.SplitStream",
+    "go_type": "bool",
+    "kind": "bool",
+    "holder": "k8s.io/component-base/logs/api/v1.OutputRoutingOptions"
+  },
+  {
+    "name": "logging-format",
+    "flag_set": "logs",
+    "type": "string",
+    "default": "text",
+    "field": "Options.Logs.Format",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/component-base/logs/api/v1.LoggingConfiguration"
+  },
+  {
+    "name": "max-connection-bytes-per-sec",
+    "flag_set": "misc",
+    "type": "int64",
+    "default": "0",
+    "field": "Options.MaxConnectionBytesPerSec",
+    "go_type": "int64",
+    "kind": "int64",
+    "holder": "k8s.io/kubernetes/pkg/controlplane/apiserver/options.Options"
+  },
+  {
+    "name": "max-mutating-requests-inflight",
+    "flag_set": "generic",
+    "type": "int",
+    "default": "200",
+    "field": "Options.GenericServerRunOptions.MaxMutatingRequestsInFlight",
+    "go_type": "int",
+    "kind": "int",
+    "holder": "k8s.io/apiserver/pkg/server/options.ServerRunOptions"
+  },
+  {
+    "name": "max-requests-inflight",
+    "flag_set": "generic",
+    "type": "int",
+    "default": "400",
+    "field": "Options.GenericServerRunOptions.MaxRequestsInFlight",
+    "go_type": "int",
+    "kind": "int",
+    "holder": "k8s.io/apiserver/pkg/server/options.ServerRunOptions"
+  },
+  {
+    "name": "min-request-timeout",
+    "flag_set": "generic",
+    "type": "int",
+    "default": "1800",
+    "field": "Options.GenericServerRunOptions.MinRequestTimeout",
+    "go_type": "int",
+    "kind": "int",
+    "holder": "k8s.io/apiserver/pkg/server/options.ServerRunOptions"
+  },
+  {
+    "name": "oidc-ca-file",
+    "flag_set": "authentication",
+    "type": "string",
+    "default": "",
+    "field": "Options.Authentication.OIDC.CAFile",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.OIDCAuthenticationOptions"
+  },
+  {
+    "name": "oidc-client-id",
+    "flag_set": "authentication",
+    "type": "string",
+    "default": "",
+    "field": "Options.Authentication.OIDC.ClientID",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.OIDCAuthenticationOptions"
+  },
+  {
+    "name": "oidc-groups-claim",
+    "flag_set": "authentication",
+    "type": "string",
+    "default": "",
+    "field": "Options.Authentication.OIDC.GroupsClaim",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.OIDCAuthenticationOptions"
+  },
+  {
+    "name": "oidc-groups-prefix",
+    "flag_set": "authentication",
+    "type": "string",
+    "default": "",
+    "field": "Options.Authentication.OIDC.GroupsPrefix",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.OIDCAuthenticationOptions"
+  },
+  {
+    "name": "oidc-issuer-url",
+    "flag_set": "authentication",
+    "type": "string",
+    "default": "",
+    "field": "Options.Authentication.OIDC.IssuerURL",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.OIDCAuthenticationOptions"
+  },
+  {
+    "name": "oidc-required-claim",
+    "flag_set": "authentication",
+    "type": "mapStringString",
+    "default": "",
+    "field": "Options.Authentication.OIDC.RequiredClaims",
+    "go_type": "map[string]string",
+    "kind": "map",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.OIDCAuthenticationOptions"
+  },
+  {
+    "name": "oidc-signing-algs",
+    "flag_set": "authentication",
+    "type": "stringSlice",
+    "default": "[RS256]",
+    "field": "Options.Authentication.OIDC.SigningAlgs",
+    "go_type": "[]string",
+    "kind": "[]string",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.OIDCAuthenticationOptions"
+  },
+  {
+    "name": "oidc-username-claim",
+    "flag_set": "authentication",
+    "type": "string",
+    "default": "sub",
+    "field": "Options.Authentication.OIDC.UsernameClaim",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.OIDCAuthenticationOptions"
+  },
+  {
+    "name": "oidc-username-prefix",
+    "flag_set": "authentication",
+    "type": "string",
+    "default": "",
+    "field": "Options.Authentication.OIDC.UsernamePrefix",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.OIDCAuthenticationOptions"
+  },
+  {
+    "name": "peer-advertise-ip",
+    "flag_set": "misc",
+    "type": "string",
+    "default": "",
+    "field": "Options.PeerAdvertiseAddress.PeerAdvertiseIP",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/apiserver/pkg/reconcilers.PeerAdvertiseAddress"
+  },
+  {
+    "name": "peer-advertise-port",
+    "flag_set": "misc",
+    "type": "string",
+    "default": "",
+    "field": "Options.PeerAdvertiseAddress.PeerAdvertisePort",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/apiserver/pkg/reconcilers.PeerAdvertiseAddress"
+  },
+  {
+    "name": "peer-ca-file",
+    "flag_set": "misc",
+    "type": "string",
+    "default": "",
+    "field": "Options.PeerCAFile",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/kubernetes/pkg/controlplane/apiserver/options.Options"
+  },
+  {
+    "name": "permit-address-sharing",
+    "flag_set": "secure serving",
+    "type": "bool",
+    "default": "false",
+    "field": "Options.SecureServing.SecureServingOptions.PermitAddressSharing",
+    "go_type": "bool",
+    "kind": "bool",
+    "holder": "k8s.io/apiserver/pkg/server/options.SecureServingOptions"
+  },
+  {
+    "name": "permit-port-sharing",
+    "flag_set": "secure serving",
+    "type": "bool",
+    "default": "false",
+    "field": "Options.SecureServing.SecureServingOptions.PermitPortSharing",
+    "go_type": "bool",
+    "kind": "bool",
+    "holder": "k8s.io/apiserver/pkg/server/options.SecureServingOptions"
+  },
+  {
+    "name": "profiling",
+    "flag_set": "features",
+    "type": "bool",
+    "default": "true",
+    "field": "Options.Features.EnableProfiling",
+    "go_type": "bool",
+    "kind": "bool",
+    "holder": "k8s.io/apiserver/pkg/server/options.FeatureOptions"
+  },
+  {
+    "name": "proxy-client-cert-file",
+    "flag_set": "misc",
+    "type": "string",
+    "default": "",
+    "field": "Options.ProxyClientCertFile",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/kubernetes/pkg/controlplane/apiserver/options.Options"
+  },
+  {
+    "name": "proxy-client-key-file",
+    "flag_set": "misc",
+    "type": "string",
+    "default": "",
+    "field": "Options.ProxyClientKeyFile",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/kubernetes/pkg/controlplane/apiserver/options.Options"
+  },
+  {
+    "name": "request-timeout",
+    "flag_set": "generic",
+    "type": "duration",
+    "default": "1m0s",
+    "field": "Options.GenericServerRunOptions.RequestTimeout",
+    "go_type": "time.Duration",
+    "kind": "int64",
+    "holder": "k8s.io/apiserver/pkg/server/options.ServerRunOptions"
+  },
+  {
+    "name": "requestheader-allowed-names",
+    "flag_set": "authentication",
+    "type": "stringSlice",
+    "default": "[]",
+    "field": "Options.Authentication.RequestHeader.AllowedNames",
+    "go_type": "[]string",
+    "kind": "[]string",
+    "holder": "k8s.io/apiserver/pkg/server/options.RequestHeaderAuthenticationOptions"
+  },
+  {
+    "name": "requestheader-client-ca-file",
+    "flag_set": "authentication",
+    "type": "string",
+    "default": "",
+    "field": "Options.Authentication.RequestHeader.ClientCAFile",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/apiserver/pkg/server/options.RequestHeaderAuthenticationOptions"
+  },
+  {
+    "name": "requestheader-extra-headers-prefix",
+    "flag_set": "authentication",
+    "type": "stringSlice",
+    "default": "[]",
+    "field": "Options.Authentication.RequestHeader.ExtraHeaderPrefixes",
+    "go_type": "[]string",
+    "kind": "[]string",
+    "holder": "k8s.io/apiserver/pkg/server/options.RequestHeaderAuthenticationOptions"
+  },
+  {
+    "name": "requestheader-group-headers",
+    "flag_set": "authentication",
+    "type": "stringSlice",
+    "default": "[]",
+    "field": "Options.Authentication.RequestHeader.GroupHeaders",
+    "go_type": "[]string",
+    "kind": "[]string",
+    "holder": "k8s.io/apiserver/pkg/server/options.RequestHeaderAuthenticationOptions"
+  },
+  {
+    "name": "requestheader-username-headers",
+    "flag_set": "authentication",
+    "type": "stringSlice",
+    "default": "[]",
+    "field": "Options.Authentication.RequestHeader.UsernameHeaders",
+    "go_type": "[]string",
+    "kind": "[]string",
+    "holder": "k8s.io/apiserver/pkg/server/options.RequestHeaderAuthenticationOptions"
+  },
+  {
+    "name": "runtime-config",
+    "flag_set": "API enablement",
+    "type": "mapStringString",
+    "default": "",
+    "field": "Options.APIEnablement.RuntimeConfig",
+    "go_type": "k8s.io/component-base/cli/flag.ConfigurationMap",
+    "kind": "map",
+    "holder": "k8s.io/apiserver/pkg/server/options.APIEnablementOptions"
+  },
+  {
+    "name": "secure-port",
+    "flag_set": "secure serving",
+    "type": "int",
+    "default": "6443",
+    "field": "Options.SecureServing.SecureServingOptions.BindPort",
+    "go_type": "int",
+    "kind": "int",
+    "holder": "k8s.io/apiserver/pkg/server/options.SecureServingOptions"
+  },
+  {
+    "name": "service-account-extend-token-expiration",
+    "flag_set": "authentication",
+    "type": "bool",
+    "default": "true",
+    "field": "Options.Authentication.ServiceAccounts.ExtendExpiration",
+    "go_type": "bool",
+    "kind": "bool",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.ServiceAccountAuthenticationOptions"
+  },
+  {
+    "name": "service-account-issuer",
+    "flag_set": "authentication",
+    "type": "stringArray",
+    "default": "[]",
+    "field": "Options.Authentication.ServiceAccounts.Issuers",
+    "go_type": "[]string",
+    "kind": "[]string",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.ServiceAccountAuthenticationOptions"
+  },
+  {
+    "name": "service-account-jwks-uri",
+    "flag_set": "authentication",
+    "type": "string",
+    "default": "",
+    "field": "Options.Authentication.ServiceAccounts.JWKSURI",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.ServiceAccountAuthenticationOptions"
+  },
+  {
+    "name": "service-account-key-file",
+    "flag_set": "authentication",
+    "type": "stringArray",
+    "default": "[]",
+    "field": "Options.Authentication.ServiceAccounts.KeyFiles",
+    "go_type": "[]string",
+    "kind": "[]string",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.ServiceAccountAuthenticationOptions"
+  },
+  {
+    "name": "service-account-lookup",
+    "flag_set": "authentication",
+    "type": "bool",
+    "default": "true",
+    "field": "Options.Authentication.ServiceAccounts.Lookup",
+    "go_type": "bool",
+    "kind": "bool",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.ServiceAccountAuthenticationOptions"
+  },
+  {
+    "name": "service-account-max-token-expiration",
+    "flag_set": "authentication",
+    "type": "duration",
+    "default": "0s",
+    "field": "Options.Authentication.ServiceAccounts.MaxExpiration",
+    "go_type": "time.Duration",
+    "kind": "int64",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.ServiceAccountAuthenticationOptions"
+  },
+  {
+    "name": "service-account-signing-key-file",
+    "flag_set": "misc",
+    "type": "string",
+    "default": "",
+    "field": "Options.ServiceAccountSigningKeyFile",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/kubernetes/pkg/controlplane/apiserver/options.Options"
+  },
+  {
+    "name": "service-cluster-ip-range",
+    "flag_set": "misc",
+    "type": "string",
+    "default": "",
+    "field": "Extra.ServiceClusterIPRanges",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/kubernetes/cmd/kube-apiserver/app/options.Extra"
+  },
+  {
+    "name": "service-node-port-range",
+    "flag_set": "misc",
+    "type": "portRange",
+    "default": "30000-32767",
+    "field": "Extra.ServiceNodePortRange",
+    "go_type": "k8s.io/apimachinery/pkg/util/net.PortRange",
+    "kind": "struct",
+    "holder": "k8s.io/kubernetes/cmd/kube-apiserver/app/options.Extra"
+  },
+  {
+    "name": "show-hidden-metrics-for-version",
+    "flag_set": "metrics",
+    "type": "string",
+    "default": "",
+    "field": "Options.Metrics.ShowHiddenMetricsForVersion",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/component-base/metrics.Options"
+  },
+  {
+    "name": "shutdown-delay-duration",
+    "flag_set": "generic",
+    "type": "duration",
+    "default": "0s",
+    "field": "Options.GenericServerRunOptions.ShutdownDelayDuration",
+    "go_type": "time.Duration",
+    "kind": "int64",
+    "holder": "k8s.io/apiserver/pkg/server/options.ServerRunOptions"
+  },
+  {
+    "name": "shutdown-send-retry-after",
+    "flag_set": "generic",
+    "type": "bool",
+    "default": "false",
+    "field": "Options.GenericServerRunOptions.ShutdownSendRetryAfter",
+    "go_type": "bool",
+    "kind": "bool",
+    "holder": "k8s.io/apiserver/pkg/server/options.ServerRunOptions"
+  },
+  {
+    "name": "shutdown-watch-termination-grace-period",
+    "flag_set": "generic",
+    "type": "duration",
+    "default": "0s",
+    "field": "Options.GenericServerRunOptions.ShutdownWatchTerminationGracePeriod",
+    "go_type": "time.Duration",
+    "kind": "int64",
+    "holder": "k8s.io/apiserver/pkg/server/options.ServerRunOptions"
+  },
+  {
+    "name": "storage-backend",
+    "flag_set": "etcd",
+    "type": "string",
+    "default": "",
+    "field": "Options.Etcd.StorageConfig.Type",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/apiserver/pkg/storage/storagebackend.Config"
+  },
+  {
+    "name": "storage-initialization-timeout",
+    "flag_set": "generic",
+    "type": "duration",
+    "default": "1m0s",
+    "field": "Options.GenericServerRunOptions.StorageInitializationTimeout",
+    "go_type": "time.Duration",
+    "kind": "int64",
+    "holder": "k8s.io/apiserver/pkg/server/options.ServerRunOptions"
+  },
+  {
+    "name": "storage-media-type",
+    "flag_set": "etcd",
+    "type": "string",
+    "default": "application/vnd.kubernetes.protobuf",
+    "field": "Options.Etcd.DefaultStorageMediaType",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/apiserver/pkg/server/options.EtcdOptions"
+  },
+  {
+    "name": "strict-transport-security-directives",
+    "flag_set": "generic",
+    "type": "stringSlice",
+    "default": "[]",
+    "field": "Options.GenericServerRunOptions.HSTSDirectives",
+    "go_type": "[]string",
+    "kind": "[]string",
+    "holder": "k8s.io/apiserver/pkg/server/options.ServerRunOptions"
+  },
+  {
+    "name": "tls-cert-file",
+    "flag_set": "secure serving",
+    "type": "string",
+    "default": "",
+    "field": "Options.SecureServing.SecureServingOptions.ServerCert.CertKey.CertFile",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/apiserver/pkg/server/options.CertKey"
+  },
+  {
+    "name": "tls-cipher-suites",
+    "flag_set": "secure serving",
+    "type": "stringSlice",
+    "default": "[]",
+    "field": "Options.SecureServing.SecureServingOptions.CipherSuites",
+    "go_type": "[]string",
+    "kind": "[]string",
+    "holder": "k8s.io/apiserver/pkg/server/options.SecureServingOptions"
+  },
+  {
+    "name": "tls-min-version",
+    "flag_set": "secure serving",
+    "type": "string",
+    "default": "",
+    "field": "Options.SecureServing.SecureServingOptions.MinTLSVersion",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/apiserver/pkg/server/options.SecureServingOptions"
+  },
+  {
+    "name": "tls-private-key-file",
+    "flag_set": "secure serving",
+    "type": "string",
+    "default": "",
+    "field": "Options.SecureServing.SecureServingOptions.ServerCert.CertKey.KeyFile",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/apiserver/pkg/server/options.CertKey"
+  },
+  {
+    "name": "tls-sni-cert-key",
+    "flag_set": "secure serving",
+    "type": "namedCertKey",
+    "default": "[]",
+    "field": "Options.SecureServing.SecureServingOptions.SNICertKeys",
+    "go_type": "[]flag.NamedCertKey",
+    "kind": "[]struct",
+    "holder": "k8s.io/apiserver/pkg/server/options.SecureServingOptions"
+  },
+  {
+    "name": "token-auth-file",
+    "flag_set": "authentication",
+    "type": "string",
+    "default": "",
+    "field": "Options.Authentication.TokenFile.TokenFile",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/kubernetes/pkg/kubeapiserver/options.TokenFileAuthenticationOptions"
+  },
+  {
+    "name": "tracing-config-file",
+    "flag_set": "traces",
+    "type": "string",
+    "default": "",
+    "field": "Options.Traces.ConfigFile",
+    "go_type": "string",
+    "kind": "string",
+    "holder": "k8s.io/apiserver/pkg/server/options.TracingOptions"
+  },
+  {
+    "name": "v",
+    "flag_set": "logs",
+    "type": "Level",
+    "default": "0",
+    "field": "",
+    "go_type": "",
+    "kind": "",
+    "holder": ""
+  },
+  {
+    "name": "version",
+    "flag_set": "global",
+    "type": "version",
+    "default": "false",
+    "field": "",
+    "go_type": "",
+    "kind": "string",
+    "holder": ""
+  },
+  {
+    "name": "vmodule",
+    "flag_set": "logs",
+    "type": "pattern=N,...",
+    "default": "",
+    "field": "",
+    "go_type": "",
+    "kind": "",
+    "holder": ""
+  },
+  {
+    "name": "watch-cache",
+    "flag_set": "etcd",
+    "type": "bool",
+    "default": "true",
+    "field": "Options.Etcd.EnableWatchCache",
+    "go_type": "bool",
+    "kind": "bool",
+    "holder": "k8s.io/apiserver/pkg/server/options.EtcdOptions"
+  },
+  {
+    "name": "watch-cache-sizes",
+    "flag_set": "etcd",
+    "type": "stringSlice",
+    "default": "[]",
+    "field": "Options.Etcd.WatchCacheSizes",
+    "go_type": "[]string",
+    "kind": "[]string",
+    "holder": "k8s.io/apiserver/pkg/server/options.EtcdOptions"
+  }
+]

@@ -2,9 +2,11 @@
 documentedkeys/README.md for what its config is and the decisions behind the roots)."""
 
 import os
+import subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DOCS = f"{HERE}/documentedkeys"
+FLAGS = f"{HERE}/flags"
 
 GO_MODULE = "k8s.io/kubernetes"
 # v1.31.1 plus 3 Dockerfile-only commits; go.work includes the staging modules (k8s.io/apiserver, ...), where the
@@ -29,13 +31,17 @@ CONFIG_SOURCES = {
                         "docs": f"{DOCS}/egress_selector_config_keys.txt"},
     "tracing": {"root": f"{_V}/v1beta1.TracingConfiguration",  # --tracing-config-file
                 "docs": f"{DOCS}/tracing_config_keys.txt"},
+    # The command-line flags (flags/README.md): keys from flag_table, not the graph (paramtrack's flagkeys.py)
+    "flags": {"root": "k8s.io/kubernetes/cmd/kube-apiserver/app/options.ServerRunOptions", "flags": True,
+              "docs": f"{FLAGS}/flag_keys.txt", "ignore": f"{FLAGS}/ignore.txt",
+              "transformed": f"{FLAGS}/transformed.txt"},
 }
 # argmatch's search caps per call (over testbeds.py's ARGMATCH_ARGS, which has none), as Caddy's: every API request
 # goes through the instrumented functions (run 1's stack log of 2026-11-15: 2.7M lines), and the cluster waits on it
 ARGMATCH_ARGS = {"MAXTIME": "2s", "MAXMEM": "1GB"}
 GOLITS_PACKAGE = "./cmd/kube-apiserver"
 GOLITS_TAGS = ""
-TITLE = "Kubernetes API server, roots: its six versioned config files"
+TITLE = "Kubernetes API server, roots: its six versioned config files and its flags"
 # apiVersion/kind (every file) and the audit Policy's metadata.* (decision, 2026-11-14)
 META_TYPES = {
     "k8s.io/apimachinery/pkg/apis/meta/v1.TypeMeta": "apiVersion/kind: pick the Go type the file decodes into",
@@ -57,9 +63,30 @@ class CustomKeys:
         return None
 
 
+# The flags root's documented types: pflag's (flags/flag_keys.txt) that aren't strings
+FLAG_NUMBERS = {"int", "int32", "int64", "uint", "float32", "float64", "duration", "quantity", "Level"}
+FLAG_MAPS = {"mapStringString", "stringToString", "colonSeparatedMultimapStringString"}
+
+
+def flag_table(module_dir, out_path, timeout=900):
+    """Write the flags root's flag table (paramtrack's flagkeys.py) to out_path: flags/flag_table.go, run in the
+    checkout"""
+    r = subprocess.run(["go", "run", f"{FLAGS}/flag_table.go"], cwd=module_dir, capture_output=True, text=True,
+                       timeout=timeout)
+    if r.returncode != 0:
+        raise RuntimeError(f"flag_table.go failed ({r.returncode}): {r.stderr[-3000:]}")
+    with open(out_path, "w") as f:
+        f.write(r.stdout)
+
+
 def docs_kind(typ):
     """Kind of Go value we'd expect for a documented type (documentedkeys/README.md, "Types": string, []string, bool,
-    int32, meta/v1.Duration (a duration string, a struct in Go), string:<Enum>, []string:Stage)"""
+    int32, meta/v1.Duration (a duration string, a struct in Go), string:<Enum>, []string:Stage; the flags': pflag's
+    types, FLAG_NUMBERS and FLAG_MAPS)"""
+    if typ in FLAG_NUMBERS:
+        return "number"
+    if typ in FLAG_MAPS:
+        return "map"
     t = typ.removeprefix("[]")
     if t == "bool":
         return "bool"
