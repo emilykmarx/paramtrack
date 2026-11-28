@@ -10,10 +10,18 @@ module.py has the paramtrack settings. Its config is described in two places:
   `staging/src/k8s.io/`.
 - **Config sources:** module.py has seven. The six config-file roots already have hand-written configs in
   `results/k8s_apiserver/handwritten-fixtures-2026-11-15/`, which the full runs use.
-  - **A skill run sets only `flags`,** the command-line flags, unless its prompt says otherwise. Score and check it
-    with `--config flags=<config>` alone.
-  - The baseline runs the API server on kind's flags with no config files, so the label check compares like with
-    like. Don't write configs for the other roots.
+  - **A skill run sets `flags`,** the command-line flags, unless its prompt says otherwise. Score and check it
+    together with the six files' configs (`--config <root>=<file>` for each, and `--config-files
+    authorization=<dir>/files-authorization`), as the full run will use them: some flags interact with the files (the
+    ignore file lists those that conflict).
+  - **The files' configs may change only where a flag value needs it** (e.g. to make the files compatible with a
+    flag the run sets). Then write the changed file to the output as `<root>/config.json`, and say why in `diff.md`.
+    Don't lower the files' own coverage.
+  - **The baseline runs the API server on kind's flags with no config files.** So a check with the files' configs can
+    differ from it for reasons that have nothing to do with the flags. Run a reference check with the shipped flags
+    config (`{}`) and the files' configs first. Labels it lacks too aren't the flags config's loss.
+  - **Encryption:** once the API server has run with the encryption config, a run without it redeploys the cluster
+    (testbeds.py, `KubeAPIServer.ENCRYPTED`). Keeping the files' configs in every check avoids that.
 - **Format of the flags config:** a JSON object mapping a flag's name (without `--`) to its value, as on the command
   line. The value is a string, number or bool, or a list (the flag is given once per element). For example:
   `{"external-hostname": "ccfg-external-hostname.invalid", "cors-allowed-origins": ["ccfg-a", "ccfg-b"]}`.
@@ -57,10 +65,8 @@ The API server is the cluster's API: while it's down, every module's labels suff
 - **`--etcd-prefix`:** it moves every object the API server stores. On a reused cluster the API server then finds
   none of the cluster's objects, which loses labels. Leave it unset.
 - **Flags that only matter with a config file another root sets** (`--audit-log-*`, `--audit-webhook-*` beyond those
-  the testbed sets; `--encryption-provider-config`'s): inert in the skill's runs, which set no config files. Setting
-  them is harmless in the skill's runs, but don't expect them to change labels. They take effect in the full run,
-  which also sets the config files, and that run's joint check (paramtrack's README, "Use with /concreteconfig",
-  step 3) covers them.
+  the testbed sets): they take effect only with the audit policy file, so check them with the files' configs, as
+  above.
 
 ## Values known to be safe
 None verified yet. Record the ones you verify in `result.md`.
