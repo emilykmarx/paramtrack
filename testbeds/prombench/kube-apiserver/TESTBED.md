@@ -41,7 +41,9 @@ A config that changes these breaks the cluster, and so every module's labels:
 ## Applying a config
 `cc_vm.py` (next to this file) does this section's procedures and the health checks. Copy this whole directory to the
 VM and run `python3 cc_vm.py check <config> | restart <config> | health | shipped` there (its docstring has the
-details). It hasn't been run yet (written 2026-11-28); if it fails, say how in `result.md`.
+details). Its `check` also needs a paramtrack checkout on the VM at the skill's commit (`$PARAMTRACK`, or
+`~/projects/config_tracing/paramtrack` or `~/paramtrack`), for the shared flag code. It hasn't been run yet (written
+2026-11-28); if it fails, say how in `result.md`.
 - **Checking a candidate:** the API server has no check command. `cc_vm.py check` does the same checks the API server
   does at start, without serving:
   - it builds the flag check program (paramtrack's `flags/`, with `modules/kube-apiserver/flags/`) in the checkout

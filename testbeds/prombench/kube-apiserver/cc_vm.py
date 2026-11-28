@@ -30,7 +30,11 @@ NODE = "prombench-control-plane"
 MANIFEST = "/etc/kubernetes/manifests/kube-apiserver.yaml"
 ORIGINAL = "/etc/kubernetes/paramtrack-original/kube-apiserver.yaml"  # (testbeds.KubeAPIServer saves kind's there)
 K8S = "/home/emily/go/src/k8s.io/kubernetes"
-PARAMTRACK = "/home/emily/projects/config_tracing/paramtrack"
+# A paramtrack checkout on the VM at the commit the skill runs (for flags/ and modules/kube-apiserver/flags/):
+# $PARAMTRACK, else the first of these that exists
+PARAMTRACK = os.environ.get("PARAMTRACK") or next(
+    (p for p in ("/home/emily/projects/config_tracing/paramtrack", "/home/emily/paramtrack") if os.path.isdir(p)),
+    "/home/emily/projects/config_tracing/paramtrack")
 FLAG_DIR = f"{PARAMTRACK}/modules/kube-apiserver/flags"  # (module.py's FLAG_DIR)
 sys.path.insert(0, f"{PARAMTRACK}/flags")
 import flagkeys  # noqa: E402  (paramtrack's flags/flagkeys.py: the flag programs)
