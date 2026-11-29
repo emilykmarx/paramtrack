@@ -19,6 +19,7 @@ import re
 import shlex
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import tempfile
@@ -1114,7 +1115,7 @@ class Prombench:
             pf = popen(["kubectl", "--context", upstream.CTX, "-n", CaddyController.NS, "port-forward",
                         CaddyController.SERVICE, "3000:80"],
                        stdout=open(f"{out_dir}/port-forward.log", "w"), stderr=subprocess.STDOUT)
-            time.sleep(2)
+            wait_for_port(pf, 3000, f"{out_dir}/port-forward.log")
             viewer = popen([sys.executable, f"{EXPERIMENT}/view_dashboards.py", "--url",
                             "http://localhost:3000/grafana", "--duration", str(self.wait),
                             "--user-agent", common.testbed_agent("dashboard-viewer")],
@@ -1129,7 +1130,9 @@ class Prombench:
                     for c in instrumented:
                         c.reload()
                     reloaded = True
+                check_viewer(viewer, out_dir)
                 time.sleep(5)
+            check_viewer(viewer, out_dir)
             say(f"capturing after {time.time() - loaded:.0f}s of workload")
             for c in instrumented:
                 c.capture()
@@ -1212,6 +1215,29 @@ class Prombench:
             say(f"addresses of {len(names)} IPs in {out_dir}/{self.ADDRESSES}")
         except (RuntimeError, subprocess.TimeoutExpired, json.JSONDecodeError, KeyError, ValueError) as e:
             say(f"warning: no {self.ADDRESSES}: {e}")
+
+
+def wait_for_port(proc, port, log, within=60):
+    """Waits until localhost:port accepts connections (a port-forward, proc, is listening); raises if proc exits or
+    after within seconds"""
+    deadline = time.time() + within
+    while True:
+        try:
+            with socket.create_connection(("localhost", port), timeout=2):
+                return
+        except OSError:
+            if proc.poll() is not None:
+                raise RuntimeError(f"the port-forward to localhost:{port} exited ({proc.returncode}); see {log}")
+            if time.time() > deadline:
+                raise RuntimeError(f"nothing listening on localhost:{port} after {within}s; see {log}")
+            time.sleep(1)
+
+
+def check_viewer(viewer, out_dir):
+    """Fails the run if the workload's dashboard viewer (view_dashboards.py) exited with an error: without it, the
+    dashboards' messages (Caddy's /grafana route, Grafana's dashboard API, Prometheus' query API) are missing"""
+    if viewer.poll() not in (None, 0):
+        raise RuntimeError(f"the dashboard viewer failed (exit {viewer.returncode}); see {out_dir}/viewer.log")
 
 
 class PrombenchVM:
