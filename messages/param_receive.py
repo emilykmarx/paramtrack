@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""A module's param-send matrices, extended through its receives: for each of the module's roots, the evidence
-matrices' sent-message pages (sections x sent messages: stats/messages/evidence_matrix.py), plus a cell (P, S)
+"""A module's param-send matrix, extended through its receives: the evidence matrix's sent-message pages, over all the
+module's config sources (sections x sent messages: stats/messages/evidence_matrix.py), plus a cell (P, S)
 wherever
-- the root's param-receive matrix (the same pages' received messages) has a cell (P, R): section P has evidence for
+- the module's param-receive matrix (the same matrix's received-message pages) has a cell (P, R): section P has evidence for
   received message R (an eligible key of P is evidence for R: matrix.cells' "evidence"), and
 - the module's receive-send matrix (evidence_matrix.py --received) has a cell (R, S): R and sent message S share a
   context ID, R's event first, and not only as one exchange's request and response (matrix.shared_ids),
@@ -16,12 +16,13 @@ request POST /etcdserverpb.Lease/LeaseGrant, but has evidence for its received r
 IDs with LeaseGrant requests sent later: if one of those contexts is one the evidence was found in, the LeaseGrant
 cell is filled (purple).
 
-Output, per root, in --out:
-- <module>-<root>-param-send-request-sent.html and -response-sent.html: the input's pages (matrix.write_html), plus the
+Output in --out, one matrix over all the module's config sources (rows <root>/<section>, as
+stats/messages/evidence_matrix.py --run <module dir> makes them; matrix.load):
+- <module>-param-send-request-sent.html and -response-sent.html: the input's pages (matrix.write_html), plus the
   joined cells: purple where the input has no evidence, a purple inner border where it has. A joined cell's tooltip
   is the input's, plus each received message it's reached through: its evidence for the section, and how many context
   IDs it shares with the sent message;
-- <module>-<root>-param-send-joined.csv: one row per join (S, P, R), with whether the input already had the cell.
+- <module>-param-send-joined.csv: one row per join (S, P, R), with whether the input already had the cell.
 Also prints how many label-level joins (a shared context ID, but not one P's evidence was found in) it left out.
 
 Usage: uv run --with pandas --with tabulate --with matplotlib --with pyyaml --with numpy python param_receive.py \\
@@ -31,7 +32,6 @@ Usage: uv run --with pandas --with tabulate --with matplotlib --with pyyaml --wi
 import argparse
 import collections
 import csv
-import glob
 import json
 import os
 
@@ -56,20 +56,20 @@ def receive_send(rec):
 
 
 def evidence_ids(roots):
-    """(root, section, received message) => the context IDs of the message's events the section has evidence for
-    (param_cells.module_cells, per context ID)"""
+    """(section, received message) => the context IDs of the message's events the section has evidence for
+    (param_cells.module_cells, per context ID); sections named as matrix.load names them for these roots"""
     def key(e, label):
         return e["kind"], chains.message_label(label), (e.get("context") or {}).get("context_id")
     out = collections.defaultdict(set)
     for (kind, label, cid), secs in param_cells.module_cells(roots, key, kinds=tuple(matrix.RECEIVED)).items():
         if cid:
             for root, s in secs:
-                out[(root, s, (kind, label))].add(cid)
+                out[(matrix.section_name(root, s, len(roots) > 1), (kind, label))].add(cid)
     return out
 
 
-def joins(d, rs, ev_ids, root):
-    """The joined cells of a root's matrices (d: matrix.load) through the receive-send cells rs (receive_send), in a
+def joins(d, rs, ev_ids):
+    """The joined cells of a module's matrices (d: matrix.load) through the receive-send cells rs (receive_send), in a
     context ID the evidence was found in (ev_ids: evidence_ids): sent message => section => [{"r": R, "text": tooltip
     lines}], the CSV rows, and how many label-level joins were left out"""
     show = chains.show_label
@@ -85,7 +85,7 @@ def joins(d, rs, ev_ids, root):
                 continue
             keys = [f"  {fk} = {', '.join(json.dumps(v) for v in sorted(vs))}"
                     for fk, vs in sorted(d["via"].get((r, s), {}).items()) if fk in ev]
-            ids = ev_ids.get((root, s, r), set())
+            ids = ev_ids.get((s, r), set())
             for c, shared in sends:
                 both = shared & ids
                 if not both:
@@ -112,39 +112,34 @@ def main():
     ap.add_argument("--out", required=True, help="output directory")
     a = ap.parse_args()
     module = os.path.basename(os.path.normpath(a.module_dir))
-    roots = sorted(os.path.dirname(p) for p in glob.glob(f"{a.module_dir}/*/8-stats"))
-    if not roots:
-        raise SystemExit(f"no roots with 8-stats in {a.module_dir}")
+    roots = matrix.roots_of(a.module_dir)
     os.makedirs(a.out, exist_ok=True)
     rs = receive_send(matrix.load_received(roots[0]))  # (the module's: any root's step 5)
     print(f"{module}: {sum(len(v) for v in rs.values())} receive-send cells")
     ev_ids = evidence_ids(roots)
-    for run in roots:
-        root = os.path.basename(run)
-        d = matrix.load(run)
-        df = matrix.cells(d)
-        joined, rows, left_out = joins(d, rs, ev_ids, root)
-        # (sanity: the per-context evidence covers the matrix's, which is per label from step 6)
-        missing = sum(1 for r in rs for s, fks in d["evidence"].get(r, {}).items()
-                      if fks & d["eligible"].get(s, set()) and not ev_ids.get((root, s, r)))
-        if missing:
-            print(f"{root}: {missing} param-receive cells with no context ID found for their evidence")
-        prefix = f"{a.out}/{module}-{root}-param-send"
-        for kind in matrix.SENT:
-            path = f"{prefix}-{matrix.kind_name(kind)}.html"
-            matrix.write_html(df, d, run, path, kind, joined={k: v for k, v in joined.items() if k[0] == kind},
-                              legend_extra=LEGEND)
-            cells = {(c, s) for c, secs in joined.items() if c[0] == kind for s in secs}
-            new = {(c, s) for c, s in cells if not d["evidence"].get(c, {}).get(s, set()) & d["eligible"].get(s, set())}
-            had = int(((df.kind_msg == kind) & (df.evidence_keys > 0)).sum())
-            print(f"wrote {path}: {had} cells with evidence; {len(cells)} joined, {len(new)} of them new")
-        with open(f"{prefix}-joined.csv", "w", newline="") as f:
-            w = csv.DictWriter(f, fieldnames=list(rows[0]) if rows else ["sent"])
-            w.writeheader()
-            w.writerows(rows)
-        print(f"wrote {prefix}-joined.csv: {len(rows)} joins; {left_out} label-level joins left out (no shared "
-              f"context ID the evidence was found in)")
-
+    d = matrix.load(roots)
+    df = matrix.cells(d)
+    joined, rows, left_out = joins(d, rs, ev_ids)
+    # (sanity: the per-context evidence covers the matrix's, which is per label from step 6)
+    missing = sum(1 for r in rs for s, fks in d["evidence"].get(r, {}).items()
+                  if fks & d["eligible"].get(s, set()) and not ev_ids.get((s, r)))
+    if missing:
+        print(f"{missing} param-receive cells with no context ID found for their evidence")
+    prefix = f"{a.out}/{module}-param-send"
+    for kind in matrix.SENT:
+        path = f"{prefix}-{matrix.kind_name(kind)}.html"
+        matrix.write_html(df, d, a.module_dir, path, kind, joined={k: v for k, v in joined.items() if k[0] == kind},
+                          legend_extra=LEGEND)
+        cells = {(c, s) for c, secs in joined.items() if c[0] == kind for s in secs}
+        new = {(c, s) for c, s in cells if not d["evidence"].get(c, {}).get(s, set()) & d["eligible"].get(s, set())}
+        had = int(((df.kind_msg == kind) & (df.evidence_keys > 0)).sum())
+        print(f"wrote {path}: {had} cells with evidence; {len(cells)} joined, {len(new)} of them new")
+    with open(f"{prefix}-joined.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]) if rows else ["sent"])
+        w.writeheader()
+        w.writerows(rows)
+    print(f"wrote {prefix}-joined.csv: {len(rows)} joins; {left_out} label-level joins left out (no shared "
+          f"context ID the evidence was found in)")
 
 if __name__ == "__main__":
     main()

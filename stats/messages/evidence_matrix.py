@@ -24,7 +24,11 @@ Labels are normalized and, on the HTML pages, collapsed:
   its messages is; its tooltip names the message of each anchor value. The markdown summary and the pages' table view
   of anchored cells keep one row per message.
 
-Usage: uv run --with pandas --with tabulate python evidence_matrix.py --run <paramtrack out dir> --out <prefix>
+Usage: uv run --with pandas --with tabulate --with matplotlib --with pyyaml --with numpy python evidence_matrix.py
+--run <a module's directory, <out>/<module>, or one root's, <out>/<module>/<root>> --out <prefix>
+With a module's directory, every matrix covers all its config sources (roots with 8-stats): one param x message
+matrix whose rows are all the roots' sections, named <root>/<section> (matrix.load), e.g. for kube-apiserver
+audit_policy/..., authentication/..., authorization/...; the received-message matrices are the module's anyway.
 writes, in a subdirectory param_influence/ next to <prefix> (out_path), <prefix>.md and a page per message kind (the
 columns' kind; PAGES), named after it: <prefix>-request-sent.html, <prefix>-response-sent.html,
 <prefix>-request-received.html and <prefix>-response-received.html
@@ -80,7 +84,9 @@ def write_md(df, d, run, path):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--run", required=True, help="a paramtrack run: a root's directory, <out>/<module>/<root> (paramtrack's layout.py; a run from before 2026-11-15: its --out) (steps 1-8)")
+    ap.add_argument("--run", required=True, help="a module's directory in a paramtrack run, <out>/<module> (all its "
+                                                 "config sources), or one root's, <out>/<module>/<root> (paramtrack's "
+                                                 "layout.py; a run from before 2026-11-15: its --out) (steps 1-8)")
     ap.add_argument("--out", required=True, help="output prefix: writes <prefix>.md and a page per message kind, "
                                                  "in a subdirectory next to it (see Usage above)")
     ap.add_argument("--chans", help="with --received: argmatch's chans output to associate messages by channel "
@@ -89,8 +95,9 @@ def main():
                     help="instead, the received-message matrices (received messages x sent messages, cells not "
                          "filled in yet), in receive_influence/ (see Usage above)")
     a = ap.parse_args()
+    roots = matrix.roots_of(a.run)
     if a.received:
-        d = matrix.load_received(a.run, a.chans)
+        d = matrix.load_received(roots[0], a.chans)  # (the module's messages: any root's)
         for kind in RECEIVED:
             path = matrix.out_path(a.out, "receive_influence", f"-{matrix.kind_name(kind)}.html")
             filled = matrix.write_received_html(d, a.run, path, kind)
@@ -99,7 +106,7 @@ def main():
                   f"({filled['chan only']} of them without a shared context ID; {filled['chan undirected']} ignoring "
                   f"channel direction)")
         return
-    d = matrix.load(a.run)
+    d = matrix.load(roots)
     df = matrix.cells(d)
     paths = [matrix.out_path(a.out, "param_influence", ".md")]
     write_md(df, d, a.run, paths[0])

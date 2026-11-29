@@ -5,6 +5,7 @@ write_received_html). Shared by evidence_matrix.py and the programs that combine
 import collections
 import csv
 import functools
+import glob
 import html
 import json
 import os
@@ -52,12 +53,30 @@ LABELS_NOTE = ("Labels", "Message labels are normalized: parts that differ betwe
                          + ". See NORMALIZE and normalize() in argmatch-labels' join.py.")
 
 
+def roots_of(run):
+    """The config sources' directories a matrix of run covers: run itself if it's one root's (<out>/<module>/<root>,
+    with 8-stats; or a run from before 2026-11-15), else each root of run, a module's directory (<out>/<module>), with
+    8-stats"""
+    if layout.old(run) or os.path.isdir(f"{run}/8-stats"):
+        return [run]
+    roots = sorted(os.path.dirname(p) for p in glob.glob(f"{os.path.normpath(run)}/*/8-stats"))
+    if not roots:
+        raise SystemExit(f"{run}: no config source with 8-stats (a root's or a module's directory)")
+    return roots
+
+
+def section_name(root, section, multi):
+    """A section's name in a matrix of several config sources (multi): <root>/<section>, e.g.
+    authorization/authorizers.webhook @ ...; with one, the section itself"""
+    return f"{os.path.basename(os.path.normpath(root))}/{section}" if multi else section
+
+
 @functools.lru_cache
 def normalization_examples(run):
     """One example per NORMALIZE rule, from the run's messages (chains.STEP's events): the first label (sorted) the
     rule itself changes (after the rules before it), as the matrix shows it (chains.show_label) before and after
     normalizing"""
-    events = read_events(f"{layout.step_dir(run, chains.STEP)}/events.jsonl")
+    events = read_events(f"{layout.step_dir(roots_of(run)[0], chains.STEP)}/events.jsonl")
     raw = sorted(set(chains.join.message_labels(events, normalized=False).values()))
     rules = chains.join.NORMALIZE
     out = []
@@ -97,7 +116,9 @@ LEGEND = [
     ("Terms", "as defined in stats/TERMINOLOGY.md. UNAMBIGUOUS matches only: eligible keys and evidence keys"
               + ANCHOR_TEXT[1] + " count only if they're Unambiguous."),
     ("Rows",
-        "Every in-scope section, grouped by top-level key. Horizontal line between top-level keys. Hover for keys."),
+        "Every in-scope section, grouped by top-level key. Horizontal line between top-level keys. Hover for keys. "
+        "For a module with several config sources, the sections of all of them, each named <config source>/<section> "
+        "(e.g. authorization/authorizers.webhook), so the first column is <config source>/<top-level key>."),
     ("Columns",
         "Observed messages of the page's kind, one per message label, " + SHOWN + ". Ordered by chain "  # noqa: ISC004
         "group: messages whose chains have exactly the same set of module "
@@ -208,11 +229,32 @@ def load_evidence(run):
                 value_sections=value_sections)
 
 
-def load(run):
-    """Everything the matrix needs, from the run directory: load_evidence's, and the messages (msgs, ordered by chain
-    group, and group_of) and their anchors"""
-    e = load_evidence(run)
-    value_sections = e.pop("value_sections")
+def load(runs):
+    """Everything the matrix needs, from roots' directories (roots_of; one, or a module's several): load_evidence's,
+    combined over the roots (with several, each section named <root>/<section>: section_name), and the messages
+    (msgs, ordered by chain group, and group_of: the module's, from the first root's step 5) and their anchors"""
+    runs = [runs] if isinstance(runs, str) else runs
+    multi = len(runs) > 1
+    e = dict(sections=[], section_keys={}, eligible=collections.defaultdict(set),
+             evidence=collections.defaultdict(lambda: collections.defaultdict(set)),
+             via=collections.defaultdict(lambda: collections.defaultdict(set)))
+    value_sections = collections.defaultdict(set)
+    for root in runs:
+        def name(sec):
+            return section_name(root, sec, multi)
+        x = load_evidence(root)
+        e["sections"] += [name(sec) for sec in x["sections"]]
+        e["section_keys"].update({name(sec): ks for sec, ks in x["section_keys"].items()})
+        for sec, fks in x["eligible"].items():
+            e["eligible"][name(sec)] |= fks
+        for m, secs in x["evidence"].items():
+            for sec, fks in secs.items():
+                e["evidence"][m][name(sec)] |= fks
+        for (m, sec), v in x["via"].items():
+            e["via"][(m, name(sec))] = v
+        for v, secs in x["value_sections"].items():
+            value_sections[v] |= {name(sec) for sec in secs}
+    run = runs[0]
 
     # Messages, ordered by chain group
     ch = chains.message_chains(run, kinds=tuple(PAGES))  # (kind, label) => chains, for every message
