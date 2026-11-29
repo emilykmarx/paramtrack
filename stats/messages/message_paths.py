@@ -16,7 +16,7 @@ the proxy received it, and as the proxy sent it. External endpoints aren't nodes
 sender or receiver.
 
 Edges, X -> Y (between atoms, so between the nodes they're in):
-- within a module M, X received by M and Y sent by M: the received-message matrices' cell rule (evidence_matrix.py's
+- within a module M, X received by M and Y sent by M: the received-message matrices' cell rule (messages/matrix.py's
   shared_ids: some event of X and some event of Y in M share a context ID, X's event first, but not only as one
   exchange's request and response), applied to the atoms' events rather than to the matrices' labels;
 - a request and its own response (which the matrices leave out), with the same concrete path: X a request M received
@@ -43,14 +43,17 @@ python message_paths.py --run <paramtrack --out dir> [--api-ids f] [--external f
 
 import argparse
 import collections
+import os
 import re
 import sys
 
 import networkx as nx
 
 import unmatched_messages as um  # (next to this file: the matching)
-import evidence_matrix  # (next to this file: the received matrices' cell rule)
-import param_cells  # (next to this file: the parameters that influence each concrete message)
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../messages"))
+import matrix  # noqa: E402  (paramtrack's messages/: the received matrices' cell rule)
+import param_cells  # noqa: E402  (paramtrack's messages/: the parameters that influence each concrete message)
 import message_graph  # noqa: E402  (contexttrack's, on the path unmatched_messages puts it on: message labels)
 
 SIDE_KIND = {"snd_req": "Request sent", "rcv_req": "Request received",
@@ -275,7 +278,7 @@ def build(run, api_ids=None, external=(), params=False):
     for module, by in by_cid.items():
         pairs = {(a, b) for keys in by.values() for a in keys if "received" in a[0] for b in keys if "sent" in b[0]}
         for r, c in pairs:
-            kept = evidence_matrix.shared_ids(d, r, c)[0]
+            kept = matrix.shared_ids(d, r, c)[0]
             if kept:
                 edges.add((r[1], c[1], (module, r[3], c[3])))
                 for cid in kept:

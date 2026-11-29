@@ -34,7 +34,7 @@ import pandas as pd
 sys.path.insert(0, "/home/emily/projects/config_tracing/dump_ancestors/argmatch-labels")
 import join  # noqa: E402  (argmatch-labels' join.py: message_labels)
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../.."))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import layout  # noqa: E402  (paramtrack's: where a run's step outputs are)
 import modules  # noqa: E402  (paramtrack's modules: CHAIN_FUNCTIONS)
 from events import read as read_events  # noqa: E402  (paramtrack's: events cut at the run's cutoff)

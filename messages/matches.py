@@ -40,7 +40,7 @@ import chains  # (next to this file; it imports argmatch-labels' join.py)
 from events import read as read_events  # (paramtrack's, on the path chains puts it on: events cut at the run's cutoff)
 import layout  # (paramtrack's: where a run's step outputs are; chains puts paramtrack on the path)
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../stats"))
 import stats  # noqa: E402  (stats/stats.py: the concrete config's keys, and the ambiguity rule)
 
 join = chains.join
