@@ -22,6 +22,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 import common
@@ -81,7 +82,8 @@ class Component:
       ({**SHIPPED_CONFIGS, **self.configs}), with its files (self.files_of): set_config_map, mount_config_map, set_flag.
       It runs for stock runs too, so it must also undo what an instrumented run installed (e.g. a flag);
     - ready (required): whether it can take the workload;
-    - reload: what a config reload is for the module (instrumented only), so the code that runs on one runs;
+    - reload: what a config reload is for the module (instrumented only), so the code that runs on one runs; a reload
+      that fails sets reload_error, which fails the run at the capture (after finish_reload);
     - if needed: apply_config (a config loaded after start, e.g. through an admin API), workload (traffic of its own),
       check_capture (the config is still the concrete one), finish_reload (a reload running in the background).
     testbeds/prombench/README.md lists each module's class and deployment."""
@@ -262,11 +264,15 @@ class Component:
         process (stopped at the capture), or None"""
         return None
 
+    reload_error = None  # why the reload failed (set by reload or finish_reload), or None
+
     def reload(self):
-        """Starts reloading the config (instrumented only), so the code that runs on a config change runs"""
+        """Starts reloading the config (instrumented only), so the code that runs on a config change runs. Sets
+        reload_error if it fails"""
 
     def finish_reload(self):
-        """Waits for the reload to finish, if it's in the background"""
+        """Waits for the reload to finish, if it's in the background (then sets reload_error if it failed). Called
+        twice (at the capture, and again on the way out): the second call does nothing"""
 
     # -- capture
 
@@ -347,15 +353,17 @@ class PrometheusMeta(Component):
         r = getattr(self, "reloader", None)
         if r is None:
             return
+        self.reloader = None
         # Let it finish, since it restores the config map; killing it restores it too (its EXIT trap)
         try:
             r.wait(timeout=300)
         except subprocess.TimeoutExpired:
             r.terminate()
             r.wait(timeout=60)
-            say(f"{self.NAME}: config reloads not done after 300s; stopped them")
-        if r.returncode not in (0, None):
-            say(f"{self.NAME}: config reload failed; see {self.out}/reload.log")
+            self.reload_error = "config reloads not done after 300s; stopped them"
+            return
+        if r.returncode != 0:
+            self.reload_error = f"config reload failed (exit {r.returncode}); see {self.out}/reload.log"
 
 
 class CaddyController(Component):
@@ -506,7 +514,10 @@ class CaddyController(Component):
     def reload(self):
         ok, resp = self.load_config(self.admin, force=True)
         open(f"{self.out}/reload.log", "w").write(resp + "\n")
-        say(f"{self.NAME}: config reloaded" if ok else f"{self.NAME}: config reload failed; see {self.out}/reload.log")
+        if ok:
+            say(f"{self.NAME}: config reloaded")
+        else:
+            self.reload_error = f"config reload failed; see {self.out}/reload.log"
 
     def check_capture(self):
         running = self.running_config(self.admin)
@@ -681,8 +692,8 @@ class KubeAPIServer(StaticPod):
     by its flag (FLAGS; the flags root's config as the flags themselves: FLAG_ROOT); the configs are in /argmatch-out/<NAME>/config/ and their files in .../files/<root>/ (the
     host's upstream.ARGMATCH_OUT/<NAME>/...). Stock: kind's manifest (saved before the first change: ORIGINAL).
     Stopping it stops the cluster's API, so it stops last and starts first (COMPONENTS' order), and start() waits until
-    it serves. The reload: the config files it reloads on a change (RELOADED) rewritten with a comment appended (the
-    same config). Instrumented, it has fixtures (testbeds/prombench/kube-apiserver/fixtures.py: an OIDC issuer, an
+    it serves. The reload (reload_files): the config files it reloads on a change (RELOADED) rewritten, and
+    the API server's reload counters checked (RELOAD_METRIC). Instrumented, it has fixtures (testbeds/prombench/kube-apiserver/fixtures.py: an OIDC issuer, an
     authorization webhook, an audit webhook backend, an OTLP collector, a KMS plugin), installed before it restarts and
     reached by name (hostAliases), and a workload of its own: requests with the issuer's tokens (fixtures.workload)."""
 
@@ -802,13 +813,97 @@ class KubeAPIServer(StaticPod):
         return popen([sys.executable, f"{HERE}/testbeds/prombench/kube-apiserver/fixtures.py", "workload", self.CTX,
                       str(duration), f"{self.out}/jwt-workload.log"])
 
+    # Each reloaded root's reload counter, by status ("success", "failure"):
+    # apiserver_<root>_config_controller_automatic_reloads_total{status="..."}
+    RELOAD_METRIC = re.compile(r'^apiserver_(authentication|authorization|encryption)_config_controller_automatic_'
+                               r'reloads_total\{[^}]*status="(\w+)"[^}]*\} (\S+)$', re.M)
+    RELOAD_WITHIN = 180  # (s) for one reload: the API server polls the files every minute
+
     def reload(self):
         roots = [r for r in self.RELOADED if r in self.configs]
-        for root in roots:
-            with open(self.config_path(root, self.host_out), "a") as f:
-                f.write("\n# paramtrack: reload\n")  # (YAML comment; the files are YAML or JSON)
         if roots:
-            say(f"{self.NAME}: config files rewritten for a reload: {', '.join(roots)}")
+            self.reloader = threading.Thread(target=self.reload_files, args=(roots,), daemon=True)
+            self.reloader.start()
+            say(f"{self.NAME}: config reload started: {', '.join(roots)}")
+
+    def reload_files(self, roots):
+        """Rewrites the roots' config files so the API server reloads them, and waits until its counters show each
+        one reloaded (RELOAD_METRIC); sets reload_error if one fails or doesn't within RELOAD_WITHIN.
+        - authentication, encryption: a newline appended. They reload on any change to the file's bytes (the same
+          config). Not a comment: the files may be JSON, which then wouldn't parse.
+        - authorization: it rebuilds only for a different config (the same one parsed is a no-op, with no success
+          counted), so its first webhook's timeout is changed by a second, and then put back (a second reload)."""
+        try:
+            changed = {}
+            before = self.reload_counts()
+            for root in roots:
+                path = self.config_path(root, self.host_out)
+                text = open(path).read()
+                new = self.changed_authorization(text, path) if root == "authorization" else None
+                if root == "authorization" and new is None:
+                    raise RuntimeError("the authorization config has no webhook whose timeout the reload could "
+                                       "change (without a change, it doesn't reload)")
+                if new is not None:
+                    changed[path] = text
+                open(path, "w").write(new if new is not None else text + "\n")
+            self.wait_reloaded(roots, before)
+            if changed:
+                before = self.reload_counts()
+                for path, text in changed.items():
+                    open(path, "w").write(text)
+                changed = {}
+                self.wait_reloaded(["authorization"], before)
+            say(f"{self.NAME}: config reloaded: {', '.join(roots)}")
+        except (RuntimeError, OSError, subprocess.SubprocessError) as e:
+            self.reload_error = str(e)
+        finally:
+            for path, text in changed.items():  # (the concrete config back, whatever failed)
+                open(path, "w").write(text)
+
+    @staticmethod
+    def changed_authorization(text, path):
+        """The authorization config with its first webhook's timeout changed by a second (1s-30s), in the file's
+        format; None if it has no webhook"""
+        import yaml
+        cfg = yaml.safe_load(text)
+        for a in cfg.get("authorizers", []):
+            m = re.fullmatch(r"(\d+)s", str(a.get("webhook", {}).get("timeout", "")))
+            if a.get("type") == "Webhook" and m:
+                n = int(m.group(1))
+                a["webhook"]["timeout"] = f"{n + 1 if n < 30 else n - 1}s"
+                return json.dumps(cfg, indent=2) + "\n" if path.endswith(".json") else yaml.safe_dump(cfg)
+        return None
+
+    def reload_counts(self):
+        """(root, status) => the API server's reload count (RELOAD_METRIC)"""
+        metrics = self.k("get", "--raw", "/metrics", timeout=120)
+        return collections.Counter({(root, status): float(n) for root, status, n in self.RELOAD_METRIC.findall(metrics)})
+
+    def wait_reloaded(self, roots, before):
+        """Waits until each root's success count is above before's; raises if a failure is counted, or at
+        RELOAD_WITHIN"""
+        deadline = time.time() + self.RELOAD_WITHIN
+        while True:
+            now = self.reload_counts()
+            failed = [r for r in roots if now[r, "failure"] > before[r, "failure"]]
+            if failed:
+                raise RuntimeError(f"the API server failed to reload {', '.join(failed)} (see the failed reload in "
+                                   f"{self.out}/pod.log)")
+            waiting = [r for r in roots if now[r, "success"] <= before[r, "success"]]
+            if not waiting:
+                return
+            if time.time() > deadline:
+                raise RuntimeError(f"the API server didn't reload {', '.join(waiting)} within {self.RELOAD_WITHIN}s")
+            time.sleep(5)
+
+    def finish_reload(self):
+        r = getattr(self, "reloader", None)
+        if r is None:
+            return
+        self.reloader = None
+        r.join(timeout=2 * self.RELOAD_WITHIN + 60)
+        if r.is_alive():
+            self.reload_error = "the reload thread didn't finish"
 
     def capture(self):
         super().capture()
@@ -859,8 +954,10 @@ class Alertmanager(Component):
         p = self.exec("wget", "-qO-", "-U", common.testbed_agent("config-reload"), "--post-data=",
                       "localhost:9093/alertmanager/-/reload", timeout=120)
         open(f"{self.out}/reload.log", "w").write(f"exit {p.returncode}\n{p.stdout}{p.stderr}")
-        say(f"{self.NAME}: config reloaded" if p.returncode == 0 else
-            f"{self.NAME}: config reload failed; see {self.out}/reload.log")
+        if p.returncode == 0:
+            say(f"{self.NAME}: config reloaded")
+        else:
+            self.reload_error = f"config reload failed; see {self.out}/reload.log"
 
 
 class Grafana(Component):
@@ -924,8 +1021,10 @@ class Grafana(Component):
             log.append(f"{root}: exit {p.returncode}\n{p.stdout}{p.stderr}")
             ok = ok and p.returncode == 0
         open(f"{self.out}/reload.log", "w").write("\n".join(log) + "\n")
-        say(f"{self.NAME}: provisioning reloaded: {', '.join(sorted(self.configs))}" if ok else
-            f"{self.NAME}: provisioning reload failed; see {self.out}/reload.log")
+        if ok:
+            say(f"{self.NAME}: provisioning reloaded: {', '.join(sorted(self.configs))}")
+        else:
+            self.reload_error = f"provisioning reload failed; see {self.out}/reload.log"
 
 
 # The modules prombench runs, by paramtrack module name (modules/<name>/), in the order they start (and stop in reverse):
@@ -1036,6 +1135,11 @@ class Prombench:
                 c.capture()
             for c in instrumented:
                 c.check_capture()
+            for c in instrumented:
+                c.finish_reload()
+            failed = [f"{c.NAME}: {c.reload_error}" for c in instrumented if c.reload_error]
+            if failed:
+                raise RuntimeError(f"config reloads failed: {'; '.join(failed)}")
             self.record_addresses(out_dir)
         finally:
             for p in helpers:
