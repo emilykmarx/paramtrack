@@ -34,6 +34,8 @@ COPY conftamer/contexttrack/go-inlibrary.patch conftamer/contexttrack/grpc-route
 RUN cd /usr/local/go && patch -p4 < /patches/go-inlibrary.patch
 COPY golang.org-x-tools/gopls/conftamer/stacklog/ /golang.org-x-tools/gopls/conftamer/stacklog/
 COPY dump_ancestors/argmatch/ /dump_ancestors/argmatch/
+# (argmatch's -plumbing default: the conftamer checkout next to argmatch's)
+COPY conftamer/contexttrack/analysis/plumbing.json /conftamer/contexttrack/analysis/plumbing.json
 RUN cd /dump_ancestors/argmatch && go build -o argmatch .
 COPY etcd-paramtrack/ /src/
 # The server is its own Go module (server/, with its main package), replacing etcd's other modules by ../<dir>
