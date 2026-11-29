@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """A module's param-send matrix, extended through its receives: the evidence matrix's sent-message pages, over all the
-module's config sources (sections x sent messages: stats/messages/evidence_matrix.py), plus a cell (P, S)
+module's config sources (sections x sent messages: pmtool/evidence_matrix.py), plus a cell (P, S)
 wherever
 - the module's param-receive matrix (the same matrix's received-message pages) has a cell (P, R): section P has evidence for
   received message R (an eligible key of P is evidence for R: matrix.cells' "evidence"), and
@@ -17,7 +17,7 @@ IDs with LeaseGrant requests sent later: if one of those contexts is one the evi
 cell is filled (purple).
 
 Output in --out, one matrix over all the module's config sources (rows <root>/<section>, as
-stats/messages/evidence_matrix.py --run <module dir> makes them; matrix.load):
+pmtool/evidence_matrix.py --run <module dir> makes them; matrix.load):
 - <module>-param-send-request-sent.html and -response-sent.html: the input's pages (matrix.write_html), plus the
   joined cells: purple where the input has no evidence, a purple inner border where it has. A joined cell's tooltip
   is the input's, plus each received message it's reached through: its evidence for the section, and how many context

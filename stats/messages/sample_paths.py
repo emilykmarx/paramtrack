@@ -18,9 +18,11 @@ python sample_paths.py --run <paramtrack --out dir> [--api-ids f] [--external f]
 import argparse
 import collections
 import os
+import sys
 
-import message_paths as mp  # (next to this file: the graph and its paths)
-import path_influence  # (next to this file: the sections that influence the paths' messages)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../comptool"))
+import message_paths as mp  # noqa: E402  (paramtrack's comptool/: the graph and its paths)
+import path_influence  # noqa: E402  (comptool/: the sections that influence the paths' messages)
 
 
 def route(p):

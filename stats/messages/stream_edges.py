@@ -19,10 +19,14 @@ python stream_edges.py --run <paramtrack --out dir> [--api-ids f] [--external f]
 """
 import argparse
 import collections
+import os
 import re
+import sys
 
 import unmatched_messages as um  # (next to this file)
-import message_paths as mp  # (next to this file)
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../comptool"))
+import message_paths as mp  # noqa: E402  (paramtrack's comptool/)
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 mp.add_args(ap)

@@ -1,4 +1,4 @@
-"""The evidence matrices' data and pages (stats/messages/evidence_matrix.py's docstring says what they show, and
+"""The evidence matrices' data and pages (pmtool/evidence_matrix.py's docstring says what they show, and
 writes them): the messages, sections and cells of a root's param x message matrices (load, cells), the
 received x sent matrices' rows, columns and cell rule (load_received, shared_ids), and their HTML pages (write_html,
 write_received_html). Shared by evidence_matrix.py and the programs that combine matrices (param_receive.py)."""
@@ -44,7 +44,7 @@ def kind_name(kind):
 # How the pages show a message label (chains.show_label)
 SHOWN = ("shown as its method, path or route pattern (a received request's; a received response's request's path) "
          "and status code, without its api_id, number of paths or field names (see show_label in "
-         "stats/messages/chains.py)")
+         "messages/chains.py)")
 
 # Both pages' legends (the sent-message and received-message matrices); the rules from join.py itself
 LABELS_NOTE = ("Labels", "Message labels are normalized: parts that differ between runs of the same testbed and config "

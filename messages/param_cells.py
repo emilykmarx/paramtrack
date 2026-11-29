@@ -1,5 +1,5 @@
 """Which config sections influence each concrete message a module logged: the evidence matrices' cells
-(stats/messages/evidence_matrix.py: a section has evidence for a message when one of its evidence keys is eligible), but per concrete
+(pmtool/evidence_matrix.py: a section has evidence for a message when one of its evidence keys is eligible), but per concrete
 message, (module, kind, method, path, status code), instead of per label. Step 6's join is redone per event (matches.joined_calls)
 to get them: a label's cells are the union of its concrete messages'.
 """

@@ -10,8 +10,8 @@ concrete path: param_cells.py). A response splits as its request does (decision 
 
 
 Since 2026-11-25 message_paths' default is `GROUPING=labels`: no splitting, with annotations instead; these decisions
-are `GROUPING=edges`'s. What applies to both groupings (the annotations, decision 7) is in [PATHS.md](../PATHS.md), and the
-assumptions for convenience only are in [GROUPING_MATCHING_PATHS.md](../GROUPING_MATCHING_PATHS.md).
+are `GROUPING=edges`'s. What applies to both groupings (the annotations, decision 7) is in [PATHS.md](../../../comptool/PATHS.md), and the
+assumptions for convenience only are in [GROUPING_MATCHING_PATHS.md](../../../comptool/GROUPING_MATCHING_PATHS.md).
 
 Examples are from results/runs/2026-11-18-check-all5.
 
@@ -28,7 +28,7 @@ exactly).
 | 4 | A path with no observed edges: its empty set is contained in every set | Decided: merge (the containment rule as is) | `EMPTY_MERGES` = `True` | kube-apiserver receives `GET /api/v1/namespaces/prombench-16075/pods` (no edges) and `.../caddy-system/pods` (1) and `.../default/pods` (2, the largest set): merged. With `False`: 748 nodes |
 | 5 | On the receiving side, do the parameters that directly influence the receive (its receiver-side matrix cells) count, as well as its sends? | Decided: yes, they count (only with 8's `RECEIVER_SPLITS = True`; otherwise they annotate) | `RECEIVER_PARAMS` = `True` | On `results/runs/2026-11-18-check-all5`, before decision 8 (so as with `RECEIVER_SPLITS = True`), no split depends on them: with `False`, the same 746 nodes, 724 edges and 306 paths |
 | 6 | Responses | Decided: a response node splits wherever its request's node does (responses pair through their requests) | (none: `refine`'s `respond_blocks`) | 54 response nodes are parts of split groups, e.g. kube-apiserver => Prometheus `resp GET 200` on `/api/v1/nodes/{name}/proxy/{path:*}`: one node for the `.../proxy/metrics` paths and one for `.../proxy/metrics/cadvisor`, as their requests split |
-| 7 | Paths that splice requests | Moved to [PATHS.md](../PATHS.md): it applies to both groupings | `CONTEXT_PATHS`, `ENTRY_RESPONSE` | |
+| 7 | Paths that splice requests | Moved to [PATHS.md](../../../comptool/PATHS.md): it applies to both groupings | `CONTEXT_PATHS`, `ENTRY_RESPONSE` | |
 | 8 | The receiver's side: a node's two sides are logged by different modules, possibly in separate runs (GROUPING_MATCHING_PATHS.md, "Assumptions for convenience only"), so the receiver's concrete paths needn't be the sender's (a client's `/hello/123`, a server's `/hello/456` under `/hello/{id}`) | Decided: a node splits only by its sender's side (its edges in, each with the concrete path its module logged the message in under, and its sender's parameters), all from the sender's run (example: "Decision 8 by example", below). The receiver's side annotates instead (PATHS.md, "Annotations"); a path through a node can then combine any edge in with any edge out. `RECEIVER_SPLITS = True` restores splitting by the receiver's side too (its edges out and, with 5, its parameters), which ASSUMES THE SENDER AND THE RECEIVER LOGGED THE SAME CONCRETE PATHS (one shared run): a server's event goes to the client's atom with its path | `RECEIVER_SPLITS` = `False` (or `True`) | 2's example (Caddy's sends to Grafana under `["/grafana","/grafana/*"]`) is now one node, whose edges to Grafana's Prometheus queries are annotated with Grafana's concrete paths (`grafana received the previous message as /grafana/api/datasources/uid/.../resources/api/v1/series`). On `results/runs/2026-11-22-all6`: 749 nodes, 724 edges, 618 paths (longest 8), against 772, 750 and 310 with `True` (identical to before this decision). Before rows differing only in host became one row for the atoms (message_paths.py's docstring), the default gave 755, 736 and 624 |
 
 The sender's parameters count among a send's edges as part of the design, not a decision: `SENDER_PARAMS` = `True`.
@@ -58,7 +58,7 @@ routes both under the pattern `/hello/*`. S's events come from a separate run, w
   annotation saying which of S's paths each step went through. Nothing claims that X went to M1.
 
 The paths message_paths.py finds on synthetic events for this example, laid out as sample_paths.py lays out a path
-(a message per line, an edge's annotation on the line before the message it leads to; ../test_message_paths.py, checks this and the variants below). The example adds a third module, `backend`, which receives M1
+(a message per line, an edge's annotation on the line before the message it leads to; comptool/test_message_paths.py, checks this and the variants below). The example adds a third module, `backend`, which receives M1
 (`/msg/1`) and M2 (`/msg/2`) under `/msg/{n}`, so that M1 and M2 start in one group. Requests only, no responses:
 ```
 client => server req GET: /hello/X => /hello/* [paths: /hello/X]

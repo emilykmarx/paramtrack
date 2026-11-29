@@ -49,9 +49,10 @@ import sys
 
 import networkx as nx
 
-import unmatched_messages as um  # (next to this file: the matching)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../stats/messages"))
+import unmatched_messages as um  # noqa: E402  (stats/messages/: the matching)
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../messages"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../messages"))
 import matrix  # noqa: E402  (paramtrack's messages/: the received matrices' cell rule)
 import param_cells  # noqa: E402  (paramtrack's messages/: the parameters that influence each concrete message)
 import message_graph  # noqa: E402  (contexttrack's, on the path unmatched_messages puts it on: message labels)
@@ -77,7 +78,7 @@ def side_labels(ev):
 # Grouping decisions (splitting/SPLITTING.md, by row number): change these to evaluate alternatives.
 # GROUPING picks the grouping itself: "labels" (the default since 2026-11-25) merges every row between the same
 # endpoints that shares a label on a side (merge), and the edges' and parameters' annotations say which concrete paths
-# each was observed on (PATHS.md); "edges" starts from that and splits it (refine), as splitting/SPLITTING.md's decisions 1-6 say.
+# each was observed on (PATHS.md); "edges" starts from that and splits it (refine), as stats/messages/splitting/SPLITTING.md's decisions 1-6 say.
 GROUPING = "labels"
 MERGE_LABELS = "server"  # merge's labels: "server" (the server's side: a request's receiver, a response's sender; a
 #                          row with no server-side labels, its server being external, by its client's) or "both"

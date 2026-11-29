@@ -3,7 +3,7 @@
 message_paths.py groups messages into nodes in one of two ways (its `GROUPING` setting). The default since 2026-11-25
 is `"labels"`: `merge`'s groups (rows of the same message kind between the same sender and receiver that share a label
 on either side), with no splitting; the edges and parameters then say which concrete paths they were observed on
-(Annotations, below). `"edges"` splits those groups by their edges, as [splitting/SPLITTING.md](splitting/SPLITTING.md)'s decisions say.
+(Annotations, below). `"edges"` splits those groups by their edges, as [splitting/SPLITTING.md](../stats/messages/splitting/SPLITTING.md)'s decisions say.
 What follows applies to both.
 
 ## Annotations

@@ -1,4 +1,4 @@
-"""Tests for message_paths.py's grouping: splitting/SPLITTING.md's "Decision 8 by example" (the "hello" example), on synthetic
+"""Tests for message_paths.py's grouping: stats/messages/splitting/SPLITTING.md's "Decision 8 by example" (the "hello" example), on synthetic
 events.
 
 Run from this directory: uv run --with pandas --with networkx --with tabulate --with matplotlib --with pyyaml
@@ -12,9 +12,9 @@ import textwrap
 import unittest
 from unittest import mock
 
-import message_paths as mp
+import message_paths as mp  # (it puts messages/ and stats/messages/ on the path)
 import param_cells
-import sample_paths
+import sample_paths  # (stats/messages/)
 import networkx as nx
 import unmatched_messages as um
 

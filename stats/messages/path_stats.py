@@ -20,8 +20,11 @@ writes <prefix>.md and <prefix>.rates.csv
 import argparse
 import collections
 import csv
+import os
+import sys
 
-import message_paths as mp  # (next to this file: the graph and its paths)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../comptool"))
+import message_paths as mp  # noqa: E402  (paramtrack's comptool/: the graph and its paths)
 
 
 def is_module(end, modules):
