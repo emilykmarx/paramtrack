@@ -384,7 +384,7 @@ class Workflow:
         reports them)"""
         import check_labels  # (the skill's scripts: on the path below)
         lost, files = check_labels.lost_labels(m.name, m.file("3-chains", "events.jsonl"),
-                                               m.file("5-matches", "events.jsonl"))
+                                               f"{d}/events.jsonl")  # (d: the step's partial directory)
         other = [x for x in lost if not x[2]]
         lines = [f"# {m.name}: run 1's labels (3-chains) missing in run 2 (5-matches): {len(lost)}, {len(other)} of them "
                  f"not known timing ({', '.join(os.path.relpath(f, common.REPO) for f in files) or 'no known list'})"]

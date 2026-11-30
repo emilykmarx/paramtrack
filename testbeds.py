@@ -993,6 +993,7 @@ class Grafana(Component):
     # the background at startup), installed before startup instead: else a slow startup (an instrumented run 2) can
     # provision a plugins config naming them before they're installed ("plugin not installed"; 2026-11-17)
     PREINSTALL_SYNC = "grafana-exploretraces-app,grafana-lokiexplore-app,grafana-metricsdrilldown-app,grafana-pyroscope-app"
+    RELOAD_TRIES = 3  # (reload)
 
     def configure(self):
         super().configure()
@@ -1015,13 +1016,20 @@ class Grafana(Component):
 
     def reload(self):
         """The admin API's provisioning reload (POST /api/admin/provisioning/<root>/reload) for each root the run has a
-        config for, as the admin (whose password is the container's GF_SECURITY_ADMIN_PASSWORD)"""
+        config for, as the admin (whose password is the container's GF_SECURITY_ADMIN_PASSWORD). A failed reload is
+        retried (RELOAD_TRIES in all): Grafana's SQLite can be busy with another writer (a 500, "database is locked
+        (SQLITE_BUSY)" in its log: the alerting reload in the 2026-11-29 run's step 5, slowed by argmatch)"""
         log, ok = [], True
         for root in sorted(self.configs):
             url = f"http://admin:$GF_SECURITY_ADMIN_PASSWORD@localhost:3000/grafana/api/admin/provisioning/{root}/reload"
             agent = common.testbed_agent("config-reload")
-            p = self.exec("sh", "-c", f'wget -qO- -U {agent} --post-data= "{url}"', timeout=300)
-            log.append(f"{root}: exit {p.returncode}\n{p.stdout}{p.stderr}")
+            for attempt in range(1, self.RELOAD_TRIES + 1):
+                if attempt > 1:
+                    time.sleep(10)
+                p = self.exec("sh", "-c", f'wget -qO- -U {agent} --post-data= "{url}"', timeout=300)
+                log.append(f"{root}: exit {p.returncode} (attempt {attempt})\n{p.stdout}{p.stderr}")
+                if p.returncode == 0:
+                    break
             ok = ok and p.returncode == 0
         open(f"{self.out}/reload.log", "w").write("\n".join(log) + "\n")
         if ok:
