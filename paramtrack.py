@@ -28,6 +28,8 @@ from testbeds import OUTPUTS, PrombenchVM
 # stats.py's full key and section rules (STATISTICS.md); step 8 runs it
 sys.path.insert(0, STATS)
 import stats  # noqa: E402
+# (the concreteconfig skill's label comparison, count_labels.py and check_labels.py: lost_labels)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".claude/skills/concreteconfig/scripts"))
 
 csv.field_size_limit(1 << 30)
 
@@ -370,6 +372,29 @@ class Workflow:
             self.module_outputs(tb, m, d)
             if m.targets and os.path.getsize(f"{d}/matches.calls.csv") == 0:
                 raise RuntimeError(f"argmatch found no matches in {m.name}; see {tb}/{m.name}")
+            self.lost_labels(m, d)
+
+    @staticmethod
+    def lost_labels(m, d):
+        """Run 2 shouldn't lose run 1's messages (argmatch slows the module down; e.g. 2026-11-17, Alertmanager's
+        stalled notifiers lost 11 labels without failing the run): writes <d>/lost_labels.txt, run 1's labels that run 2
+        doesn't have (the concreteconfig skill's check_labels.lost_labels: labels normalized, the module's known
+        timing-dependent ones marked), e.g. "  missing: Request sent {api_id: ..., method: GET, path: /x}", and
+        warns if any isn't known timing. Doesn't fail the run: some losses are timing (stats/argmatch/argmatch_stats.py
+        reports them)"""
+        import check_labels  # (the skill's scripts: on the path below)
+        lost, files = check_labels.lost_labels(m.name, m.file("3-chains", "events.jsonl"),
+                                               m.file("5-matches", "events.jsonl"))
+        other = [x for x in lost if not x[2]]
+        lines = [f"# {m.name}: run 1's labels (3-chains) missing in run 2 (5-matches): {len(lost)}, {len(other)} of them "
+                 f"not known timing ({', '.join(os.path.relpath(f, common.REPO) for f in files) or 'no known list'})"]
+        lines += [f"  missing{' (known timing)' if known else ''}: {kind} {label}" for kind, label, known in lost]
+        open(f"{d}/lost_labels.txt", "w").write("\n".join(lines) + "\n")
+        if other:
+            say(f"WARNING {m.name}: run 2 lost {len(other)} of run 1's labels that aren't known timing (and "
+                f"{len(lost) - len(other)} known timing); see {d}/lost_labels.txt")
+        else:
+            say(f"{m.name}: run 2 has all of run 1's labels" + (f" but {len(lost)} known timing" if lost else ""))
 
     def label_values(self, m, d):
         # Join the events cut at the run's cutoff (events.py; the cutoff and counts in cutoff.json), from a copy that's

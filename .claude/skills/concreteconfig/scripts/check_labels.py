@@ -72,6 +72,16 @@ def known_timing(module):
     return labels, files
 
 
+def lost_labels(module, run1_events, run2_events):
+    """A module's labels in run1_events that run2_events doesn't have (count_labels.py's labels, sorted), each with
+    whether it's a known timing-dependent one (known_timing), and the known-timing files: [(kind, label, known)],
+    files. E.g. paramtrack's run 1 (3-chains) and run 2 (5-matches) events: what argmatch may have cost"""
+    import count_labels  # (next to this file)
+    known, files = known_timing(module)  # ("<kind> <label>", as count_labels.py prints them)
+    lost = sorted(count_labels.labels(run1_events) - count_labels.labels(run2_events))
+    return [(kind, label, f"{kind} {label}" in known) for kind, label in lost], files
+
+
 def compare(base, outs, tb, show_list, counted):
     """count_labels.py per module of the baseline: the union of outs' events against the baseline's; the exit code,
     from the modules counted (the others are reported only)"""
