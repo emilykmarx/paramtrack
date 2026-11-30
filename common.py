@@ -53,6 +53,9 @@ CHECKOUTS = {"paramtrack": REPO, "golang.org-x-tools": f"{CT}/golang.org-x-tools
 # Step 7 expands it into the config keys under those types (stats/stats.py type_row_keys); the match file paramtrack gives
 # argmatch names the types with the same prefix (Workflow.matchfile).
 UNMARSHALER_PREFIX = "argmatch-unmarshaler:"
+# A match file line naming a type argmatch doesn't walk (argmatch's README, "Unmarshaler types"): paramtrack gives it
+# each config source's root type (Workflow.matchfile)
+IGNORETYPE_PREFIX = "argmatch-ignoretype:"
 
 
 def type_row_chain(needle):

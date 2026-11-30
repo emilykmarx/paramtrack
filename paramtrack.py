@@ -331,7 +331,11 @@ class Workflow:
         common.UNMARSHALER_PREFIX lines): every type on the targets' Unmarshaler Paths (step 4's configkeys.csv), as Go
         names them (common.go_type_name). E.g. Prometheus' "argmatch-unmarshaler:github.com/prometheus/common/
         config.TLSConfig": argmatch reports a value of one that holds a match as a type row, which step 7 expands
-        into its keys (stats.type_row_keys)."""
+        into its keys (stats.type_row_keys). Last, the module's config sources' root types (module.py CONFIG_SOURCES'
+        "root", all the module's) and its module.py's ARGMATCH_IGNORE_TYPES (other types holding the whole config at run
+        time), as types argmatch doesn't walk (common.IGNORETYPE_PREFIX lines), e.g. Caddy's
+        "argmatch-ignoretype:github.com/caddyserver/caddy/v2.Config": a function holding the whole config matches every
+        value in it, which says nothing about which it uses (a false positive), and walking it is slow."""
         values, types = [], set()
         for t in m.targets:
             values += open(t.file("4-configkeys", "param_values.txt")).read().splitlines()
@@ -344,6 +348,9 @@ class Workflow:
         with open(path, "w") as f:
             f.writelines(v + "\n" for v in dict.fromkeys(values))
             f.writelines(f"{common.UNMARSHALER_PREFIX}{ty}\n" for ty in sorted(types))
+            roots = {common.go_type_name(s["root"], m.go) for s in m.mod.CONFIG_SOURCES.values()} - {None}
+            roots |= set(getattr(m.mod, "ARGMATCH_IGNORE_TYPES", []))
+            f.writelines(f"{common.IGNORETYPE_PREFIX}{ty}\n" for ty in sorted(roots))
         return path
 
     # A testbed run's outputs that paramtrack moves to the module's directory, <out>/<module>/<step>. The module's

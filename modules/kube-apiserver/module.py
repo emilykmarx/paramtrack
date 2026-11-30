@@ -41,6 +41,29 @@ CONFIG_SOURCES = {
 # argmatch's search caps per call (over testbeds.py's ARGMATCH_ARGS, which has none), as Caddy's: every API request
 # goes through the instrumented functions (run 1's stack log of 2026-11-15: 2.7M lines), and the cluster waits on it
 ARGMATCH_ARGS = {"MAXTIME": "2s", "MAXMEM": "1GB"}
+
+# Types holding (nearly) the whole config at run time, besides CONFIG_SOURCES' roots: argmatch doesn't walk them (step 5's
+# match file, as the roots: paramtrack's Workflow.matchfile). Picked from stats/argmatch/CONFIG_HOLDERS.md (2026-11-29).
+# The configs the API server builds from its options (the flags root) and config files
+ARGMATCH_IGNORE_TYPES = [
+    "k8s.io/kubernetes/cmd/kube-apiserver/app/options.CompletedOptions",
+    "k8s.io/kubernetes/cmd/kube-apiserver/app/options.completedOptions",
+    "k8s.io/kubernetes/cmd/kube-apiserver/app.Config",
+    "k8s.io/kubernetes/pkg/controlplane.Config",
+    "k8s.io/kubernetes/pkg/controlplane.CompletedConfig",
+    "k8s.io/kubernetes/pkg/controlplane.completedConfig",
+    "k8s.io/kubernetes/pkg/controlplane/apiserver.Config",
+    "k8s.io/kubernetes/pkg/controlplane/apiserver.CompletedConfig",
+    "k8s.io/kubernetes/pkg/controlplane/apiserver.completedConfig",
+    "k8s.io/apiserver/pkg/server.Config",
+    "k8s.io/apiserver/pkg/server.RecommendedConfig",
+    "k8s.io/apiserver/pkg/server.CompletedConfig",
+    "k8s.io/apiserver/pkg/server.completedConfig",
+    "k8s.io/kube-aggregator/pkg/apiserver.Config",
+    "k8s.io/kube-aggregator/pkg/apiserver.completedConfig",
+    "k8s.io/apiextensions-apiserver/pkg/apiserver.Config",
+    "k8s.io/apiextensions-apiserver/pkg/apiserver.completedConfig",
+]
 GOLITS_PACKAGE = "./cmd/kube-apiserver"
 GOLITS_TAGS = ""
 TITLE = "Kubernetes API server, roots: its six versioned config files and its flags"

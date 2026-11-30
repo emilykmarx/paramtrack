@@ -28,6 +28,11 @@ UNTAGGED_KEYS = True
 # took over 15 minutes to load the concrete config and wrote 22 GB of matches (2026-11-15); the full run of
 # 2026-11-13 passed these on the command line
 ARGMATCH_ARGS = {"MAXTIME": "2s", "MAXMEM": "1GB"}
+
+# Types holding (nearly) the whole config at run time, besides CONFIG_SOURCES' roots: argmatch doesn't walk them (step 5's
+# match file, as the roots: paramtrack's Workflow.matchfile). Picked from stats/argmatch/CONFIG_HOLDERS.md (2026-11-29).
+# A Context holds the loaded config, and every app and module holds a Context
+ARGMATCH_IGNORE_TYPES = ["github.com/caddyserver/caddy/v2.Context"]
 # On message chains, Caddy's functions are the module's too: the controller's binary runs Caddy, whose code handles
 # the messages (routes, handlers, storage); with only the controller's, most chains look alike
 CHAIN_FUNCTIONS = (f"{GO_MODULE}/", "github.com/caddyserver/caddy/v2")

@@ -24,6 +24,11 @@ CONFIG_SOURCES = {
 # argmatch's search caps per call (over testbeds.py's ARGMATCH_ARGS, which has none), as kube-apiserver's: every API
 # request reaches etcd, and the cluster waits on it (a guess, before any run 2: revisit with its timings)
 ARGMATCH_ARGS = {"MAXTIME": "2s", "MAXMEM": "1GB"}
+
+# Types holding (nearly) the whole config at run time, besides CONFIG_SOURCES' roots: argmatch doesn't walk them (step 5's
+# match file, as the roots: paramtrack's Workflow.matchfile). Picked from stats/argmatch/CONFIG_HOLDERS.md (2026-11-29).
+# The root (embed.configYAML) only wraps embed.Config for YAML; the server holds embed.Config and its copy, ServerConfig
+ARGMATCH_IGNORE_TYPES = ["go.etcd.io/etcd/server/v3/embed.Config", "go.etcd.io/etcd/server/v3/config.ServerConfig"]
 GOLITS_PACKAGE = "."
 GOLITS_TAGS = ""
 TITLE = "etcd, root: its YAML config file"
