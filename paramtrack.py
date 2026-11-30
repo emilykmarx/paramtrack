@@ -481,13 +481,13 @@ class Workflow:
             covered_by, t.m.go_literals)
 
         # Evidence rows: each (message, needle) row of the join, with every concrete key whose value the needle is, or
-        # for a type row's needle, every concrete key under its types (stats.type_row_keys)
+        # for a type row's needle, every concrete key its value holds (stats.type_row_keys)
         rows, no_key, no_full_key, type_rows = [], set(), set(), set()
-        type_keys = functools.cache(lambda needle: stats.type_row_keys(full, config, common.type_row_chain(needle),
-                                                                       t.m.go))
+        type_keys = functools.cache(lambda needle: stats.type_row_keys(
+            full, config, common.type_row(needle)[0], value_keys.get(common.type_row(needle)[1], ()), t.m.go))
         for r in csv.DictReader(open(t.m.file("6-label-values", "joined.csv"), newline="")):
             base = [r["message_kind"], r["message_label"], r["needle"]]
-            if common.type_row_chain(r["needle"]):
+            if common.type_row(r["needle"]):
                 type_rows.add(r["needle"])
                 for k, fk, sec in type_keys(r["needle"]):
                     rows.append(base + [k, fk, sec, "; ".join(sorted(section_keys[sec])), True, fk in eligible, 1, 1])

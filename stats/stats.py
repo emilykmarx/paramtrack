@@ -143,31 +143,42 @@ def load_configkeys(path):
     return full, config
 
 
-def type_row_keys(full, config, chain, go_module):
-    """The (concrete key, full key, section) of a root's concrete config under a type row's types (chain:
-    common.type_row_chain, outermost first): those whose full key has an Unmarshaler Path through the types one
-    after the other (the chain's types that aren't on any of the root's paths, e.g. another root's, left out), with that
-    path's section. E.g. Prometheus' chain [config.Config, config.RemoteWriteConfig, common/config.HTTPClientConfig,
-    common/config.TLSConfig] gives remote_write.tls_config's keys (remote_write.tls_config.ca_file, ...), not
-    alerting's or scrape_configs', nor remote_write.oauth2.tls_config's (its path has OAuth2 before TLSConfig, and
-    argmatch's chain has every config type on the path to the value). full, config: load_configkeys'; go_module: the module's Go module path (common.go_type_name). A type row says the value held a match, so its keys
-    the concrete config sets are evidence; each concrete key of a full key counts (list elements can't be told
-    apart by type)."""
+def type_row_keys(full, config, type_name, needle_keys, go_module):
+    """The (concrete key, full key, section) of a root's concrete config that a type row's value holds: the value is of
+    type type_name (a Go name), and held a needle whose concrete keys (in this root) are needle_keys (param_keys.txt's).
+    The needle's key says where in the config the value is, since a type can be used in several places: its
+    Unmarshaler Paths up to type_name are the routes to the value. The value's keys are those whose Unmarshaler Path
+    starts with one of those routes, and when the type has keys of its own on that route, whose key starts with the
+    section the needle's key is in there (two same-typed fields of one struct share a route). Each with its path's
+    section. E.g. Prometheus' common/config.TLSConfig holding ccfg-remote-write-tls-config-server-name
+    (remote_write.tls_config.server_name: route config.Config => config.RemoteWriteConfig => HTTPClientConfig =>
+    TLSConfig, section remote_write.tls_config) gives remote_write.tls_config's keys, not alerting's, scrape_configs'
+    or remote_write.oauth2.tls_config's. A needle not in this root (needle_keys empty) gives none. full, config:
+    load_configkeys'; go_module: the module's Go module path (common.go_type_name). Each concrete key of a full key
+    counts (list elements share their keys)."""
     go = functools.partial(common.go_type_name, go_module=go_module)
-    on_paths = {go(n) for info in full.values() for p in info["paths"] for n in path_nodes(p)}
-    chain = [c for c in chain if c in on_paths]
-    if not chain:
-        return []
-
-    def through(nodes):  # whether nodes pass through chain's types one after the other
-        nodes = list(nodes)
-        return any(nodes[i:i + len(chain)] == chain for i in range(len(nodes) - len(chain) + 1))
-
+    nodes_of = {(fk, p): [go(n) for n in path_nodes(p)] for fk, info in full.items() for p in info["paths"]}
+    # The section key parts of the keys whose Unmarshaler Path ends at each route (the type's own keys there)
+    own = collections.defaultdict(set)
+    for (fk, p), nodes in nodes_of.items():
+        own[tuple(nodes)].add(section(full[fk], p).split(" @ ")[0])
+    under = lambda fk, pre: fk == pre or fk.startswith(pre + ".")
+    places = set()  # (route, section prefix or None)
+    for k in needle_keys:
+        for fk in config.get(k, {}).get("full_keys", ()):
+            for p in full[fk]["paths"]:
+                nodes = nodes_of[(fk, p)]
+                for i, n in enumerate(nodes):
+                    if n == type_name:
+                        route = tuple(nodes[:i + 1])
+                        pres = {pre for pre in own.get(route, ()) if under(fk, pre)}
+                        places |= {(route, pre) for pre in pres} or {(route, None)}
     keys = []
     for k, c in config.items():
         for fk in sorted(c["full_keys"]):
             for p in sorted(full[fk]["paths"]):
-                if through(go(n) for n in path_nodes(p)):
+                nodes = nodes_of[(fk, p)]
+                if any(tuple(nodes[:len(r)]) == r and (pre is None or under(fk, pre)) for r, pre in places):
                     keys.append((k, fk, section(full[fk], p)))
     return list(dict.fromkeys(keys))
 

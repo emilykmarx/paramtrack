@@ -24,14 +24,16 @@ Definitions (one module at a time; argmatch's settings are per module, in testbe
   its concrete keys (param_keys.txt); a list key has a needle per element (e.g. Prometheus' scrape_configs.job_name,
   12), so counts are of keys, with needles in parentheses (KeyMap).
 - A type row is a matches.csv row for a value of one of the config's types (argmatch's unmarshaler types; its needle
-  column is common.UNMARSHALER_PREFIX and the types): counted as a match, its distinct needles apart; it stands for
-  the keys under its types, as step 7 expands it (stats.type_row_keys).
+  column is common.UNMARSHALER_PREFIX, the type and the needle found in it): counted as a match, its distinct needles
+  apart; it stands for the keys the value holds, as step 7 expands it (stats.type_row_keys: the keys under the type
+  where the needle's key is).
 - Types holding much of the config: for each named type on a match's path and each call, the keys the call matched
   needles for through the type; a type's share is the most any one call matched, over the module's matched keys
   (holders). A share near 100% means one value of the type holds nearly the whole config.
 - Keys via values / via type rows: the keys the matched needles stand for, through values and through type rows;
   "only via type rows": those no value was matched for, e.g. a number or bool key, or one argmatch reached only
-  through a type it would otherwise not walk (IGNORELIBS). Counted over all matches, joined with a message or not.
+  through a type it would otherwise not walk (IGNORELIBS). Counted over all matches, joined with a message or not;
+  for the evidence pairs, "only via type rows" are those no value gave.
 - Evidence pairs: the (message, key) pairs steps 6-7 give, a message being (kind, label): a call that joined with the
   message (as step 6 joins calls to messages, by chain: messages/matches.py's joined_calls, on the events cut at the
   run's cutoff, as step 6's) matched a needle standing for the key. Each pair becomes step 7's evidence rows (one per
@@ -175,7 +177,7 @@ def parse_matches(path, fns, wanted=None, needles=None, reach=None, ids=None):
             if types:
                 d["holders"][types[-1]] += 1
             d["depths"][len(types)] += 1
-            if reach is not None and not common.type_row_chain(row[ni]):
+            if reach is not None and not common.type_row(row[ni]):
                 n = ids.setdefault(row[ni], len(ids))
                 for t in {t.split(" (implements ", 1)[0] for t in types}:
                     reach.setdefault(t, {}).setdefault(row[ci], set()).add(n)
@@ -215,13 +217,17 @@ def ignored_and_unmarshalers(run, module, args):
 
 def producers(joined, call_needles, fn_of, keys):
     """(message, key) => the functions whose calls joined with the message (joined: matches.joined_calls) and matched
-    a needle standing for the key (keys: KeyMap): the evidence pairs, with their producing functions"""
-    out = collections.defaultdict(set)
+    a needle standing for the key (keys: KeyMap): the evidence pairs, with their producing functions; and the pairs a
+    value (not a type row) gave"""
+    out, via_values = collections.defaultdict(set), set()
     for msg, calls in joined.items():
         for c in calls:
-            for k in keys.keys(call_needles.get(c, ())):
-                out[(msg, k)].add(fn_of[c])
-    return out
+            for n in call_needles.get(c, ()):
+                for k in keys(n):
+                    out[(msg, k)].add(fn_of[c])
+                    if not common.type_row(n):
+                        via_values.add((msg, k))
+    return out, via_values
 
 
 def pct(n, d):
@@ -241,7 +247,7 @@ def table(header, rows):
 class KeyMap:
     """A module's needles => the config keys they stand for, as "<root>/<concrete key>" (over the module's roots): a
     value's concrete keys (step 4's param_keys.txt; a list key has a needle per element, e.g. Prometheus'
-    scrape_configs.job_name 12), or a type row's keys under its types (stats.type_row_keys, as step 7 expands it).
+    scrape_configs.job_name 12), or a type row's keys (stats.type_row_keys, as step 7 expands it).
     E.g. "ccfg-scrape-configs-job-name-3" => {"config/scrape_configs.job_name"}. A needle with no key maps to none."""
 
     def __init__(self, run, module):
@@ -260,10 +266,11 @@ class KeyMap:
     def __call__(self, needle):
         if needle not in self.cache:
             out = set()
-            chain = common.type_row_chain(needle)
+            row = common.type_row(needle)
             for name, full, config, value_keys in self.roots:
-                if chain:
-                    out |= {f"{name}/{k}" for k, _, _ in matches.stats.type_row_keys(full, config, chain, self.go)}
+                if row:
+                    out |= {f"{name}/{k}" for k, _, _ in matches.stats.type_row_keys(
+                        full, config, row[0], value_keys.get(row[1], ()), self.go)}
                 else:
                     out |= {f"{name}/{k}" for k in value_keys.get(needle, ())}
             self.cache[needle] = frozenset(out)
@@ -292,7 +299,7 @@ def main():
     for m in modules:
         fns = collections.defaultdict(new_fn)
         parse_log(stats_log(a.run, m), fns)
-        made_by = {}
+        made_by, pairs_via_values = {}, set()
         keys = KeyMap(a.run, m)
         if not a.no_matches:
             roots = sorted(os.path.dirname(p) for p in glob.glob(f"{a.run}/{m}/*/4-configkeys"))  # (any root's step dir)
@@ -304,7 +311,7 @@ def main():
             call_needles = parse_matches(f"{a.run}/{m}/5-matches/matches.csv", fns, wanted, reach=reach, ids=ids)
             with open(f"{a.run}/{m}/5-matches/matches.calls.csv", newline="") as f:
                 fn_of = {r["call"]: r["function"] for r in csv.DictReader(f)}
-            made_by = producers(joined, call_needles, fn_of, keys)
+            made_by, pairs_via_values = producers(joined, call_needles, fn_of, keys)
             id_keys = [keys(n) for n in ids]  # (ids are in insertion order)
             total = len(set().union(*id_keys)) if id_keys else 0
             holder_rows[m] = (total, holders(reach, id_keys, total, a.holders_min_share) if total else [], fn_of,
@@ -337,8 +344,8 @@ def main():
         uncapped = [s for d in fns.values() for s in d["uncapped"]]
         at_risk = {p for p, f in made_by.items() if f <= capped_fns}
         all_needles = {n for d in fns.values() for n in d["needles"]}
-        via_values = keys.keys({n for n in all_needles if not common.type_row_chain(n)})
-        via_types = keys.keys({n for n in all_needles if common.type_row_chain(n)})
+        via_values = keys.keys({n for n in all_needles if not common.type_row(n)})
+        via_types = keys.keys({n for n in all_needles if common.type_row(n)})
         per_module[m] = dict(
             keys=len(via_values | via_types),
             keys_via_values=len(via_values), keys_via_types=len(via_types), keys_only_via_types=len(via_types - via_values),
@@ -348,9 +355,9 @@ def main():
             at_maxcalls=sum(1 for d in fns.values() if maxcalls and d["checks"] >= maxcalls),
             with_rows=sum(d["with_rows"] for d in fns.values()),
             fns_matching=sum(1 for d in fns.values() if d["with_rows"] or d["match_rows"]),
-            needles=len({n for d in fns.values() for n in d["needles"] if not common.type_row_chain(n)}),
-            type_rows=len({n for d in fns.values() for n in d["needles"] if common.type_row_chain(n)}),
-            evidence=len(made_by), at_risk=len(at_risk),
+            needles=len({n for d in fns.values() for n in d["needles"] if not common.type_row(n)}),
+            type_rows=len({n for d in fns.values() for n in d["needles"] if common.type_row(n)}),
+            evidence=len(made_by), evidence_only_types=len(made_by.keys() - pairs_via_values), at_risk=len(at_risk),
             p50=statistics.median(uncapped) if uncapped else 0,
             p95=statistics.quantiles(uncapped, n=20)[-1] if len(uncapped) > 1 else 0,
             max=max(uncapped) if uncapped else 0, matches=not a.no_matches,
@@ -368,7 +375,7 @@ def main():
     L += table(["module", "MAXTIME / MAXMEM / MAXCALLS", "run 1 labels lost in run 2 (+ known timing or state)", "checks",
                 "capped checks", "functions checked",
                 "ever capped", "always capped", "at MAXCALLS", "checks with matches", "keys matched (needles)",
-                "type rows (distinct)", "keys via values / via type rows (only via type rows)", "evidence pairs (message, key)", "pairs at risk"],
+                "type rows (distinct)", "keys via values / via type rows (only via type rows)", "evidence pairs (message, key) (only via type rows)", "pairs at risk"],
                [[m, f"{s['settings'].get('MAXTIME') or '-'} / {s['settings'].get('MAXMEM') or '-'} / "
                     f"{s['settings'].get('MAXCALLS') or '-'}", f"{len(s['lost'])} (+{s['lost_known']})", s["checks"], f"{s['capped']} ({pct(s['capped'], s['checks'])})",
                  s["fns"], s["capped_fns"], s["always"], s["at_maxcalls"],
@@ -376,7 +383,7 @@ def main():
                  f"{s['keys']} ({s['needles']})" if s["matches"] else "-",
                  s["type_rows"] if s["matches"] else "-",
                  f"{s['keys_via_values']} / {s['keys_via_types']} ({s['keys_only_via_types']})" if s["matches"] else "-",
-                 s["evidence"] if s["matches"] else "-",
+                 f"{s['evidence']} ({s['evidence_only_types']})" if s["matches"] else "-",
                  f"{s['at_risk']} ({pct(s['at_risk'], s['evidence'])})" if s["matches"] else "-"]
                 for m, s in per_module.items()])
     L += ["", "## Lost labels (not known timing or state)", "",

@@ -91,7 +91,7 @@ def counted_full_keys(run, ukeys):
     """needle => the full keys a match of it counts through: its unambiguous ones (ukeys: unambiguous_keys'), except
     for a type row's needle (argmatch's unmarshaler types: common.UNMARSHALER_PREFIX), whose keys all count: they come
     from the types its value was found through, not from a value that other keys may have too"""
-    return {n: set(f) if stats.common.type_row_chain(n) else {fk for fk in f if fk in ukeys}
+    return {n: set(f) if stats.common.type_row(n) else {fk for fk in f if fk in ukeys}
             for n, f in needle_full_keys(run).items()}
 
 
@@ -144,7 +144,7 @@ def call_matches(run, wanted_calls, kept, config_values):
             if len(row) <= ci or row[ci] not in wanted_calls:
                 continue
             n = row[ni]
-            if n not in config_values and not stats.common.type_row_chain(n):
+            if n not in config_values and not stats.common.type_row(n):
                 left_out["not a config value"] += 1
             elif n not in kept:
                 left_out["no unambiguous full key"] += 1

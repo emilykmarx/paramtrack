@@ -48,18 +48,19 @@ CHECKOUTS = {"paramtrack": REPO, "golang.org-x-tools": f"{CT}/golang.org-x-tools
 # What a step or skill run ran from, as each records it (write_versions): on this machine, and on the VM, where a
 # testbed step builds the instrumented images
 # A type row of argmatch's matches.csv (argmatch's README, "Unmarshaler types"; settings.UnmarshalerPrefix): its
-# needle column is this prefix and the config types on the path to a value of one of them that held a match, outermost
-# first, e.g. "argmatch-unmarshaler:github.com/prometheus/prometheus/config.Config => ...common/config.TLSConfig".
-# Step 7 expands it into the config keys under those types (stats/stats.py type_row_keys); the match file paramtrack gives
-# argmatch names the types with the same prefix (Workflow.matchfile).
+# needle column is this prefix, the type of a config value argmatch found a match in, " @ " and that match's needle,
+# e.g. "argmatch-unmarshaler:github.com/prometheus/common/config.TLSConfig @ ccfg-remote-write-tls-config-server-name".
+# Step 7 expands it into the config keys under the type where the needle's key is (stats/stats.py type_row_keys); the
+# match file paramtrack gives argmatch names the types with the same prefix (Workflow.matchfile).
 UNMARSHALER_PREFIX = "argmatch-unmarshaler:"
 
 
-def type_row_chain(needle):
-    """The types of a type row's needle (UNMARSHALER_PREFIX), outermost first; None for a needle that's a value"""
+def type_row(needle):
+    """A type row's (type, needle) (UNMARSHALER_PREFIX); None for a needle that's a value"""
     if not needle.startswith(UNMARSHALER_PREFIX):
         return None
-    return needle[len(UNMARSHALER_PREFIX):].split(" => ")
+    t, _, n = needle[len(UNMARSHALER_PREFIX):].partition(" @ ")
+    return t, n
 
 
 def go_type_name(node, go_module):
