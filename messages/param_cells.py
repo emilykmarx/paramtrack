@@ -24,7 +24,7 @@ def concrete_key(event, label):
 
 
 CACHE = os.path.expanduser("~/.cache/paramtrack/param_cells")
-VERSION = 2  # (part of the cache key: change it when what compute_table computes changes)
+VERSION = 3  # (part of the cache key: change it when what compute_table computes changes)
 
 
 def table(out):
@@ -65,7 +65,7 @@ def module_cells(root_dirs, key, kinds=KINDS):
     per_root, kept, config_values = [], set(), set()
     for root_dir in root_dirs:
         ukeys, _, _, section_of = matches.unambiguous_keys(root_dir)
-        fks = {n: {fk for fk in f if fk in ukeys} for n, f in matches.needle_full_keys(root_dir).items()}
+        fks = matches.counted_full_keys(root_dir, ukeys)
         eligible = matrix.load_evidence(root_dir)["eligible"]
         per_root.append((os.path.basename(root_dir), fks, section_of, eligible))
         kept |= {n for n, f in fks.items() if f}

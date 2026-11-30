@@ -47,6 +47,32 @@ CHECKOUTS = {"paramtrack": REPO, "golang.org-x-tools": f"{CT}/golang.org-x-tools
 
 # What a step or skill run ran from, as each records it (write_versions): on this machine, and on the VM, where a
 # testbed step builds the instrumented images
+# A type row of argmatch's matches.csv (argmatch's README, "Unmarshaler types"; settings.UnmarshalerPrefix): its
+# needle column is this prefix and the config types on the path to a value of one of them that held a match, outermost
+# first, e.g. "argmatch-unmarshaler:github.com/prometheus/prometheus/config.Config => ...common/config.TLSConfig".
+# Step 7 expands it into the config keys under those types (stats/stats.py type_row_keys); the match file paramtrack gives
+# argmatch names the types with the same prefix (Workflow.matchfile).
+UNMARSHALER_PREFIX = "argmatch-unmarshaler:"
+
+
+def type_row_chain(needle):
+    """The types of a type row's needle (UNMARSHALER_PREFIX), outermost first; None for a needle that's a value"""
+    if not needle.startswith(UNMARSHALER_PREFIX):
+        return None
+    return needle[len(UNMARSHALER_PREFIX):].split(" => ")
+
+
+def go_type_name(node, go_module):
+    """A type as Go names it (package path, ".", name), from its name in the unmarshaler graph, which shortens the
+    module's own types to the part after its module path go_module: "/config.Config" for Prometheus'
+    github.com/prometheus/prometheus/config.Config, and "-aws-sdk/pkg/awsds.AWSDatasourceSettings" for Grafana's
+    github.com/grafana/grafana-aws-sdk/pkg/awsds.AWSDatasourceSettings. None for a node that isn't a type (e.g. a
+    flags root's "generic flags")."""
+    if " " in node or "." not in node:
+        return None
+    return go_module + node if node[0] in "/-" else node
+
+
 LOCAL_VERSIONS = "local_build_versions.json"
 VM_VERSIONS = "VM_build_versions.json"
 

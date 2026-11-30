@@ -87,6 +87,14 @@ def needle_full_keys(run):
     return fks
 
 
+def counted_full_keys(run, ukeys):
+    """needle => the full keys a match of it counts through: its unambiguous ones (ukeys: unambiguous_keys'), except
+    for a type row's needle (argmatch's unmarshaler types: common.UNMARSHALER_PREFIX), whose keys all count: they come
+    from the types its value was found through, not from a value that other keys may have too"""
+    return {n: set(f) if stats.common.type_row_chain(n) else {fk for fk in f if fk in ukeys}
+            for n, f in needle_full_keys(run).items()}
+
+
 def message_key(event, label):
     """joined_calls' default key: the event's (kind, message), as the matrices key messages"""
     return event["kind"], chains.message_label(label)
@@ -123,7 +131,8 @@ def joined_calls(run, key=message_key, kinds=chains.KINDS):
 
 def call_matches(run, wanted_calls, kept, config_values):
     """call ID => set of (needle, types path) of its matches whose needle is in kept (matches.csv, streamed: its rows
-    have more fields than its header, the rest being the types); and counts of matches left out"""
+    have more fields than its header, the rest being the types), type rows included (common.UNMARSHALER_PREFIX); and
+    counts of matches left out"""
     out = collections.defaultdict(set)
     left_out = collections.Counter()
     paths = {}  # interned type paths
@@ -135,7 +144,7 @@ def call_matches(run, wanted_calls, kept, config_values):
             if len(row) <= ci or row[ci] not in wanted_calls:
                 continue
             n = row[ni]
-            if n not in config_values:
+            if n not in config_values and not stats.common.type_row_chain(n):
                 left_out["not a config value"] += 1
             elif n not in kept:
                 left_out["no unambiguous full key"] += 1
@@ -169,7 +178,7 @@ def main():
     _, config_values = unambiguous_values(a.run)
     ukeys = unambiguous_keys(a.run)[0]
     # needle => its unambiguous full keys; a match counts only through those
-    fks = {n: {fk for fk in f if fk in ukeys} for n, f in needle_full_keys(a.run).items()}
+    fks = counted_full_keys(a.run, ukeys)
     kept = {n for n, f in fks.items() if f}
     msg_calls = joined_calls(a.run)
     wanted = set().union(*(msg_calls.get(k, set()) for k in msgs))

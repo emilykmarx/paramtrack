@@ -20,6 +20,13 @@ Definitions (one module at a time; argmatch's settings are per module, in testbe
 - A match is a row of 5-matches/matches.csv: a needle (config value) found in a check, with its expression and the
   named types on the path to it. "Where": the function, the parameter (the expression's first name), and the type
   holding the value (the path's last type).
+- A type row is a matches.csv row for a value of one of the config's types (argmatch's unmarshaler types; its needle
+  column is common.UNMARSHALER_PREFIX and the types): counted as a match, and its distinct needles apart from the
+  needles matched; step 7 expands each into the keys under its types.
+- Full keys via values / via type rows: the full keys the matched needles stand for (over the module's roots), through
+  values (a needle's concrete keys) and through type rows (the keys under their types, as step 7 expands them); "only
+  via type rows": those no value was matched for, e.g. a number or bool key, or one argmatch reached only through a
+  type it would otherwise not walk (IGNORELIBS). Counted over all matches, joined with a message or not.
 - Evidence pairs: the (message, needle) pairs step 6 will join, a message being (kind, label): a call that joined
   with the message (as step 6 joins calls to messages, by chain: messages/matches.py's joined_calls, on the events cut
   at the run's cutoff, as step 6's) matched the needle. Each pair becomes step 7's evidence rows (one per concrete key,
@@ -178,6 +185,28 @@ def table(header, rows):
     return out
 
 
+def keys_found(run, module, needles):
+    """The full keys (as "<root>/<full key>") the matched needles stand for, by how they were found: through values
+    (a needle's concrete keys, step 4's param_keys.txt, and their full keys) and through type rows (stats.type_row_keys,
+    as step 7 expands them), over the module's roots"""
+    stats = matches.stats
+    go = stats.modules.load(module).GO_MODULE
+    via_values, via_types = set(), set()
+    for root in sorted(glob.glob(f"{run}/{module}/*/4-configkeys")):
+        name = os.path.basename(os.path.dirname(root))
+        full, config = stats.load_configkeys(f"{root}/configkeys.csv")
+        value_keys = {}
+        for line in open(f"{root}/param_keys.txt").read().splitlines():
+            value, _, keys = line.rpartition(":")
+            value_keys[value] = keys.split(",")
+        for n in needles:
+            if chain := common.type_row_chain(n):
+                via_types |= {f"{name}/{fk}" for _, fk, _ in stats.type_row_keys(full, config, chain, go)}
+            else:
+                via_values |= {f"{name}/{fk}" for k in value_keys.get(n, ()) for fk in config.get(k, {}).get("full_keys", ())}
+    return via_values, via_types
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--run", required=True, help="a paramtrack --out directory, through step 5")
@@ -231,14 +260,18 @@ def main():
         checks = sum(d["checks"] for d in fns.values())
         uncapped = [s for d in fns.values() for s in d["uncapped"]]
         at_risk = {p for p, f in made_by.items() if f <= capped_fns}
+        all_needles = {n for d in fns.values() for n in d["needles"]}
+        via_values, via_types = keys_found(a.run, m, all_needles) if not a.no_matches else (set(), set())
         per_module[m] = dict(
+            keys_via_values=len(via_values), keys_via_types=len(via_types), keys_only_via_types=len(via_types - via_values),
             settings=settings.get(m, {}), checks=checks, capped=sum(sum(d["capped"].values()) for d in fns.values()),
             fns=sum(1 for d in fns.values() if d["checks"]), capped_fns=len(capped_fns),
             always=sum(1 for d in fns.values() if d["checks"] and sum(d["capped"].values()) >= d["checks"]),
             at_maxcalls=sum(1 for d in fns.values() if maxcalls and d["checks"] >= maxcalls),
             with_rows=sum(d["with_rows"] for d in fns.values()),
             fns_matching=sum(1 for d in fns.values() if d["with_rows"] or d["match_rows"]),
-            needles=len(set().union(*(d["needles"] for d in fns.values()))) if fns else 0,
+            needles=len({n for d in fns.values() for n in d["needles"] if not common.type_row_chain(n)}),
+            type_rows=len({n for d in fns.values() for n in d["needles"] if common.type_row_chain(n)}),
             evidence=len(made_by), at_risk=len(at_risk),
             p50=statistics.median(uncapped) if uncapped else 0,
             p95=statistics.quantiles(uncapped, n=20)[-1] if len(uncapped) > 1 else 0,
@@ -257,12 +290,14 @@ def main():
     L += table(["module", "MAXTIME / MAXMEM / MAXCALLS", "run 1 labels lost in run 2 (+ known timing)", "checks",
                 "capped checks", "functions checked",
                 "ever capped", "always capped", "at MAXCALLS", "checks with matches", "needles matched",
-                "evidence pairs", "pairs at risk"],
+                "type rows (distinct)", "full keys via values / via type rows (only via type rows)", "evidence pairs", "pairs at risk"],
                [[m, f"{s['settings'].get('MAXTIME') or '-'} / {s['settings'].get('MAXMEM') or '-'} / "
                     f"{s['settings'].get('MAXCALLS') or '-'}", f"{len(s['lost'])} (+{s['lost_known']})", s["checks"], f"{s['capped']} ({pct(s['capped'], s['checks'])})",
                  s["fns"], s["capped_fns"], s["always"], s["at_maxcalls"],
                  f"{s['with_rows']} ({pct(s['with_rows'], s['checks'])})",
                  s["needles"] if s["matches"] else "-",
+                 s["type_rows"] if s["matches"] else "-",
+                 f"{s['keys_via_values']} / {s['keys_via_types']} ({s['keys_only_via_types']})" if s["matches"] else "-",
                  s["evidence"] if s["matches"] else "-",
                  f"{s['at_risk']} ({pct(s['at_risk'], s['evidence'])})" if s["matches"] else "-"]
                 for m, s in per_module.items()])

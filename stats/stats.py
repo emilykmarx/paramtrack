@@ -11,6 +11,7 @@ import argparse
 import collections
 import csv
 import fnmatch
+import functools
 import glob
 import json
 import os
@@ -140,6 +141,35 @@ def load_configkeys(path):
                     info["unmarshalers"].add(path_nodes(p)[-1])
         config[r.concrete_key] = info
     return full, config
+
+
+def type_row_keys(full, config, chain, go_module):
+    """The (concrete key, full key, section) of a root's concrete config under a type row's types (chain:
+    common.type_row_chain, outermost first): those whose full key has an Unmarshaler Path through the types one
+    after the other (the chain's types that aren't on any of the root's paths, e.g. another root's, left out), with that
+    path's section. E.g. Prometheus' chain [config.Config, config.RemoteWriteConfig, common/config.HTTPClientConfig,
+    common/config.TLSConfig] gives remote_write.tls_config's keys (remote_write.tls_config.ca_file, ...), not
+    alerting's or scrape_configs', nor remote_write.oauth2.tls_config's (its path has OAuth2 before TLSConfig, and
+    argmatch's chain has every config type on the path to the value). full, config: load_configkeys'; go_module: the module's Go module path (common.go_type_name). A type row says the value held a match, so its keys
+    the concrete config sets are evidence; each concrete key of a full key counts (list elements can't be told
+    apart by type)."""
+    go = functools.partial(common.go_type_name, go_module=go_module)
+    on_paths = {go(n) for info in full.values() for p in info["paths"] for n in path_nodes(p)}
+    chain = [c for c in chain if c in on_paths]
+    if not chain:
+        return []
+
+    def through(nodes):  # whether nodes pass through chain's types one after the other
+        nodes = list(nodes)
+        return any(nodes[i:i + len(chain)] == chain for i in range(len(nodes) - len(chain) + 1))
+
+    keys = []
+    for k, c in config.items():
+        for fk in sorted(c["full_keys"]):
+            for p in sorted(full[fk]["paths"]):
+                if through(go(n) for n in path_nodes(p)):
+                    keys.append((k, fk, section(full[fk], p)))
+    return list(dict.fromkeys(keys))
 
 
 def read_patterns(path):

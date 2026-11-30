@@ -326,16 +326,24 @@ class Workflow:
 
     @staticmethod
     def matchfile(m, d):
-        """The values run 2 searches for in the module: step 4's param_values.txt, all its targets' (in d, with
-        several)"""
-        if len(m.targets) == 1:
-            return m.targets[0].file("4-configkeys", "param_values.txt")
-        values = []
+        """What run 2 searches for in the module, as argmatch's match file (in d, matchfile.txt): the values (step 4's
+        param_values.txt, all its targets'), then the config's types (argmatch's unmarshaler types,
+        common.UNMARSHALER_PREFIX lines): every type on the targets' Unmarshaler Paths (step 4's configkeys.csv), as Go
+        names them (common.go_type_name). E.g. Prometheus' "argmatch-unmarshaler:github.com/prometheus/common/
+        config.TLSConfig": argmatch reports a value of one that holds a match as a type row, which step 7 expands
+        into its keys (stats.type_row_keys)."""
+        values, types = [], set()
         for t in m.targets:
             values += open(t.file("4-configkeys", "param_values.txt")).read().splitlines()
-        path = f"{d}/param_values.txt"
+            with open(t.file("4-configkeys", "configkeys.csv"), newline="") as f:
+                for r in csv.DictReader(f):
+                    for p in stats.split(r["Unmarshaler Path"]):
+                        types.update(common.go_type_name(n, m.go) for n in stats.path_nodes(p))
+        types.discard(None)
+        path = f"{d}/matchfile.txt"
         with open(path, "w") as f:
             f.writelines(v + "\n" for v in dict.fromkeys(values))
+            f.writelines(f"{common.UNMARSHALER_PREFIX}{ty}\n" for ty in sorted(types))
         return path
 
     # A testbed run's outputs that paramtrack moves to the module's directory, <out>/<module>/<step>. The module's
@@ -459,10 +467,18 @@ class Workflow:
         unambiguous = stats.ValueKeys(in_config, stats.other_roots_values(t.dir, t.m.mod)).unambiguous_keys(
             covered_by, t.m.go_literals)
 
-        # Evidence rows: each (message, needle) row of the join, with every concrete key whose value the needle is
-        rows, no_key, no_full_key = [], set(), set()
+        # Evidence rows: each (message, needle) row of the join, with every concrete key whose value the needle is, or
+        # for a type row's needle, every concrete key under its types (stats.type_row_keys)
+        rows, no_key, no_full_key, type_rows = [], set(), set(), set()
+        type_keys = functools.cache(lambda needle: stats.type_row_keys(full, config, common.type_row_chain(needle),
+                                                                       t.m.go))
         for r in csv.DictReader(open(t.m.file("6-label-values", "joined.csv"), newline="")):
             base = [r["message_kind"], r["message_label"], r["needle"]]
+            if common.type_row_chain(r["needle"]):
+                type_rows.add(r["needle"])
+                for k, fk, sec in type_keys(r["needle"]):
+                    rows.append(base + [k, fk, sec, "; ".join(sorted(section_keys[sec])), True, fk in eligible, 1, 1])
+                continue
             if r["needle"] in others:
                 continue
             if r["needle"] not in value_keys:
@@ -490,7 +506,8 @@ class Workflow:
             keys = section_keys[sec]
             in_scope = {k for k in keys if not stats.matches_any(k, ignore) and k not in meta}
             conf_all = round(len(ev & in_scope) / len(in_scope), 3) if in_scope else ""
-            conf_eligible = (round(len(ev & in_scope) / len(in_scope & eligible), 3) if in_scope & eligible
+            # (a type row's keys may not be eligible: count only the eligible evidence against the eligible keys)
+            conf_eligible = (round(len(ev & in_scope & eligible) / len(in_scope & eligible), 3) if in_scope & eligible
                              else "")
             for fk in sorted(keys - ev):
                 rows.append([kind, label, "", "", fk, sec, "; ".join(sorted(keys)), False, fk in eligible,
@@ -508,6 +525,11 @@ class Workflow:
                    f"messages (kind, label); {len({r[4] for r in rows if r[4]})} distinct full keys "
                    f"({len({r[4] for r in rows if r[7] is True and r[4]})} evidence); "
                    f"{len({r[5] for r in rows if r[5]})} sections"]
+        if type_rows:
+            empty = sorted(n for n in type_rows if not type_keys(n))
+            summary.append(f"type rows (argmatch's unmarshaler types): {len(type_rows)} distinct, "
+                           f"{len(type_rows) - len(empty)} of them with this target's keys"
+                           + (f"; without: {empty[:5]}{' ...' if len(empty) > 5 else ''}" if empty else ""))
         if no_key:
             summary.append(f"needles not in param_keys.txt (no concrete key): {sorted(no_key)}")
         if no_full_key:
