@@ -314,7 +314,7 @@ class Workflow:
         argmatch_args each one's"""
         return {"testbed": testbeds.NAME, "modules": sorted(m.name for m in self.mods),
                 "shipped": sorted(m.name for m in self.mods if not m.targets), "wait": tb.wait,
-                "argmatch_args": {m.name: testbeds.argmatch_args(m.mod) for m in sorted(self.mods, key=lambda m: m.name)},
+                "argmatch_args": {m.name: self.argmatch_args(m) for m in sorted(self.mods, key=lambda m: m.name)},
                 "vm": tb.vm}
 
     def testbed_config(self, m):
@@ -322,7 +322,20 @@ class Workflow:
         testbed runs"""
         return {"configs": {t.name: self.config_copy(t) for t in m.targets},
                 "files": {t.name: self.step_files(t) for t in m.targets if self.step_files(t)},
-                "argmatch_args": testbeds.argmatch_args(m.mod)}
+                "argmatch_args": self.argmatch_args(m)}
+
+    @staticmethod
+    def argmatch_args(m):
+        """The module's argmatch build args (testbeds.argmatch_args: module.py's ARGMATCH_ARGS over testbeds.py's), with
+        its config sources' root types (module.py CONFIG_SOURCES' "root", all the module's) added to IGNORETYPES, which
+        module.py may set to other types holding the whole config at run time: argmatch doesn't walk them. E.g. Caddy's
+        github.com/caddyserver/caddy/v2.Config and v2.Context: a function holding the whole config matches every value
+        in it, which says nothing about which it uses (a false positive), and walking it is slow. (Run 1 instruments
+        nothing, so only run 2 is affected.)"""
+        a = testbeds.argmatch_args(m.mod)
+        roots = sorted({common.go_type_name(s["root"], m.go) for s in m.mod.CONFIG_SOURCES.values()} - {None})
+        a["IGNORETYPES"] = ",".join(dict.fromkeys(roots + [t.strip() for t in a.get("IGNORETYPES", "").split(",") if t.strip()]))
+        return a
 
     @staticmethod
     def matchfile(m, d):
@@ -331,11 +344,7 @@ class Workflow:
         common.UNMARSHALER_PREFIX lines): every type on the targets' Unmarshaler Paths (step 4's configkeys.csv), as Go
         names them (common.go_type_name). E.g. Prometheus' "argmatch-unmarshaler:github.com/prometheus/common/
         config.TLSConfig": argmatch reports a value of one that holds a match as a type row, which step 7 expands
-        into its keys (stats.type_row_keys). Last, the module's config sources' root types (module.py CONFIG_SOURCES'
-        "root", all the module's) and its module.py's ARGMATCH_IGNORE_TYPES (other types holding the whole config at run
-        time), as types argmatch doesn't walk (common.IGNORETYPE_PREFIX lines), e.g. Caddy's
-        "argmatch-ignoretype:github.com/caddyserver/caddy/v2.Config": a function holding the whole config matches every
-        value in it, which says nothing about which it uses (a false positive), and walking it is slow."""
+        into its keys (stats.type_row_keys). (The types argmatch doesn't walk are in its IGNORETYPES: argmatch_args.)"""
         values, types = [], set()
         for t in m.targets:
             values += open(t.file("4-configkeys", "param_values.txt")).read().splitlines()
@@ -348,9 +357,6 @@ class Workflow:
         with open(path, "w") as f:
             f.writelines(v + "\n" for v in dict.fromkeys(values))
             f.writelines(f"{common.UNMARSHALER_PREFIX}{ty}\n" for ty in sorted(types))
-            roots = {common.go_type_name(s["root"], m.go) for s in m.mod.CONFIG_SOURCES.values()} - {None}
-            roots |= set(getattr(m.mod, "ARGMATCH_IGNORE_TYPES", []))
-            f.writelines(f"{common.IGNORETYPE_PREFIX}{ty}\n" for ty in sorted(roots))
         return path
 
     # A testbed run's outputs that paramtrack moves to the module's directory, <out>/<module>/<step>. The module's
