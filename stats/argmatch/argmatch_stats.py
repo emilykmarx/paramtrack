@@ -4,8 +4,8 @@ and where they hit a cap, how often and where they found matches, and what that 
 (message, needle) pairs steps 6-7 turn into label_keys.csv's evidence rows). It needs only steps 3 and 5's outputs.
 
 Definitions (one module at a time; argmatch's settings are per module, in testbed/5-matches/testbed.json):
-- A check is one call of an instrumented function that argmatch walked: one `argmatch-stats:` line in the module's
-  step-5 pod log (the testbed sets STATS). Calls after the first MAXCALLS of a function aren't checked, and aren't
+- A check is one call of an instrumented function that argmatch walked: one `argmatch-stats:` line in argmatch's stats output
+  (5-matches/matches.stats.log; the step-5 pod log before 2026-11-29: stats_log) (the testbed sets STATS). Calls after the first MAXCALLS of a function aren't checked, and aren't
   logged.
 - A capped check stopped at -maxtime or -maxmem: an `argmatch: <function>: stopped at ...` line. What it didn't walk
   is lost, so its matches are a subset of a full check's.
@@ -47,7 +47,7 @@ Output: <prefix>.md (the tables), and <prefix>.functions.csv (one row per module
 
 Usage (from anywhere; reading a large matches.csv takes minutes, kube-apiserver's ~18 GB the longest):
   uv run --with pandas --with pyyaml --with matplotlib --with tabulate --with numpy python argmatch_stats.py --run <paramtrack --out dir> --out <prefix> [--module M ...] [--no-matches]
---no-matches skips matches.csv and the join (questions 3-4 then come from the pod logs' rows= counts only).
+--no-matches skips matches.csv and the join (questions 3-4 then come from the stats lines' rows= counts only).
 """
 
 import argparse
@@ -93,8 +93,18 @@ def new_fn():
                 depths=collections.Counter())
 
 
+def stats_log(run, module):
+    """Where argmatch's per-check lines are: its stats output, 5-matches/matches.stats.log (since 2026-11-29), or for
+    earlier runs, the module's step-5 pod log"""
+    path = f"{run}/{module}/5-matches/matches.stats.log"
+    if not os.path.exists(path):
+        path = f"{run}/testbed/5-matches/{module}/pod.log"
+    print(f"{module}: {os.path.relpath(path, run)}", file=sys.stderr)
+    return path
+
+
 def parse_log(path, fns):
-    """Fills fns (function => new_fn()) from a step-5 pod log. A stop line comes before its check's stats line (the
+    """Fills fns (function => new_fn()) from argmatch's per-check lines (stats_log). A stop line comes before its check's stats line (the
     same goroutine prints both, but other checks' lines can come between), so a stats line counts as capped while
     its function has a stop line not yet paired with one; its types line follows its stats line."""
     pending = collections.Counter()  # function => stop lines not yet paired with a stats line
@@ -220,9 +230,8 @@ def main():
 
     per_module, fn_rows = {}, []
     for m in modules:
-        print(f"{m}: pod log", file=sys.stderr)
         fns = collections.defaultdict(new_fn)
-        parse_log(f"{tb}/{m}/pod.log", fns)
+        parse_log(stats_log(a.run, m), fns)
         made_by = {}
         if not a.no_matches:
             roots = sorted(os.path.dirname(p) for p in glob.glob(f"{a.run}/{m}/*/4-configkeys"))  # (any root's step dir)

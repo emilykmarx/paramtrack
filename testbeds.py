@@ -37,8 +37,9 @@ import fixtures  # noqa: E402  (kube-apiserver's: the servers its configs point 
 
 # The testbed's name, as testbed.json records it
 NAME = "prombench-caddyICingress"
-# An instrumented module's outputs, in <out_dir>/<module>/
-OUTPUTS = ("events.jsonl", "matches.csv", "matches.calls.csv", "matches.chans.csv")
+# An instrumented module's outputs, in <out_dir>/<module>/ (matches.stats.log: argmatch's per-check lines, which
+# argmatch wrote to the pod log before 2026-11-29)
+OUTPUTS = ("events.jsonl", "matches.csv", "matches.calls.csv", "matches.chans.csv", "matches.stats.log")
 
 # argmatch build args for both runs, as in argmatch-labels/bootstrap-example/bootstrap.sh: search all of each
 # receiver (no types ignored, no time or memory caps), except the fields of the standard library's and generic message
