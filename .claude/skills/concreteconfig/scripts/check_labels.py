@@ -60,10 +60,11 @@ def qualified(values, module, flag):
     return out, mods
 
 
-def known_timing(module):
+def known_timing(module, pattern="varying-labels*.txt"):
     """The module's known timing-dependent labels: those in its testbed directory's varying-labels*.txt files (lines
-    "  runs <runs>: <label>", count_labels.py --varying), and the files"""
-    files = sorted(glob.glob(f"{common.REPO}/testbeds/prombench/{module}/varying-labels*.txt"))
+    "  runs <runs>: <label>", count_labels.py --varying), and the files. With another pattern, another list in the
+    same format (known_state)"""
+    files = sorted(glob.glob(f"{common.REPO}/testbeds/prombench/{module}/{pattern}"))
     labels = set()
     for f in files:
         for line in open(f):
@@ -72,14 +73,26 @@ def known_timing(module):
     return labels, files
 
 
+def known_state(module):
+    """The module's known state-dependent labels: labels a paramtrack run 2 (5-matches) differs in from its run 1
+    (3-chains) because run 1 changed the cluster, e.g. Caddy's 404s for the certificate Secrets run 1 created (run 2
+    gets only 200s). In its testbed directory's state-labels*.txt files, in known_timing's format; and the files"""
+    return known_timing(module, "state-labels*.txt")
+
+
 def lost_labels(module, run1_events, run2_events):
     """A module's labels in run1_events that run2_events doesn't have (count_labels.py's labels, sorted), each with
-    whether it's a known timing-dependent one (known_timing), and the known-timing files: [(kind, label, known)],
-    files. E.g. paramtrack's run 1 (3-chains) and run 2 (5-matches) events: what argmatch may have cost"""
+    why it's known to differ: "timing" (known_timing), "state" (known_state), or "" (not known), and the files of
+    known labels: [(kind, label, known)], files. E.g. paramtrack's run 1 (3-chains) and run 2 (5-matches) events:
+    what argmatch may have cost"""
     import count_labels  # (next to this file)
-    known, files = known_timing(module)  # ("<kind> <label>", as count_labels.py prints them)
+    timing, timing_files = known_timing(module)  # ("<kind> <label>", as count_labels.py prints them)
+    state, state_files = known_state(module)
     lost = sorted(count_labels.labels(run1_events) - count_labels.labels(run2_events))
-    return [(kind, label, f"{kind} {label}" in known) for kind, label in lost], files
+    def known(kind, label):
+        k = f"{kind} {label}"
+        return "timing" if k in timing else "state" if k in state else ""
+    return [(kind, label, known(kind, label)) for kind, label in lost], timing_files + state_files
 
 
 def compare(base, outs, tb, show_list, counted):

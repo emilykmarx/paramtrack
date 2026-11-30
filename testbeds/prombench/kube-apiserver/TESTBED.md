@@ -120,3 +120,7 @@ etcd's restarts, which take the API down too; etcd's TESTBED.md, "Health").
   service accounts, which every earlier run had; they come with its lookups of those pods (above), which it lacked
   too: [varying-labels-2026-11-22-all6.txt](varying-labels-2026-11-22-all6.txt), picked by hand from `--varying` on
   seven runs, whose other differences are config and testbed changes.
+
+  Since 2026-11-29: the kubelet's list of ConfigMaps in namespace `default`, answered 403 at startup before 200s
+  (likely before the node authorizer knows the node's pods), in B10's and `2026-11-28-all6-flags`' 3-chains but not
+  `2026-11-29-all6-flags`': [varying-labels-2026-11-29.txt](varying-labels-2026-11-29.txt).

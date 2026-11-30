@@ -66,6 +66,14 @@ SKILL.md's constraint 2 says how to check them. On prombench:
   Before B10, the five-module baselines' 142 labels were identical in B6-B9 (../README.md, "Labels that depend on
   timing"). Other candidates if one appears: requests that arrive while the controller restarts, and which Grafana API
   calls the dashboard viewer happens to make.
+- **Labels that depend on cluster state:** paramtrack's run 2 (5-matches) lacks 108 of run 1's (3-chains) labels, all
+  404s to the controller's reads of its certificate and CA Secrets (`caddy.ingress--certificates.*`,
+  `caddy.ingress--pki.authorities.*`): in run 1 each path is answered 404, then 200 once the controller creates the
+  Secret; in run 2 they exist, so only the 200s. Run 1 changed the cluster, not argmatch
+  ([state-labels-2026-11-29.txt](state-labels-2026-11-29.txt), from `2026-11-29-all6-flags`; also in
+  `2026-11-28-all6-flags` and `2026-11-22-all6`). `check_labels.lost_labels` reports these as known state (paramtrack's
+  `5-matches/lost_labels.txt`, `stats/argmatch/argmatch_stats.py`); the baseline comparison (`check_labels.py`) doesn't
+  use them.
 
 paramtrack's testbed leaves the controller running the config it ran, on the instrumented image. When done, put back
 the shipped config (a restart does: the controller loads its generated config, and then `cc_vm.py apply
