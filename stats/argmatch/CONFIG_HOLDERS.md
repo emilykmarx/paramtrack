@@ -18,19 +18,7 @@ scrape.Manager), whose functions may really use what they reach.
 | etcd | go.etcd.io/etcd/server/v3/embed.Config, go.etcd.io/etcd/server/v3/config.ServerConfig | the root (embed.configYAML) is only the YAML wrapper of embed.Config, which the server holds (embed.Etcd, 70%), and copies into config.ServerConfig (EtcdServer.Cfg: 70%, in 62 calls) |
 | grafana | none | no type reaches more than a third of its keys in one call (eval.conditionEvaluator: 33%) (its provisioning configs aren't held whole) |
 | kube-apiserver | k8s.io/kubernetes/cmd/kube-apiserver/app/options.CompletedOptions and completedOptions; k8s.io/kubernetes/cmd/kube-apiserver/app.Config; k8s.io/kubernetes/pkg/controlplane.Config, CompletedConfig, completedConfig; k8s.io/kubernetes/pkg/controlplane/apiserver.Config, CompletedConfig, completedConfig; k8s.io/apiserver/pkg/server.Config, RecommendedConfig, CompletedConfig, completedConfig; k8s.io/kube-aggregator/pkg/apiserver.Config, completedConfig; k8s.io/apiextensions-apiserver/pkg/apiserver.Config, completedConfig | the configs the API server builds from its options (the flags root, options.ServerRunOptions) and config files: 51-75% of its keys each, in the few calls that build them (app.(*Config).Complete, controlplane.CompletedConfig.New, ...) |
-| prometheus | none yet (see below) | the root, config.Config, has no match rows through it; the 66% types (scrape.Manager, storage/remote.Storage, QueueManager, ...) are runtime components sharing state through pointers |
-
-**Prometheus' 66% types** (80% of needles) all reach the same keys because of pointers back to the scrape manager. In the call that
-matched 127 needles (63 keys) through scrape.Manager, the types below it that most of the needles pass through are scrape.scrapePool
-(99%), scrape.scrapeMetrics (96%), scrape.MetadataMetricsCollector (95%) and storage.fanout (93%). The paths:
-`m.scrapePools[].metrics.targetMetadataCache.TargetsGatherer...`: each scrape pool's metrics have a
-MetadataMetricsCollector whose TargetsGatherer is the scrape manager itself, so every pool reaches every other pool's
-targets and configs; and `m.scrapePools[].appendable...`: the appender (storage.fanout) leads to tsdb's metrics registry
-(config values as metric label values) and to remote storage, whose metadata watcher points back to the manager
-(`metadataWatcher.managerGetter`, main.readyScrapeManager). Ignoring the back-pointers (scrape.MetadataMetricsCollector,
-main.readyScrapeManager) would cut the cycles without hiding a function's own data; not done yet.
-
-
+| prometheus | none | the root, config.Config, has no match rows through it; the 66% types (scrape.Manager, storage/remote.Storage, QueueManager, ...) are runtime components that reach much of the config through shared pointers, a different cause of false positives (not one type holding the config), not addressed here |
 
 ## Data: argmatch_stats.py's "Types holding much of the config" on results/runs/2026-11-29-all6-flags
 
