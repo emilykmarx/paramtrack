@@ -41,11 +41,13 @@ NAME = "prombench-caddyICingress"
 OUTPUTS = ("events.jsonl", "matches.csv", "matches.calls.csv", "matches.chans.csv")
 
 # argmatch build args for both runs, as in argmatch-labels/bootstrap-example/bootstrap.sh: search all of each
-# receiver (no libraries or types ignored, no time or memory caps), and spread each function's 30 checks out. A
-# module's module.py can override some (its ARGMATCH_ARGS: argmatch_args). OUT is each module's (Component.build).
+# receiver (no types ignored, no time or memory caps), except the fields of the standard library's and generic message
+# plumbing's types (IGNORELIBS, since 2026-11-29: argmatch's -ignorelibs and -plumbing), and spread each function's 30
+# checks out. A module's module.py can override some (its ARGMATCH_ARGS: argmatch_args). OUT is each module's
+# (Component.build).
 ARGMATCH_ARGS = {
     "MATCH": "", "MATCHFILE": "", "FUNC": "", "STACKLOG": "", "RECVONLY": "1", "DEPTH": "10", "MAXELEMS": "64",
-    "MAXCALLS": "30", "IGNORELIBS": "false", "IGNORETYPES": "", "MAXMEM": "0", "MAXTIME": "0",
+    "MAXCALLS": "30", "IGNORELIBS": "true", "IGNORETYPES": "", "MAXMEM": "0", "MAXTIME": "0",
     "OUT": "/argmatch-out/matches.csv", "STATS": "true",
 }
 
