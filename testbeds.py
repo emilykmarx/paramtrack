@@ -720,7 +720,7 @@ class KubeAPIServer(StaticPod):
 
     NAME = "kube-apiserver"
     DOCKERFILE = f"{HERE}/modules/kube-apiserver/argmatch.Dockerfile"
-    SRC = "/home/emily/go/src/k8s.io/kubernetes"  # module.py's MODULE_DIR (outside $CT)
+    SRC = os.path.expanduser("~/go/src/k8s.io/kubernetes")  # module.py's MODULE_DIR (outside $CT)
     BUILD_CONTEXTS = {"kubernetes": SRC}
     TAG = "kube-apiserver-conftamer:v1.31.1"
     DEPLOY, CONTAINER = f"pod/kube-apiserver-{StaticPod.NODE}", "kube-apiserver"

@@ -5,7 +5,7 @@ module.py has the paramtrack settings. Its config is described in two places:
 - the config files: [documentedkeys/README.md](documentedkeys/README.md);
 - the command-line flags: [flags/README.md](flags/README.md).
 
-- **Checkout:** `/home/emily/go/src/k8s.io/kubernetes`. This is v1.31.1, the version the testbed's kind node runs,
+- **Checkout:** `$HOME/go/src/k8s.io/kubernetes`. This is v1.31.1, the version the testbed's kind node runs,
   at the same path locally and on the prombench VM. The staging modules (`k8s.io/apiserver`, ...) are under
   `staging/src/k8s.io/`.
 - **Config sources:** module.py has seven. The six config-file roots already have hand-written configs in

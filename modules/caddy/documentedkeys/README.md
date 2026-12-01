@@ -45,7 +45,7 @@ any JSON the linked modules accept. That is a side door, not a documented input.
 | `raw/` | Cached API responses (fetched 2026-11-06) |
 
 ## Sources
-- Controller: `/home/emily/projects/config_tracing/caddyserver-ingress` at `faf444a`. Only
+- Controller: `$HOME/projects/config_tracing/caddyserver-ingress` at `faf444a`. Only
   git-tracked files were used: `README.md`, `charts/caddy-ingress-controller/{README.md,
   values.yaml,templates/*.yaml}`, and the Go files cited in `controller_to_caddy.tsv`.
 - Caddy docs: the JSON API behind https://caddyserver.com/docs/json/ and
@@ -73,9 +73,9 @@ any JSON the linked modules accept. That is a side door, not a documented input.
 
 ## Rerun
 ```sh
-cd /home/emily/projects/config_tracing/paramtrack/modules/caddy/documentedkeys
-timeout 600 python3 list_caddy_keys.py --ingress-dir /home/emily/projects/config_tracing/caddyserver-ingress   # add --refetch to re-download raw/
-timeout 180 uv run --with pyyaml python controller_keys.py --ingress-dir /home/emily/projects/config_tracing/caddyserver-ingress
+cd $HOME/projects/config_tracing/paramtrack/modules/caddy/documentedkeys
+timeout 600 python3 list_caddy_keys.py --ingress-dir $HOME/projects/config_tracing/caddyserver-ingress   # add --refetch to re-download raw/
+timeout 180 uv run --with pyyaml python controller_keys.py --ingress-dir $HOME/projects/config_tracing/caddyserver-ingress
 python3 check_against_source.py ~/go/pkg/mod/github.com/caddyserver/caddy/v2@v2.11.4
 ```
 With a filled `raw/`, nothing is fetched. `--ingress-dir` runs `go list -deps` (needs

@@ -179,5 +179,5 @@ If the skill is running unattended (via `scripts/run_headless.sh`), note the fol
 - write absolute paths in commands rather than shell variables (`S=...; ls $S` needs approval, since the variable
   can't be checked before the command runs);
 - use `cp` without flags (`cp` with flags needs approval), and `cd` only within the allowed directories (the repo,
-  `/home/emily/projects/config_tracing`, `/tmp` and the Go module cache);
+  `$HOME/projects/config_tracing`, `/tmp` and the Go module cache);
 - files under `.claude/` can't be written.

@@ -25,11 +25,12 @@ Usage: list_config_keys.py [configuration.md] [output_file] [yaml_output_file]
 """
 
 import argparse
+import os
 import re
 
 import yaml
 
-DEFAULT_DOC = "/home/emily/projects/config_tracing/prometheus/docs/configuration/configuration.md"
+DEFAULT_DOC = os.path.expanduser("~/projects/config_tracing/prometheus/docs/configuration/configuration.md")
 
 SECTION = re.compile(r"^### `<([a-z0-9_]+)>`")
 # A key, optionally with its value: "key: value", "key : value" or "key <value>".

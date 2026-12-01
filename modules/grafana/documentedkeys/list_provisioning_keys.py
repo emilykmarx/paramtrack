@@ -16,7 +16,7 @@ import re
 from collections import defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_GRAFANA = "/home/emily/projects/config_tracing/grafana-paramtrack"
+DEFAULT_GRAFANA = os.path.expanduser("~/projects/config_tracing/grafana-paramtrack")
 PROVISIONING_MD = "docs/sources/administration/provisioning/index.md"
 ALERTING_MD = "docs/sources/alerting/set-up/provision-alerting-resources/file-provisioning/index.md"
 DATASOURCES_MD = "docs/sources/datasources/_index.md"

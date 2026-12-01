@@ -4,7 +4,7 @@ The concreteconfig skill's module file for etcd (`go.etcd.io/etcd/server/v3`). W
 how the documented keys were listed are in [documentedkeys/README.md](documentedkeys/README.md); module.py has the
 paramtrack settings.
 
-- **Checkout:** `/home/emily/projects/config_tracing/etcd-paramtrack` (v3.5.15, the version the testbed's kind node
+- **Checkout:** `$HOME/projects/config_tracing/etcd-paramtrack` (v3.5.15, the version the testbed's kind node
   runs; same path locally and on the prombench VM). The server is the Go module in `server/`; etcd's other modules
   (`api/`, `client/pkg/`, ...) are next to it, and its other dependencies are in the Go module cache (`go list -m -f
   '{{.Dir}}' <module>` in `server/`).

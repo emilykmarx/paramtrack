@@ -22,11 +22,12 @@ bad arguments).
 
 import argparse
 import json
+import os
 import re
 import sys
 import traceback
 
-sys.path.insert(0, "/home/emily/projects/config_tracing/dump_ancestors/argmatch-labels")
+sys.path.insert(0, os.path.expanduser("~/projects/config_tracing/dump_ancestors/argmatch-labels"))
 import join  # noqa: E402  (argmatch-labels' join.py: message_labels)
 
 

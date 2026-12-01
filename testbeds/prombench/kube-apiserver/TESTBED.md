@@ -9,8 +9,8 @@ The module is the cluster's own API server: kind's static pod `kube-apiserver-pr
   `gcloud compute ssh --zone us-central1-b paramtrack-e2e --project conftamer`.
   - The kubectl context is `kind-prombench`.
   - The node is the docker container `prombench-control-plane`: `docker exec` into it for its files and `crictl`.
-  - On the VM, the checkouts are under `/home/emily/projects/config_tracing`, except the Kubernetes checkout, which
-    is at `/home/emily/go/src/k8s.io/kubernetes`.
+  - On the VM, the checkouts are under `$HOME/projects/config_tracing`, except the Kubernetes checkout, which
+    is at `$HOME/go/src/k8s.io/kubernetes`.
 - **What paramtrack's testbed does with `--module kube-apiserver`** (`KubeAPIServer` in `testbeds.py`; its docstring
   says how):
   - It builds the API server under argmatch and contexttrack.

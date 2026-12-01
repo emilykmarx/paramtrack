@@ -13,7 +13,7 @@ DOCS = f"{HERE}/documentedkeys"
 GO_MODULE = "go.etcd.io/etcd/server/v3"
 # Upstream's v3.5.15, the version the testbed's kind cluster runs (registry.k8s.io/etcd:3.5.15-0); the server is its
 # own Go module, in server/ (its main package too)
-MODULE_DIR = "/home/emily/projects/config_tracing/etcd-paramtrack/server"
+MODULE_DIR = os.path.expanduser("~/projects/config_tracing/etcd-paramtrack/server")
 # The file is YAML, but sigs.k8s.io/yaml converts it to JSON and decodes it by the json tags (the types have no yaml
 # tags), as kube-apiserver's: so the concrete configs are JSON (valid YAML), which paramtrack parses
 FORMAT = "json"

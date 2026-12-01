@@ -9,7 +9,7 @@
 # directories exist: README "Running parts of the workflow"). Then scripts/derive.sh <out> for the derived outputs.
 set -eu
 [ $# -ge 1 ] || { echo "usage: $0 <out> [paramtrack.py arguments]" >&2; exit 2; }
-P=/home/emily/projects/config_tracing/paramtrack
+P=$HOME/projects/config_tracing/paramtrack
 OUT=$(realpath -m "$1"); shift
 C=$P/concreteconfig  # (each config's files/ next to it: its --config-files)
 cd $P

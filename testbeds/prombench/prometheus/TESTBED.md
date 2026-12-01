@@ -2,7 +2,7 @@
 
 The module runs as **prometheus-meta**, in prombench's kind cluster on the GCE VM `paramtrack-e2e` (zone
 `us-central1-b`, project `conftamer`): `gcloud compute ssh --zone us-central1-b paramtrack-e2e --project conftamer`.
-kubectl context `kind-prombench`. On the VM, the checkouts are under `/home/emily/projects/config_tracing`.
+kubectl context `kind-prombench`. On the VM, the checkouts are under `$HOME/projects/config_tracing`.
 paramtrack's testbed, with `--module prometheus` (`PrometheusMeta` in `testbeds.py`), builds Prometheus under argmatch
 and contexttrack, deploys prombench when the VM has no cluster (or an older variant's), sets prometheus-meta's image to
 it, and puts the concrete config in its ConfigMap. `../upstream.py` (its docstring says how) deploys upstream

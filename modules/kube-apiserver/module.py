@@ -12,7 +12,7 @@ FLAG_DIR = FLAGS
 GO_MODULE = "k8s.io/kubernetes"
 # v1.31.1 plus 3 Dockerfile-only commits; go.work includes the staging modules (k8s.io/apiserver, ...), where the
 # roots' types are
-MODULE_DIR = "/home/emily/go/src/k8s.io/kubernetes"
+MODULE_DIR = os.path.expanduser("~/go/src/k8s.io/kubernetes")
 # The files are YAML or JSON, but the k8s codec converts YAML to JSON and decodes it by the json tags (the types have
 # no yaml tags)
 FORMAT = "json"
