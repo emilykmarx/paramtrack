@@ -60,9 +60,11 @@ _IGNORE_TYPES = [
     "k8s.io/apiextensions-apiserver/pkg/apiserver.Config",
     "k8s.io/apiextensions-apiserver/pkg/apiserver.completedConfig",
 ]
-# argmatch's search caps per call (over testbeds.py's ARGMATCH_ARGS, which has none), as Caddy's: every API request
-# goes through the instrumented functions (run 1's stack log of 2026-11-15: 2.7M lines), and the cluster waits on it
-ARGMATCH_ARGS = {"MAXTIME": "2s", "MAXMEM": "1GB", "IGNORETYPES": ",".join(_IGNORE_TYPES)}
+# argmatch's search: until 2026-11-30, MAXTIME 2s and MAXMEM 1GB, as Caddy's (every API request goes through the
+# instrumented functions: run 1's stack log of 2026-11-15, 2.7M lines; and the cluster waits on it); then the caps (testbeds.py's ARGMATCH_ARGS: safety caps since 2026-11-30):
+# uncapped, 99.4% of its checks finished within 10 s (the longest 22 s), and readiness didn't change; at 2s, 2.5% were
+# cut (argmatch-experiment/RESULTS.md).
+ARGMATCH_ARGS = {"IGNORETYPES": ",".join(_IGNORE_TYPES)}
 GOLITS_PACKAGE = "./cmd/kube-apiserver"
 GOLITS_TAGS = ""
 TITLE = "Kubernetes API server, roots: its six versioned config files and its flags"

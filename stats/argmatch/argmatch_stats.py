@@ -42,6 +42,9 @@ Definitions (one module at a time; argmatch's settings are per module, in testbe
   its calls did. E.g. the pair (Request sent POST /etcdserverpb.Lease/LeaseGrant, encryption/resources.providers.kms.name):
   the functions whose calls joined with LeaseGrant requests and matched its value, ccfg-kms-provider. A function's
   sole pairs are those no other function produced: if it found nothing, the run would lose them.
+- Evidence spread: per key, the messages it has evidence pairs with, and per message, the keys (SPREAD_INTRO says
+  what the shares are of). A key matched to most messages, or a message to most keys, says little about which keys a
+  message depends on.
 - At risk: the evidence pairs all of whose producing functions had capped checks (capped per function: argmatch's
   stop lines don't name the call). More capping, or a cap that hits earlier, could lose them; also, values those
   checks didn't reach may be missing pairs (possible false negatives).
@@ -51,10 +54,13 @@ Definitions (one module at a time; argmatch's settings are per module, in testbe
   differs from run 1 by argmatch, so these are what argmatch may have cost, e.g. by slowing a module down (and they're
   missing from the run's evidence: step 6 joins run 2's messages).
 
-Output: <prefix>.md (the tables), and <prefix>.functions.csv (one row per module and function, every column).
+Output: <prefix>.md (the tables), and <prefix>.functions.csv (one row per module and function, every column). With
+several --run (e.g. one module run with different caps, as argmatch-experiment/ does): each run's own tables in
+<prefix>.<run>.md (and .functions.csv), named by the run's directory, and <prefix>.md comparing them per module
+(compare). A run without step 3 (no <module>/3-chains/events.jsonl) has no lost labels.
 
 Usage (from anywhere; reading a large matches.csv takes minutes, kube-apiserver's ~18 GB the longest):
-  uv run --with pandas --with pyyaml --with matplotlib --with tabulate --with numpy python argmatch_stats.py --run <paramtrack --out dir> --out <prefix> [--module M ...] [--no-matches]
+  uv run --with pandas --with pyyaml --with matplotlib --with tabulate --with numpy python argmatch_stats.py --run <paramtrack --out dir> [--run ...] --out <prefix> [--module M ...] [--no-matches]
 --no-matches skips matches.csv and the join (questions 3-4 then come from the stats lines' rows= counts only).
 """
 
@@ -94,7 +100,7 @@ def seconds(d):
 
 
 def new_fn():
-    return dict(checks=0, durations=[], uncapped=[], rows=0, with_rows=0, capped=collections.Counter(),
+    return dict(checks=0, durations=[], uncapped=[], capped_durations=[], rows=0, with_rows=0, capped=collections.Counter(),
                 stop_types=collections.Counter(), not_walked=collections.Counter(),
                 capped_type_bytes=collections.Counter(), type_bytes=collections.Counter(),
                 needles=set(), match_rows=0, params=collections.Counter(), holders=collections.Counter(),
@@ -131,6 +137,7 @@ def parse_log(path, fns):
             capped = pending[fn] > 0
             if capped:
                 pending[fn] -= 1
+                d["capped_durations"].append(secs)
             else:
                 d["uncapped"].append(secs)
             last_capped[fn] = capped
@@ -279,10 +286,150 @@ class KeyMap:
     def keys(self, needles):
         return set().union(*map(self, needles)) if needles else set()
 
+    def searched(self):
+        """Every key the run searched for a value of (param_keys.txt's, over the roots)"""
+        return {f"{name}/{k}" for name, _, _, value_keys in self.roots for ks in value_keys.values() for k in ks if k}
+
+
+SHARE_BINS = (0.01, 0.05, 0.1, 0.25, 0.5, 1.0)  # (spread's histograms: upper edges, as shares)
+
+
+def spread(pairs, msgs, keys):
+    """How the evidence pairs (message, key) spread: for each key, the messages it's matched to, and for each message,
+    the keys it's matched to (0 for a key or message in none: msgs, every message of the module's (KINDS); keys, every
+    key searched for, or matched)"""
+    per_key, per_msg = collections.Counter({k: 0 for k in keys}), collections.Counter({m: 0 for m in msgs})
+    for msg, k in pairs:
+        per_key[k] += 1
+        per_msg[msg] += 1
+    return {"keys": (list(per_key.values()), len(per_msg)), "messages": (list(per_msg.values()), len(per_key))}
+
+
+SPREAD_INTRO = ("How the evidence pairs (message, key) spread over the keys and the messages: for each key, the number "
+                "of messages it's matched to, as a count and as a share of the module's messages (every labeled "
+                "message of the kinds the join uses, in run 2); and for each message, the number of keys it's matched "
+                "to, as a count and as a share of the module's keys (every key the run searched for a value of, "
+                "plus any only type rows gave). Median and mean are over the keys (messages) with at least one; the "
+                "histograms count them by share, with the counts each bin spans.")
+SPREAD_HEADER = ["module", "per", "with ≥1 / all", "median (share)", "mean (share)", "max (share)"]
+
+
+def spread_rows(m, s, label=None):
+    """The spread section's summary rows for a module (s: analyze's per_module[m]), keys then messages"""
+    rows = []
+    for what, of in (("keys", "messages"), ("messages", "keys")):
+        counts, total = s["spread"][what]
+        nz = [c for c in counts if c]
+        med, mean, top = (statistics.median(nz), statistics.mean(nz), max(nz)) if nz else (0, 0, 0)
+        sh = (lambda v: f"{100 * v / total:.1f}%") if total else (lambda v: "-")
+        rows.append(([label] if label else []) + [m, f"{what}: {of} matched (of {total})", f"{len(nz)} / {len(counts)}",
+                     f"{med:g} ({sh(med)})", f"{mean:.1f} ({sh(mean)})", f"{top} ({sh(top)})"])
+    return rows
+
+
+def spread_histograms(m, s):
+    """A module's spread histograms (text tables): per bin of SHARE_BINS, the keys (messages) whose share falls in it"""
+    out = []
+    for what, of in (("keys", "messages"), ("messages", "keys")):
+        counts, total = s["spread"][what]
+        nz = [c for c in counts if c]
+        if not total or not nz:
+            continue
+        rows, lo = [], 0.0
+        for hi in SHARE_BINS:
+            n = sum(1 for c in nz if lo < c / total <= hi)
+            a_, b_ = int(lo * total) + 1, int(hi * total)
+            rows.append([f"{lo:.0%}-{hi:.0%}", f"{a_}-{b_}" if b_ >= a_ else "-", n, f"{100 * n / len(nz):.1f}%",
+                         "█" * round(40 * n / len(nz))])
+            lo = hi
+        out += [f"**{m}**: {what} by the share of the {total} {of} each is matched to ({len(nz)} {what} with ≥1, "
+                f"{len(counts) - len(nz)} with none)", ""]
+        out += table([f"share of {of}", f"{of} (count)", what, f"share of these {what}", ""], rows) + [""]
+    return out
+
+
+CAPPED = ("\"Capped\", in every table: a check argmatch stopped at either cap, MAXTIME or MAXMEM (its stop line says "
+          "which); the capped-checks column counts both, then each.")
+
+CAPS_HEADER = ["module", "MAXTIME / MAXMEM / MAXCALLS", "run 1 labels lost in run 2 (+ known timing or state)", "checks",
+               "capped checks: by MAXTIME + by MAXMEM", "functions checked", "functions ever capped (either cap)",
+               "functions always capped", "at MAXCALLS",
+               "checks with matches", "keys matched (needles)", "type rows (distinct)",
+               "keys via values / via type rows (only via type rows)",
+               "evidence pairs (message, key) (only via type rows)", "pairs at risk (every producer capped)"]
+
+
+def caps_row(m, s):
+    """A module's row of CAPS_HEADER (s: analyze's per_module[m])"""
+    lost = f"{len(s['lost'])} (+{s['lost_known']})" if s["lost"] is not None else "- (no run 1)"
+    return [m, f"{s['settings'].get('MAXTIME') or '-'} / {s['settings'].get('MAXMEM') or '-'} / "
+               f"{s['settings'].get('MAXCALLS') or '-'}", lost, s["checks"], f"{s['capped']} ({pct(s['capped'], s['checks'])}): {s['capped_time']} + {s['capped_mem']}",
+            s["fns"], s["capped_fns"], s["always"], s["at_maxcalls"],
+            f"{s['with_rows']} ({pct(s['with_rows'], s['checks'])})",
+            f"{s['keys']} ({s['needles']})" if s["matches"] else "-",
+            s["type_rows"] if s["matches"] else "-",
+            f"{s['keys_via_values']} / {s['keys_via_types']} ({s['keys_only_via_types']})" if s["matches"] else "-",
+            f"{s['evidence']} ({s['evidence_only_types']})" if s["matches"] else "-",
+            f"{s['at_risk']} ({pct(s['at_risk'], s['evidence'])})" if s["matches"] else "-"]
+
+
+TIME_INTRO = ("How long the checks took: the uncapped ones' p50, p95 and max (how close they come to the cap), "
+              "all checks' total (the time the module spent searching, summed over its goroutines), and the share of "
+              "checks that finished within each of {within} (--within): what a MAXTIME of that much would have "
+              "let finish. A capped check's full time is unknown (more than it ran; capped by MAXTIME or MAXMEM: a check MAXMEM stops can stop before MAXTIME), so where a capped check ran no "
+              "longer than the time, the share is a lower bound (\u2265); a run without a time cap (MAXTIME 0) gives "
+              "exact shares for every time.")
+
+
+def time_header(a):
+    return ["module", "MAXTIME", "p50", "p95", "max", "searching (s, all checks)", "longest check (s)"] + [
+        f"within {t:g} s" for t in a.within]
+
+
+def time_row(m, s, a):
+    """A module's row of time_header: the checks' times (s: analyze's per_module[m])"""
+    n, row = len(s["uncapped_all"]) + len(s["capped_all"]), []
+    for t in a.within:
+        done = sum(1 for x in s["uncapped_all"] if x <= t)
+        unsure = any(x <= t for x in s["capped_all"])
+        row.append(("\u2265 " if unsure else "") + pct(done, n))
+    return [m, s["settings"].get("MAXTIME") or "-", f"{s['p50'] * 1e3:.1f} ms", f"{s['p95'] * 1e3:.1f} ms",
+            f"{s['max'] * 1e3:.1f} ms", f"{s['search_s']:.0f}", f"{s['longest']:.1f}"] + row
+
+
+def compare(out, runs, a):
+    """Writes <out>.md, the runs (label, (run, analyze's data)) side by side per module (e.g. one module run with
+    several caps), and <out>.functions.csv, every run's functions with a run column"""
+    rows = []
+    for label, (_, (_, fn_rows, _)) in runs:
+        rows += [{"run": label, **r} for r in fn_rows]
+    with open(f"{out}.functions.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(sorted(rows, key=lambda r: (r["module"], r["run"], -r["capped"], r["function"])))
+    modules = list(dict.fromkeys(m for _, (_, (pm, _, _)) in runs for m in pm))
+    L = [f"# argmatch's checks compared: {', '.join(label for label, _ in runs)}", "",
+         "Generated by stats/argmatch/argmatch_stats.py with several --run; its docstring defines the terms. Each "
+         f"run's own tables: {os.path.basename(out)}.<run>.md; per function: {os.path.basename(out)}.functions.csv.", "",
+         "Runs:", ""] + [f"- {label}: {run}" for label, (run, _) in runs]
+    L += ["", "## Caps and matches per module", "", CAPPED, ""]
+    L += table(["run"] + CAPS_HEADER, [[label] + caps_row(m, pm[m]) for m in modules
+                                        for label, (_, (pm, _, _)) in runs if m in pm])
+    L += ["", "## Checks' time vs MAXTIME", "", TIME_INTRO.format(within=", ".join(f"{t:g} s" for t in a.within)), ""]
+    L += table(["run"] + time_header(a), [[label] + time_row(m, pm[m], a) for m in modules
+                                          for label, (_, (pm, _, _)) in runs if m in pm])
+    L += ["", "## Evidence spread: messages per key, keys per message", "", SPREAD_INTRO + " (Histograms: each run's "
+          "own tables.)", ""]
+    L += table(["run"] + SPREAD_HEADER, [r for m in modules for label, (_, (pm, _, _)) in runs
+                                         if m in pm and pm[m]["matches"] for r in spread_rows(m, pm[m], label)])
+    open(f"{out}.md", "w").write("\n".join(L) + "\n")
+    print(f"wrote {out}.md, {out}.functions.csv")
+
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--run", required=True, help="a paramtrack --out directory, through step 5")
+    ap.add_argument("--run", required=True, action="append",
+                    help="a paramtrack --out directory, through step 5; repeatable, to compare runs (compare)")
     ap.add_argument("--out", required=True, help="output prefix: <prefix>.md, <prefix>.functions.csv")
     ap.add_argument("--module", action="append", help="only these modules (default: every module step 5 ran)")
     ap.add_argument("--no-matches", action="store_true", help="skip matches.csv and the join of calls to messages")
@@ -290,34 +437,55 @@ def main():
                     help="list the types through which one call matched at least this share of the module's keys "
                          "(default %(default)s)")
     ap.add_argument("--holders-top", type=int, default=10, help="at most this many of them per module")
+    ap.add_argument("--within", type=lambda v: [float(x) for x in v.split(",")], default=[0.3, 1, 2, 5, 10, 30],
+                    help="times (s, comma-separated) for the share of checks that finished within each (default "
+                         "0.3,1,2,5,10,30)")
     a = ap.parse_args()
-    tb = f"{a.run}/testbed/5-matches"
+    runs = [(run, analyze(run, a)) for run in a.run]
+    if len(runs) == 1:
+        report(a.out, *runs[0], a)
+        return
+    labels = [os.path.basename(os.path.normpath(run)) for run, _ in runs]
+    if len(set(labels)) < len(labels):
+        sys.exit(f"--run: the runs' directory names must differ: {', '.join(labels)}")
+    for label, (run, data) in zip(labels, runs):
+        report(f"{a.out}.{label}", run, data, a)
+    compare(a.out, list(zip(labels, runs)), a)
+
+
+def analyze(run, a):
+    """One run's argmatch checks, per module and per function (the definitions above): (per_module, fn_rows,
+    holder_rows)"""
+    tb = f"{run}/testbed/5-matches"
     settings = json.load(open(f"{tb}/testbed.json")).get("argmatch_args", {})
     modules = a.module or sorted(m for m in settings if os.path.exists(f"{tb}/{m}/pod.log"))
 
     per_module, fn_rows, holder_rows = {}, [], {}
     for m in modules:
         fns = collections.defaultdict(new_fn)
-        parse_log(stats_log(a.run, m), fns)
-        made_by, pairs_via_values = {}, set()
-        keys = KeyMap(a.run, m)
+        parse_log(stats_log(run, m), fns)
+        made_by, pairs_via_values, all_msgs = {}, set(), set()
+        keys = KeyMap(run, m)
         if not a.no_matches:
-            roots = sorted(os.path.dirname(p) for p in glob.glob(f"{a.run}/{m}/*/4-configkeys"))  # (any root's step dir)
+            roots = sorted(os.path.dirname(p) for p in glob.glob(f"{run}/{m}/*/4-configkeys"))  # (any root's step dir)
             print(f"{m}: joining calls to messages", file=sys.stderr)
             joined = matches.joined_calls(roots[0], kinds=KINDS) if roots else {}
             wanted = set().union(*joined.values()) if joined else set()
             print(f"{m}: matches.csv", file=sys.stderr)
             reach, ids = {}, {}
-            call_needles = parse_matches(f"{a.run}/{m}/5-matches/matches.csv", fns, wanted, reach=reach, ids=ids)
-            with open(f"{a.run}/{m}/5-matches/matches.calls.csv", newline="") as f:
+            call_needles = parse_matches(f"{run}/{m}/5-matches/matches.csv", fns, wanted, reach=reach, ids=ids)
+            with open(f"{run}/{m}/5-matches/matches.calls.csv", newline="") as f:
                 fn_of = {r["call"]: r["function"] for r in csv.DictReader(f)}
             made_by, pairs_via_values = producers(joined, call_needles, fn_of, keys)
+            all_msgs = set(joined)
             id_keys = [keys(n) for n in ids]  # (ids are in insertion order)
             total = len(set().union(*id_keys)) if id_keys else 0
             holder_rows[m] = (total, holders(reach, id_keys, total, a.holders_min_share) if total else [], fn_of,
-                              ignored_and_unmarshalers(a.run, m, settings.get(m, {})))
+                              ignored_and_unmarshalers(run, m, settings.get(m, {})))
             del reach
-        lost, _ = check_labels.lost_labels(m, f"{a.run}/{m}/3-chains/events.jsonl", f"{a.run}/{m}/5-matches/events.jsonl")
+        run1 = f"{run}/{m}/3-chains/events.jsonl"
+        lost = (check_labels.lost_labels(m, run1, f"{run}/{m}/5-matches/events.jsonl")[0]
+                if os.path.exists(run1) else None)  # (None: no run 1 to compare with)
         maxcalls = int(settings.get(m, {}).get("MAXCALLS") or 0)
         pairs_of = collections.defaultdict(set)  # function => the evidence pairs it produced
         for pair, fs in made_by.items():
@@ -350,6 +518,8 @@ def main():
             keys=len(via_values | via_types),
             keys_via_values=len(via_values), keys_via_types=len(via_types), keys_only_via_types=len(via_types - via_values),
             settings=settings.get(m, {}), checks=checks, capped=sum(sum(d["capped"].values()) for d in fns.values()),
+            capped_time=sum(d["capped"]["maxtime"] for d in fns.values()),
+            capped_mem=sum(d["capped"]["maxmem"] for d in fns.values()),
             fns=sum(1 for d in fns.values() if d["checks"]), capped_fns=len(capped_fns),
             always=sum(1 for d in fns.values() if d["checks"] and sum(d["capped"].values()) >= d["checks"]),
             at_maxcalls=sum(1 for d in fns.values() if maxcalls and d["checks"] >= maxcalls),
@@ -358,40 +528,37 @@ def main():
             needles=len({n for d in fns.values() for n in d["needles"] if not common.type_row(n)}),
             type_rows=len({n for d in fns.values() for n in d["needles"] if common.type_row(n)}),
             evidence=len(made_by), evidence_only_types=len(made_by.keys() - pairs_via_values), at_risk=len(at_risk),
+            spread=spread(made_by, all_msgs, keys.searched() | {k for _, k in made_by}),
             p50=statistics.median(uncapped) if uncapped else 0,
             p95=statistics.quantiles(uncapped, n=20)[-1] if len(uncapped) > 1 else 0,
             max=max(uncapped) if uncapped else 0, matches=not a.no_matches,
-            lost=[(k, lab) for k, lab, known in lost if not known], lost_known=sum(1 for *_, known in lost if known))
+            lost=[(k, lab) for k, lab, known in lost if not known] if lost is not None else None,
+            lost_known=sum(1 for *_, known in lost if known) if lost is not None else 0,
+            search_s=sum(s for d in fns.values() for s in d["durations"]),
+            longest=max((s for d in fns.values() for s in d["durations"]), default=0),
+            uncapped_all=uncapped, capped_all=[s for d in fns.values() for s in d["capped_durations"]])
+    return per_module, fn_rows, holder_rows
 
-    with open(f"{a.out}.functions.csv", "w", newline="") as f:
+
+def report(out, run, data, a):
+    """Writes one run's tables: <out>.md and <out>.functions.csv"""
+    per_module, fn_rows, holder_rows = data
+    with open(f"{out}.functions.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(fn_rows[0]))
         w.writeheader()
         w.writerows(sorted(fn_rows, key=lambda r: (r["module"], -r["capped"], r["function"])))
 
-    L = [f"# argmatch's checks in {a.run} (step 5)", "",
-         f"Generated by stats/argmatch/argmatch_stats.py --run {a.run}; its docstring defines the terms. Per function: "
-         f"{os.path.basename(a.out)}.functions.csv.", ""]
-    L += ["## Caps and matches per module", ""]
-    L += table(["module", "MAXTIME / MAXMEM / MAXCALLS", "run 1 labels lost in run 2 (+ known timing or state)", "checks",
-                "capped checks", "functions checked",
-                "ever capped", "always capped", "at MAXCALLS", "checks with matches", "keys matched (needles)",
-                "type rows (distinct)", "keys via values / via type rows (only via type rows)", "evidence pairs (message, key) (only via type rows)", "pairs at risk"],
-               [[m, f"{s['settings'].get('MAXTIME') or '-'} / {s['settings'].get('MAXMEM') or '-'} / "
-                    f"{s['settings'].get('MAXCALLS') or '-'}", f"{len(s['lost'])} (+{s['lost_known']})", s["checks"], f"{s['capped']} ({pct(s['capped'], s['checks'])})",
-                 s["fns"], s["capped_fns"], s["always"], s["at_maxcalls"],
-                 f"{s['with_rows']} ({pct(s['with_rows'], s['checks'])})",
-                 f"{s['keys']} ({s['needles']})" if s["matches"] else "-",
-                 s["type_rows"] if s["matches"] else "-",
-                 f"{s['keys_via_values']} / {s['keys_via_types']} ({s['keys_only_via_types']})" if s["matches"] else "-",
-                 f"{s['evidence']} ({s['evidence_only_types']})" if s["matches"] else "-",
-                 f"{s['at_risk']} ({pct(s['at_risk'], s['evidence'])})" if s["matches"] else "-"]
-                for m, s in per_module.items()])
+    L = [f"# argmatch's checks in {run} (step 5)", "",
+         f"Generated by stats/argmatch/argmatch_stats.py --run {run}; its docstring defines the terms. Per function: "
+         f"{os.path.basename(out)}.functions.csv.", ""]
+    L += ["## Caps and matches per module", "", CAPPED, ""]
+    L += table(CAPS_HEADER, [caps_row(m, s) for m, s in per_module.items()])
     L += ["", "## Lost labels (not known timing or state)", "",
           "Run 1's labels missing in run 2, by kind and by the first path segments, then every one (at most 40 per "
           "module). A loss in a module's own sends or receives that its capped functions handle suggests the caps "
           "(or argmatch's slowdown); losses elsewhere can come from another module (e.g. a client that didn't run).", ""]
     for m, s in per_module.items():
-        if not s["lost"]:
+        if not s["lost"]:  # (none, or no run 1)
             continue
         def area(label):
             p = re.search(r"(?:path|pattern|req\.URL\.Path): ([^,}]*)", label)
@@ -400,16 +567,14 @@ def main():
         L += [f"**{m}** ({len(s['lost'])}): " + "; ".join(f"{k} {a_} ({n})" for (k, a_), n in by.most_common(8)), ""]
         L += [f"- {k} {lab}" for k, lab in s["lost"][:40]] + ([f"- ... {len(s['lost']) - 40} more"] if len(s["lost"]) > 40
                                                                else []) + [""]
-    L += ["", "## Uncapped checks' time vs MAXTIME", "",
-          "How close the checks that finished come to the time cap (all of a module's uncapped checks).", ""]
-    L += table(["module", "MAXTIME", "p50", "p95", "max"],
-               [[m, s["settings"].get("MAXTIME") or "-", f"{s['p50'] * 1e3:.1f} ms", f"{s['p95'] * 1e3:.1f} ms",
-                 f"{s['max'] * 1e3:.1f} ms"] for m, s in per_module.items()])
+    L += ["", "## Checks' time vs MAXTIME", "", TIME_INTRO.format(within=", ".join(f"{t:g} s" for t in a.within)), ""]
+    L += table(time_header(a), [time_row(m, s, a) for m, s in per_module.items()])
     capped = sorted((r for r in fn_rows if r["capped"]), key=lambda r: (-r["sole_evidence_pairs"], -r["capped"]))
     L += ["", "## Where caps are hit: the capped functions", "",
           "Ranked by the evidence pairs only they produced (what the run would lose if their checks found nothing), "
           "then by capped checks. Stopped in: the type the walk was at when it stopped (argmatch since 2026-11-29); "
-          "bytes: the types the most bytes were read under in its capped checks (IGNORETYPES candidates).", ""]
+          "bytes: the types the most bytes were read under in its capped checks (IGNORETYPES candidates); cap: the cap "
+          "that stopped most of its capped checks.", ""]
     L += table(["module", "function", "capped / checks", "cap", "stopped in", "args not walked",
                 "bytes by type (capped checks)", "evidence pairs (sole)"],
                [[r["module"], r["function"], f"{r['capped']} / {r['checks']}",
@@ -428,6 +593,11 @@ def main():
                  f"{r['evidence_pairs']} ({r['sole_evidence_pairs']})",
                  r["match_params"] or "-", r["match_holders"] or "-", r["match_max_depth"],
                  r["capped"]] for r in found[:60]])
+    L += ["", "## Evidence spread: messages per key, keys per message", "", SPREAD_INTRO, ""]
+    L += table(SPREAD_HEADER, [r for m, s in per_module.items() if s["matches"] for r in spread_rows(m, s)]) + [""]
+    for m, s in per_module.items():
+        if s["matches"]:
+            L += spread_histograms(m, s)
     L += ["", "## Types holding much of the config", "",
           f"The types through which one call matched (needles standing for) at least {a.holders_min_share:.0%} of "
           "the module's matched keys (matched in all calls; type rows left out), largest share first: a value holding (nearly) the whole config "
@@ -450,8 +620,8 @@ def main():
                                for fn, n in collections.Counter(fn_of.get(c, "?") for c in calls).most_common(3))]
                     for share, best, ts, calls in rows[:a.holders_top]])
         L.append("")
-    open(f"{a.out}.md", "w").write("\n".join(L) + "\n")
-    print(f"wrote {a.out}.md, {a.out}.functions.csv")
+    open(f"{out}.md", "w").write("\n".join(L) + "\n")
+    print(f"wrote {out}.md, {out}.functions.csv")
 
 
 if __name__ == "__main__":

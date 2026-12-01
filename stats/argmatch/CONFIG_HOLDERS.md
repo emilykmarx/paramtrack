@@ -1,5 +1,7 @@
 # Whole-config holder types, per module
 
+USER SUMMARY: argmatch already ignores the types we already know to be "root" configs - the below is types we have found to wrap the full config (using the argmatch results, which show the share of keys each type contains)
+
 Types a function can hold that contain (nearly) all of a module's config. argmatch matches every value in one, which
 says nothing about which values the function uses (a false positive), and walking it is slow. Candidates for argmatch
 to ignore: paramtrack adds each config source's root (module.py CONFIG_SOURCES) to argmatch's IGNORETYPES
@@ -9,14 +11,14 @@ Picked from the data below (stats/argmatch/argmatch_stats.py's "Types holding mu
 results/runs/2026-11-29-all6-flags): the types through
 which one call matched most of the module's keys, keeping the ones whose job is to hold config (configs and
 options built from it), not runtime components that reach much of it through pointers (e.g. Prometheus'
-scrape.Manager), whose functions may really use what they reach.
+scrape.Manager), whose functions may really use what they reach. The criterion (user, 2026-12-01) is the type's purpose: solely to contain (essentially) the whole config, perhaps with related data; the share of keys only points at suspects. E.g. Caddy's caddyhttp.Server reaches 90% of its keys (its routes and handlers) but exists to serve requests: not a holder. A holder holds the entire config, not one part of it: kube-apiserver's authenticator.Config reaches 64% of its keys (in 2 calls, 2026-11-30-all6-caps), but holds only the authentication settings: not a holder (user, 2026-12-01).
 
 | module | holder types (besides the roots) | why |
 |---|---|---|
-| alertmanager | none | config.Config, the root, holds 99% of its keys (through config.Coordinator); ignoring the root covers it |
-| caddy | github.com/caddyserver/caddy/v2.Context | 92% of its keys in one call, in 230 calls: a Caddy context holds the whole loaded config (the root, v2.Config, has 17% of match rows through it), and every app and module holds a context, e.g. caddytls.TLS (92%), caddypki.CA (87%), reverseproxy.Handler (83%) reach the config through theirs |
-| etcd | go.etcd.io/etcd/server/v3/embed.Config, go.etcd.io/etcd/server/v3/config.ServerConfig | the root (embed.configYAML) is only the YAML wrapper of embed.Config, which the server holds (embed.Etcd, 70%), and copies into config.ServerConfig (EtcdServer.Cfg: 70%, in 62 calls) |
-| grafana | none | no type reaches more than a third of its keys in one call (eval.conditionEvaluator: 33%) (its provisioning configs aren't held whole) |
+| alertmanager | fields (added 2026-11-30): dispatch.Dispatcher.stage, notify.RetryStage.integration, notify.DedupStage.rs | config.Config, the root, holds 99% of its keys (through config.Coordinator); ignoring the root covers it. With argmatch's caps raised (argmatch-experiment, 2026-11-30), the dispatcher and the routing stage (runtime components) each reached all 674 matched keys in one call: every receiver's integrations, through those fields. Ignoring only the fields (module.py says why) keeps what their functions use: the route tree, the receiver names, the inhibit rules and time intervals |
+| caddy | github.com/caddyserver/caddy/v2.Context | 92% of its keys in one call, in 230 calls: USER NOTE what matters here is not that the Caddy context contains v2.Config (the root, which we already ignore), but that it contains a decoded version of v2.Config via a map[string]Module.  Other notes: A Caddy context holds the whole loaded config (the root, v2.Config, has 17% of match rows through it), and every app and module holds a context, e.g. caddytls.TLS (92%), caddypki.CA (87%), reverseproxy.Handler (83%) reach the config through theirs |
+| etcd | fields (since 2026-11-30; the types before): go.etcd.io/etcd/server/v3/embed.Etcd.cfg (an embed.Config), go.etcd.io/etcd/server/v3/etcdserver.EtcdServer.Cfg (a config.ServerConfig) | the root (embed.configYAML) is only the YAML wrapper of embed.Config, which the server holds (embed.Etcd, 70%), and copies into config.ServerConfig (EtcdServer.Cfg: 70%, in 62 calls) |
+| grafana | none | no type reaches more than a third of its keys in one call (eval.conditionEvaluator: 33%) (its provisioning configs aren't held whole). 2026-11-30 (argmatch-experiment round 6, higher caps): the local cache holding every datasource (localcache.CacheService's gocache.Cache, reached from expr.Service, query.ServiceImpl, api.HTTPServer, ...) gives 249 of 481 keys in one call: it holds a lot of the config, not all of it, like Prometheus' row below: not addressed (user) |
 | kube-apiserver | k8s.io/kubernetes/cmd/kube-apiserver/app/options.CompletedOptions and completedOptions; k8s.io/kubernetes/cmd/kube-apiserver/app.Config; k8s.io/kubernetes/pkg/controlplane.Config, CompletedConfig, completedConfig; k8s.io/kubernetes/pkg/controlplane/apiserver.Config, CompletedConfig, completedConfig; k8s.io/apiserver/pkg/server.Config, RecommendedConfig, CompletedConfig, completedConfig; k8s.io/kube-aggregator/pkg/apiserver.Config, completedConfig; k8s.io/apiextensions-apiserver/pkg/apiserver.Config, completedConfig | the configs the API server builds from its options (the flags root, options.ServerRunOptions) and config files: 51-75% of its keys each, in the few calls that build them (app.(*Config).Complete, controlplane.CompletedConfig.New, ...) |
 | prometheus | none | the root, config.Config, has no match rows through it; the 66% types (scrape.Manager, storage/remote.Storage, QueueManager, ...) are runtime components that reach much of the config through shared pointers, a different cause of false positives (not one type holding the config), not addressed here |
 
@@ -103,4 +105,3 @@ The types through which one call matched (needles standing for) at least 25% of 
 | *github.com/prometheus/prometheus/storage/remote.QueueManager | 63 (66%) | 235 | remote.(*QueueManager).sendMetadataWithBackoff (30); remote.(*QueueManager).AppendWatcherMetadata (30); remote.(*MetadataWatcher).collect (30) |
 | github.com/prometheus/prometheus/storage/remote.shards | 63 (66%) | 234 | remote.(*QueueManager).sendMetadataWithBackoff (30); remote.(*QueueManager).AppendWatcherMetadata (30); remote.(*shards).sendSamplesWithBackoff (30) |
 | *main.readyScrapeManager<br>main.readyScrapeManager | 61 (64%) | 351 | remote.(*QueueManager).AppendWatcherMetadata (30); v1.(*API).respond (30); remote.(*MetadataWatcher).collect (30) |
-

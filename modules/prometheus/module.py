@@ -18,6 +18,8 @@ GOLITS_PACKAGE = "./cmd/prometheus"
 GOLITS_TAGS = "netgo,builtinassets,stringlabels"  # Prometheus' build tags (.promu.yml)
 TITLE = "Prometheus, root /config.Config"
 UNTAGGED_KEYS = False  # our exception for untagged fields holds
+# argmatch's search: uncapped until 2026-11-30, then the caps (testbeds.py's ARGMATCH_ARGS: safety caps since 2026-11-30). In the caps
+# experiment (argmatch-experiment/RESULTS.md), its longest check took 8-18 s: 0-2% of its checks take over 10 s.
 
 
 def extra_graph(module_dir, out_path):

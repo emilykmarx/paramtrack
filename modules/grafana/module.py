@@ -32,7 +32,7 @@ CONFIG_SOURCES = {
     "alerting": {"root": f"{_P}/alerting.AlertingFileV1", "docs": f"{HERE}/documentedkeys/alerting_keys.txt",
                 "ignore": f"{HERE}/ignore-alerting.txt"},
 }
-# argmatch's search caps per call (over testbeds.py's ARGMATCH_ARGS, which has none), as Caddy's: without them, run 2
+# argmatch's search: until 2026-11-30, caps per call, as Caddy's: without them, run 2
 # of 2026-11-17 (with the concrete configs) searched 277 MB in one MultiOrgAlertmanager.LoadAndSyncAlertmanagersForOrgs
 # call (34 s) and 46 MB per SQLStore.WithDbSession call (6 s), and Grafana exited at startup ("multiorg alertmanager
 # manager failed to warm up: context deadline exceeded"). With them alone, the next run 2 still spent 653 s searching in
@@ -40,8 +40,29 @@ CONFIG_SOURCES = {
 # written the org's default Alertmanager config ("contact points: [alerting.notification.configMissing]"). CALLINTERVAL
 # spreads each function's checked calls over the run instead of the startup (user's choice, 2026-11-17). With it, the
 # restarted container was still provisioning alert rules after 8.5 min (649 s of search, ~130 functions at ~2 s per
-# check), past testbeds.py's READY_WITHIN: MAXTIME 0.3s (user's choice, 2026-11-17).
-ARGMATCH_ARGS = {"MAXTIME": "0.3s", "MAXMEM": "1GB", "CALLINTERVAL": "10s"}
+# check), past testbeds.py's READY_WITHIN: MAXTIME 0.3s (user's choice, 2026-11-17). That cap cut 27% of the checks
+# (argmatch-experiment/RESULTS.md, 2026-11-30), and raising it only slowed startup (ready after ~100 s at 0.3s, ~470 s
+# at 1s, over 600 s at 3s): most of those checks' reads were of grafana.ini, Grafana's main config, which isn't one of
+# the roots. So instead (user's choice, 2026-11-30), argmatch doesn't walk the types holding grafana.ini, as it doesn't
+# walk the roots (IGNORETYPES): its parsed file (gopkg.in/ini.v1's File, Section, Key; setting.Cfg.Raw, and the
+# sections setting's DynamicSection and provider hold) and setting.Cfg, the settings Grafana reads from it, with
+# the caps (testbeds.py's ARGMATCH_ARGS: safety caps since 2026-11-30), MAXTIME lowered (below).
+# With only those at 10s, its startup checks still hit the cap (2026-11-30, round 6 of argmatch-experiment): their reads
+# were of the feature toggles (featuremgmt's FeatureManager and FeatureFlag, and OpenFeature's in-memory provider of
+# them: grafana.ini's [feature_toggles]) and of the database layer's schema (xorm's Engine and core's Table and Column):
+# no provisioning config in either, so not walked either. Even so, its checks are long enough that the safety cap is too
+# slow (round 6, fresh clusters, every module's other settings as now): ready after 94 s at 0.3s, 106 s at 0.6s, 310 s
+# at 1s, 559 s at 10s (configs loaded after 727 s), not within 600 s uncapped: MAXTIME 0.6s (2026-11-30, the user's
+# rule: lower a cap that causes problems).
+_IGNORE_TYPES = ["gopkg.in/ini.v1.File", "gopkg.in/ini.v1.Section", "gopkg.in/ini.v1.Key",
+                 "github.com/grafana/grafana/pkg/setting.Cfg",
+                 "github.com/grafana/grafana/pkg/services/featuremgmt.FeatureManager",
+                 "github.com/grafana/grafana/pkg/services/featuremgmt.FeatureFlag",
+                 "github.com/open-feature/go-sdk/openfeature/memprovider.InMemoryProvider",
+                 "github.com/grafana/grafana/pkg/util/xorm.Engine",
+                 "github.com/grafana/grafana/pkg/util/xorm/core.Table",
+                 "github.com/grafana/grafana/pkg/util/xorm/core.Column"]
+ARGMATCH_ARGS = {"MAXTIME": "0.6s", "CALLINTERVAL": "10s", "IGNORETYPES": ",".join(_IGNORE_TYPES)}
 GOLITS_PACKAGE = "./pkg/cmd/grafana"
 GOLITS_TAGS = "oss"  # (argmatch.Dockerfile's build)
 TITLE = "Grafana, roots: its four provisioning file kinds"

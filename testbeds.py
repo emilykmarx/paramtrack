@@ -42,13 +42,18 @@ NAME = "prombench-caddyICingress"
 OUTPUTS = ("events.jsonl", "matches.csv", "matches.calls.csv", "matches.chans.csv", "matches.stats.log")
 
 # argmatch build args for both runs, as in argmatch-labels/bootstrap-example/bootstrap.sh: search all of each
-# receiver (no types ignored, no time or memory caps), except the fields of the standard library's and generic message
-# plumbing's types (IGNORELIBS, since 2026-11-29: argmatch's -ignorelibs and -plumbing), and spread each function's 30
-# checks out. A module's module.py can override some (its ARGMATCH_ARGS: argmatch_args). OUT is each module's
-# (Component.build).
+# receiver (no types ignored), except the fields of the standard library's and generic message plumbing's types
+# (IGNORELIBS, since 2026-11-29: argmatch's -ignorelibs and -plumbing), and spread each function's 30 checks out. A
+# module's module.py can override some (its ARGMATCH_ARGS: argmatch_args). OUT is each module's (Component.build).
+# MAXTIME 10s and MAXMEM 16GB (since 2026-11-30, user's choice): safety caps against a check that never ends, not
+# budgets: in the caps experiment (argmatch-experiment/RESULTS.md), uncapped, 99.4-100% of each module's checks
+# finished within 10 s (Grafana's and etcd's once argmatch skipped what made theirs slow: their module.py's
+# IGNORETYPES). MAXMEM at 1GB had become the cap that stopped kube-apiserver's and etcd's checks once MAXTIME was
+# raised: it counts the whole program's heap growth (garbage included) or the bytes a check read, not memory the check
+# holds (argmatch's README), so under load it acted as a time cap.
 ARGMATCH_ARGS = {
     "MATCH": "", "MATCHFILE": "", "FUNC": "", "STACKLOG": "", "RECVONLY": "1", "DEPTH": "10", "MAXELEMS": "64",
-    "MAXCALLS": "30", "IGNORELIBS": "true", "IGNORETYPES": "", "MAXMEM": "0", "MAXTIME": "0",
+    "MAXCALLS": "30", "IGNORELIBS": "true", "IGNORETYPES": "", "MAXMEM": "16GB", "MAXTIME": "10s",
     "OUT": "/argmatch-out/matches.csv", "STATS": "true",
 }
 
@@ -98,9 +103,13 @@ class Component:
     BUILD_CONTEXTS = {}  # docker build's named contexts besides $CT: name => directory
     CTX = upstream.CTX
 
-    def __init__(self, out_dir, configs=None, files=None, stacklog=None, matchfile=None, argmatch_args=None):
-        """configs: root => concrete config; files: root => the directory of files its config refers to"""
+    def __init__(self, out_dir, configs=None, files=None, stacklog=None, matchfile=None, argmatch_args=None,
+                 argmatch_env=None):
+        """configs: root => concrete config; files: root => the directory of files its config refers to;
+        argmatch_env: argmatch's run-time settings over the build's (KEY => value, run as ARGMATCH_KEY: argmatch's
+        README, "Overriding at run time"), e.g. {"MAXTIME": "1s"} (argmatch-experiment/caps_vms.py)"""
         self.argmatch_args = {**ARGMATCH_ARGS, **(argmatch_args or {})}
+        self.argmatch_env = argmatch_env or {}
         self.out = f"{out_dir}/{self.NAME}"
         self.instrumented = configs is not None
         self.configs, self.files_of = configs or dict(self.SHIPPED_CONFIGS), files or {}
@@ -170,8 +179,15 @@ class Component:
         """While stopped: the image, CONFTAMER_EVENTS (instrumented) or none (stock), and no earlier outputs"""
         image = self.TAG if self.instrumented else self.STOCK_IMAGE
         self.k("set", "image", self.DEPLOY, f"{self.CONTAINER}={image}")
+        # (argmatch's run-time settings: this run's, and none left from an earlier run's)
+        spec, i = self.container_spec()
+        old = [e["name"] for e in spec["containers"][i].get("env") or [] if e["name"].startswith("ARGMATCH_")]
+        env = {f"ARGMATCH_{k}": v for k, v in self.argmatch_env.items()} if self.instrumented else {}
+        if gone := [f"{n}-" for n in old if n not in env]:
+            self.k("set", "env", self.DEPLOY, "-c", self.CONTAINER, *gone)
         if self.instrumented:
-            self.k("set", "env", self.DEPLOY, "-c", self.CONTAINER, f"CONFTAMER_EVENTS={self.pod_out}/events.jsonl")
+            self.k("set", "env", self.DEPLOY, "-c", self.CONTAINER, f"CONFTAMER_EVENTS={self.pod_out}/events.jsonl",
+                   *(f"{k}={v}" for k, v in sorted(env.items())))
             # Writable by any user: Caddy's ingress controller runs as root but drops every capability
             run(["sudo", "mkdir", "-p", self.host_out], timeout=60)
             run(["sudo", "chmod", "777", self.host_out], timeout=60)
@@ -569,7 +585,8 @@ class StaticPod(Component):
         minutes to start, rather than restart it); returns its container"""
         c = pod["spec"]["containers"][0]
         c["image"], c["imagePullPolicy"], c["command"] = self.TAG, "Never", command
-        c["env"] = [{"name": "CONFTAMER_EVENTS", "value": f"{self.pod_out}/events.jsonl"}]
+        c["env"] = [{"name": "CONFTAMER_EVENTS", "value": f"{self.pod_out}/events.jsonl"}] + [
+            {"name": f"ARGMATCH_{k}", "value": v} for k, v in sorted(self.argmatch_env.items())]
         c.setdefault("volumeMounts", []).append({"name": "argmatch-out", "mountPath": "/argmatch-out"})
         pod["spec"].setdefault("volumes", []).append(
             {"name": "argmatch-out", "hostPath": {"path": "/argmatch-out", "type": "Directory"}})
@@ -849,12 +866,12 @@ class KubeAPIServer(StaticPod):
                                        "change (without a change, it doesn't reload)")
                 if new is not None:
                     changed[path] = text
-                open(path, "w").write(new if new is not None else text + "\n")
+                write_atomically(path, new if new is not None else text + "\n")
             self.wait_reloaded(roots, before)
             if changed:
                 before = self.reload_counts()
                 for path, text in changed.items():
-                    open(path, "w").write(text)
+                    write_atomically(path, text)
                 changed = {}
                 self.wait_reloaded(["authorization"], before)
             say(f"{self.NAME}: config reloaded: {', '.join(roots)}")
@@ -862,7 +879,7 @@ class KubeAPIServer(StaticPod):
             self.reload_error = str(e)
         finally:
             for path, text in changed.items():  # (the concrete config back, whatever failed)
-                open(path, "w").write(text)
+                write_atomically(path, text)
 
     @staticmethod
     def changed_authorization(text, path):
@@ -1244,6 +1261,17 @@ def wait_for_port(proc, port, log, within=60):
             time.sleep(1)
 
 
+def write_atomically(path, text):
+    """Writes the file whole, by renaming a new file over it: a reader (e.g. the API server polling its config files)
+    never sees it empty or half written, as `open(path, "w")` lets it (2026-11-30: the API server read the
+    authorization config truncated, "at least one authorization mode must be defined", and counted a failed reload)"""
+    tmp = f"{path}.paramtrack-tmp"
+    with open(tmp, "w") as f:
+        f.write(text)
+    os.chmod(tmp, os.stat(path).st_mode)
+    os.replace(tmp, path)
+
+
 def check_viewer(viewer, out_dir):
     """Fails the run if the workload's dashboard viewer (view_dashboards.py) exited with an error: without it, the
     dashboards' messages (Caddy's /grafana route, Grafana's dashboard API, Prometheus' query API) are missing"""
@@ -1330,6 +1358,8 @@ class PrombenchVM:
             for k, v in (m.get("argmatch_args") or {}).items():
                 if ARGMATCH_ARGS.get(k) != v:
                     args += ["--argmatch-arg", f"{name}:{k}={v}"]
+            for k, v in sorted((m.get("argmatch_env") or {}).items()):
+                args += ["--argmatch-env", f"{name}:{k}={v}"]
             for root, path in sorted(m["configs"].items()):
                 config = f"inputs/{name}/{root}/config{os.path.splitext(path)[1]}"
                 inputs[config] = path
@@ -1466,6 +1496,8 @@ def main():
         ap.add_argument(flag, action="append", default=[], metavar="MODULE=PATH")
     ap.add_argument("--wait", type=int, default=240)
     ap.add_argument("--argmatch-arg", action="append", default=[], metavar="MODULE:KEY=VALUE")
+    ap.add_argument("--argmatch-env", action="append", default=[], metavar="MODULE:KEY=VALUE",
+                    help="argmatch's run-time setting ARGMATCH_KEY for an instrumented module (Component's argmatch_env)")
     ap.add_argument("--instrument", action="append", default=[], metavar="MODULE",
                     help="A module to instrument (the others run stock): with its --configs, or its shipped configs")
     a = ap.parse_args()
@@ -1483,10 +1515,11 @@ def main():
         for v in values:
             name, _, path = v.partition("=")
             modules.setdefault(name, {})[key] = os.path.abspath(path)
-    for v in a.argmatch_arg:
-        name, _, kv = v.partition(":")
-        k, _, val = kv.partition("=")
-        modules.setdefault(name, {}).setdefault("argmatch_args", {})[k] = val
+    for key, values in (("argmatch_args", a.argmatch_arg), ("argmatch_env", a.argmatch_env)):
+        for v in values:
+            name, _, kv = v.partition(":")
+            k, _, val = kv.partition("=")
+            modules.setdefault(name, {}).setdefault(key, {})[k] = val
     if set(modules) - set(a.instrument):
         sys.exit(f"modules not given --instrument: {', '.join(sorted(set(modules) - set(a.instrument)))}")
     Prombench(wait=a.wait).run(os.path.abspath(a.out), modules)

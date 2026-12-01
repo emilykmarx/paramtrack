@@ -24,12 +24,25 @@ CONFIG_SOURCES = {
     "cluster_tls": {"root": "/cluster.TLSTransportConfig",  # --cluster.tls-config
                     "docs": f"{_DOCS}/cluster_tls_config_keys.txt", "ignore": f"{HERE}/ignore-cluster_tls.txt"},
 }
-# argmatch's search caps per call (over testbeds.py's ARGMATCH_ARGS, which has none), Grafana's (its module.py says
-# why): without them, run 2 of 2026-11-17 (the concrete configs) spent 2876 s searching in 5 min, ~30-35 s per check
+# argmatch's search: until 2026-11-30, MAXTIME 0.3s and MAXMEM 1GB, Grafana's (its module.py says why): without them, run 2 of 2026-11-17 (the concrete configs) spent 2876 s searching in 5 min, ~30-35 s per check
 # of the msteams/discord/pushover/slack notifiers and 5-9 s in the routing and dispatch stages, so notifications
 # stalled (1-5 attempts a minute vs run 1's ~1260) and run 2 lost 11 of run 1's labels (sends and the shipped
-# webhook's /hook response) (user's choice, 2026-11-17)
-ARGMATCH_ARGS = {"MAXTIME": "0.3s", "MAXMEM": "1GB", "CALLINTERVAL": "10s"}
+# webhook's /hook response) (user's choice, 2026-11-17). Since then, IGNORELIBS and the type rows made checks cheaper, and
+# the caps (testbeds.py's ARGMATCH_ARGS: safety caps since 2026-11-30) are enough: uncapped, its longest check took 2-6 s and the notifiers didn't
+# stall, while 0.3s lost two thirds of the evidence pairs (argmatch-experiment/RESULTS.md). CALLINTERVAL stays.
+# IGNORETYPES (2026-11-30, user's choice): what makes a function hold (nearly) the whole config at run time, as other
+# modules' (paramtrack adds CONFIG_SOURCES' roots, Workflow.argmatch_args). With the caps raised, the dispatcher and the
+# routing stage each reached all 674 matched keys in one call, so every message got nearly every key (argmatch_stats'
+# evidence spread, round 6 of argmatch-experiment): every receiver's integrations, through the dispatcher's stage (the
+# whole notification pipeline) and, in each receiver's pipeline, the retry and dedup stages' integration. Only those
+# fields aren't walked (argmatch's <type>.<field> entries): the dispatcher keeps its route tree, and the routing stage
+# its receiver names and mute stages (inhibit rules, time intervals), which every alert is checked against; each
+# integration's config is still found in Integration.Notify and the notifiers (round 6: the retry and dedup stages'
+# functions had no evidence pairs of their own).
+_IGNORE_TYPES = ["github.com/prometheus/alertmanager/dispatch.Dispatcher.stage",
+                 "github.com/prometheus/alertmanager/notify.RetryStage.integration",
+                 "github.com/prometheus/alertmanager/notify.DedupStage.rs"]
+ARGMATCH_ARGS = {"CALLINTERVAL": "10s", "IGNORETYPES": ",".join(_IGNORE_TYPES)}
 GOLITS_PACKAGE = "./cmd/alertmanager"
 GOLITS_TAGS = "netgo"  # (.promu.yml)
 TITLE = "Alertmanager, roots: its three YAML config files"

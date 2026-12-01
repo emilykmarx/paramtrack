@@ -28,10 +28,11 @@ UNTAGGED_KEYS = True
 # CONFIG_SOURCES' roots (Workflow.argmatch_args). Picked from stats/argmatch/CONFIG_HOLDERS.md (2026-11-29).
 # A Context holds the loaded config, and every app and module holds a Context
 _IGNORE_TYPES = ["github.com/caddyserver/caddy/v2.Context"]
-# argmatch's search caps per call (over testbeds.py's ARGMATCH_ARGS, which has none): without them, run 2's controller
+# argmatch's search: until 2026-11-30, MAXTIME 2s and MAXMEM 1GB: without them, run 2's controller
 # took over 15 minutes to load the concrete config and wrote 22 GB of matches (2026-11-15); the full run of
-# 2026-11-13 passed these on the command line
-ARGMATCH_ARGS = {"MAXTIME": "2s", "MAXMEM": "1GB", "IGNORETYPES": ",".join(_IGNORE_TYPES)}
+# 2026-11-13 passed these on the command line. Since IGNORETYPES (2026-11-29), the caps (testbeds.py's ARGMATCH_ARGS: safety caps since 2026-11-30)
+# are enough: uncapped, its longest check took 0.4 s and the concrete config loaded in ~3 min (argmatch-experiment/RESULTS.md).
+ARGMATCH_ARGS = {"IGNORETYPES": ",".join(_IGNORE_TYPES)}
 # On message chains, Caddy's functions are the module's too: the controller's binary runs Caddy, whose code handles
 # the messages (routes, handlers, storage); with only the controller's, most chains look alike
 CHAIN_FUNCTIONS = (f"{GO_MODULE}/", "github.com/caddyserver/caddy/v2")

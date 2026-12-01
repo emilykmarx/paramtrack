@@ -23,11 +23,19 @@ CONFIG_SOURCES = {
 }
 # IGNORETYPES: types holding (nearly) the whole config at run time, which argmatch doesn't walk; paramtrack adds
 # CONFIG_SOURCES' roots (Workflow.argmatch_args). Picked from stats/argmatch/CONFIG_HOLDERS.md (2026-11-29).
-# The root (embed.configYAML) only wraps embed.Config for YAML; the server holds embed.Config and its copy, ServerConfig
-_IGNORE_TYPES = ["go.etcd.io/etcd/server/v3/embed.Config", "go.etcd.io/etcd/server/v3/config.ServerConfig"]
-# argmatch's search caps per call (over testbeds.py's ARGMATCH_ARGS, which has none), as kube-apiserver's: every API
-# request reaches etcd, and the cluster waits on it (a guess, before any run 2: revisit with its timings)
-ARGMATCH_ARGS = {"MAXTIME": "2s", "MAXMEM": "1GB", "IGNORETYPES": ",".join(_IGNORE_TYPES)}
+# The root (embed.configYAML) only wraps embed.Config for YAML; the server holds embed.Config (embed.Etcd.cfg) and its
+# copy, ServerConfig (etcdserver.EtcdServer.Cfg): those fields, not the types (2026-11-30, user's choice: a function
+# given the config itself keeps its matches). In 2026-11-29's run, every match through ServerConfig came through
+# EtcdServer.Cfg (the watch and serve functions), so it's the same there.
+# Not walked either (2026-11-30, user's choice): bbolt.DB's memory-mapped database file (its dataref and data fields:
+# the cluster's whole state, not config; the rest of DB holds config values, e.g. NoSync, MmapFlags), which a check
+# read ~285 times at 1 MiB, once per path to the DB, 600 MB per check (the capped checks: 28% at any MAXTIME from 1s
+# to 10s; uncapped, up to 133 s each: argmatch-experiment/RESULTS.md); and zap.Logger (a logger, no config values;
+# its sampler took another 380 MB per check)
+_IGNORE_TYPES = ["go.etcd.io/etcd/server/v3/embed.Etcd.cfg", "go.etcd.io/etcd/server/v3/etcdserver.EtcdServer.Cfg",
+                 "go.etcd.io/bbolt.DB.dataref", "go.etcd.io/bbolt.DB.data", "go.uber.org/zap.Logger"]
+# argmatch's search: until 2026-11-30, MAXTIME 2s and MAXMEM 1GB, as kube-apiserver's (a guess); then the caps (testbeds.py's ARGMATCH_ARGS: safety caps since 2026-11-30)
+ARGMATCH_ARGS = {"IGNORETYPES": ",".join(_IGNORE_TYPES)}
 GOLITS_PACKAGE = "."
 GOLITS_TAGS = ""
 TITLE = "etcd, root: its YAML config file"
