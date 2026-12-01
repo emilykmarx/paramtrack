@@ -91,6 +91,12 @@ Steps can be named by number (`5`), name (`matches`) or both (`5-matches`).
   - All later steps of the workflow use the copy
   - If Step 2's directory already exists, it checks that it matches `--config` - if not, it exits with an error saying to use `--redo 2`
 
+### Full runs
+[scripts/full_run.sh](scripts/full_run.sh) runs all six modules on their concrete configs, on the testbed VM (e.g.
+`scripts/full_run.sh results/runs/<date>-all6 > results/runs/<date>-all6/launch.out 2>&1`; more arguments go to
+paramtrack.py, e.g. `--until 5`). [scripts/derive.sh](scripts/derive.sh) then writes a run's derived outputs (argmatch
+stats, evidence matrices, message paths, unmatched messages); their scripts are listed at its top.
+
 ## Use with /concreteconfig
 
 To run paramtrack to evaluate a concrete config output by the [`/concreteconfig`](../../../../../../.claude/skills/concreteconfig/SKILL.md) skill:
