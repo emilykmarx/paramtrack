@@ -337,7 +337,7 @@ class Workflow:
         argmatch_args each one's"""
         return {"testbed": testbeds.NAME, "modules": sorted(m.name for m in self.mods),
                 "shipped": sorted(m.name for m in self.mods if not m.targets), "wait": tb.wait,
-                "argmatch_args": {m.name: self.argmatch_args(m) for m in sorted(self.mods, key=lambda m: m.name)},
+                "argmatch_args": {m.name: self.run_argmatch_args(m) for m in sorted(self.mods, key=lambda m: m.name)},
                 "vm": tb.vm}
 
     def testbed_config(self, m):
@@ -345,7 +345,12 @@ class Workflow:
         testbed runs"""
         return {"configs": {t.name: self.config_copy(t) for t in m.targets},
                 "files": {t.name: self.step_files(t) for t in m.targets if self.step_files(t)},
-                "argmatch_args": self.argmatch_args(m)}
+                "argmatch_args": self.run_argmatch_args(m)}
+
+    def run_argmatch_args(self, m):
+        """This run's argmatch build args for the module: argmatch_args', with --argmatch-arg's over them"""
+        over = dict(kv.split("=", 1) for kv in getattr(self.a, "argmatch_arg", None) or [])
+        return {**self.argmatch_args(m), **over}
 
     @staticmethod
     def argmatch_args(m):
@@ -749,6 +754,8 @@ def main():
                          "repeatable (the testbed's other modules run stock); known: " + ", ".join(modules.names()))
     ap.add_argument("--vm", default="paramtrack-e2e", help="GCE VM the testbed (testbeds.py) runs on")
     ap.add_argument("--wait", type=int, default=240, help="Seconds to run the modules under the workload, per run")
+    ap.add_argument("--argmatch-arg", action="append", default=[], metavar="KEY=VALUE",
+                    help="an argmatch build arg for every module, over argmatch_args' (e.g. IGNORELIBS=false); repeatable")
     ap.add_argument("--redo", metavar="STEP", help="Rerun this step and the later ones, even if done (name or number)")
     ap.add_argument("--until", metavar="STEP", help="Stop after this step")
     ap.add_argument("--only", metavar="STEP", action="append", default=[],
