@@ -42,6 +42,11 @@ Definitions (one module at a time; argmatch's settings are per module, in testbe
   its calls did. E.g. the pair (Request sent POST /etcdserverpb.Lease/LeaseGrant, encryption/resources.providers.kms.name):
   the functions whose calls joined with LeaseGrant requests and matched its value, ccfg-kms-provider. A function's
   sole pairs are those no other function produced: if it found nothing, the run would lose them.
+- Ambiguous pairs: the evidence pairs that only ambiguous values gave, a value being ambiguous as in
+  stats/TERMINOLOGY.md (another concrete key in the module's configs has it, or it's a string literal in the module's
+  code: step 8's values.csv, keys and go_literal). Type rows count as unambiguous (AMBIGUOUS says why that's
+  generous). E.g. a pair given only by /var/run/secrets/kubernetes.io/serviceaccount/ca.crt, the CA file of 4 of
+  Prometheus' keys, is ambiguous; one also given by an unambiguous value isn't.
 - Evidence spread: per key, the messages it has evidence pairs with, and per message, the keys (SPREAD_INTRO says
   what the shares are of). A key matched to most messages, or a message to most keys, says little about which keys a
   message depends on.
@@ -224,17 +229,21 @@ def ignored_and_unmarshalers(run, module, args):
 
 def producers(joined, call_needles, fn_of, keys):
     """(message, key) => the functions whose calls joined with the message (joined: matches.joined_calls) and matched
-    a needle standing for the key (keys: KeyMap): the evidence pairs, with their producing functions; and the pairs a
-    value (not a type row) gave"""
-    out, via_values = collections.defaultdict(set), set()
+    a needle standing for the key (keys: KeyMap): the evidence pairs, with their producing functions; the pairs a
+    value (not a type row) gave; and the pairs an unambiguous needle gave (KeyMap.unambiguous; None if unknown)"""
+    out, via_values, via_unambiguous = collections.defaultdict(set), set(), set()
+    known = keys.ambiguity_known()
     for msg, calls in joined.items():
         for c in calls:
             for n in call_needles.get(c, ()):
+                unamb = known and keys.unambiguous(n)
                 for k in keys(n):
                     out[(msg, k)].add(fn_of[c])
                     if not common.type_row(n):
                         via_values.add((msg, k))
-    return out, via_values
+                    if unamb:
+                        via_unambiguous.add((msg, k))
+    return out, via_values, (via_unambiguous if known else None)
 
 
 def pct(n, d):
@@ -269,6 +278,18 @@ class KeyMap:
                 value_keys[value] = keys.split(",")
             self.roots.append((os.path.basename(os.path.dirname(root)), full, config, value_keys))
         self.cache = {}
+        # Value ambiguity (TERMINOLOGY.md), from each root's step 8 values.csv: value => unambiguous (its keys
+        # column counts every root's concrete keys with the value); None if a root has no step 8
+        self.ambiguity = {}
+        for root in sorted(glob.glob(f"{run}/{module}/*/4-configkeys")):
+            path = f"{os.path.dirname(root)}/8-stats/values.csv"
+            if not os.path.exists(path):
+                self.ambiguity = None
+                break
+            with open(path, newline="") as f:
+                for r in csv.DictReader(f):
+                    ok = r["keys"] == "1" and r["go_literal"] != "True"
+                    self.ambiguity[r["value"]] = self.ambiguity.get(r["value"], True) and ok
 
     def __call__(self, needle):
         if needle not in self.cache:
@@ -285,6 +306,15 @@ class KeyMap:
 
     def keys(self, needles):
         return set().union(*map(self, needles)) if needles else set()
+
+    def ambiguity_known(self):
+        """Whether every root has step 8's values.csv (unambiguous needs it)"""
+        return self.ambiguity is not None
+
+    def unambiguous(self, needle):
+        """Whether needle is unambiguous (TERMINOLOGY.md); a type row counts as unambiguous (AMBIGUOUS), and so does a
+        needle values.csv doesn't list (e.g. one with no key)"""
+        return bool(common.type_row(needle)) or self.ambiguity.get(needle.replace("\n", "\\n"), True)
 
     def searched(self):
         """Every key the run searched for a value of (param_keys.txt's, over the roots)"""
@@ -351,12 +381,19 @@ def spread_histograms(m, s):
 CAPPED = ("\"Capped\", in every table: a check argmatch stopped at either cap, MAXTIME or MAXMEM (its stop line says "
           "which); the capped-checks column counts both, then each.")
 
+AMBIGUOUS = ("Ambiguous evidence pairs: the share of the evidence pairs that only ambiguous values gave (as in "
+             "stats/TERMINOLOGY.md: shared with another key, or a string literal in the code; \"-\" without step 8's "
+             "values.csv). **Type rows are treated as unambiguous**, although a type row's keys can be over-attributed: "
+             "its first needle may stand for keys in several places the type is used, and the entries of a list share "
+             "their keys, so a value of one entry gets the keys every entry sets.")
+
 CAPS_HEADER = ["module", "MAXTIME / MAXMEM / MAXCALLS", "run 1 labels lost in run 2 (+ known timing or state)", "checks",
                "capped checks: by MAXTIME + by MAXMEM", "functions checked", "functions ever capped (either cap)",
                "functions always capped", "at MAXCALLS",
                "checks with matches", "keys matched (needles)", "type rows (distinct)",
                "keys via values / via type rows (only via type rows)",
-               "evidence pairs (message, key) (only via type rows)", "pairs at risk (every producer capped)"]
+               "evidence pairs (message, key) (only via type rows)", "ambiguous evidence pairs",
+               "pairs at risk (every producer capped)"]
 
 
 def caps_row(m, s):
@@ -370,6 +407,7 @@ def caps_row(m, s):
             s["type_rows"] if s["matches"] else "-",
             f"{s['keys_via_values']} / {s['keys_via_types']} ({s['keys_only_via_types']})" if s["matches"] else "-",
             f"{s['evidence']} ({s['evidence_only_types']})" if s["matches"] else "-",
+            pct(s["evidence_ambiguous"], s["evidence"]) if s["matches"] and s["evidence_ambiguous"] is not None else "-",
             f"{s['at_risk']} ({pct(s['at_risk'], s['evidence'])})" if s["matches"] else "-"]
 
 
@@ -412,7 +450,7 @@ def compare(out, runs, a):
          "Generated by stats/argmatch/argmatch_stats.py with several --run; its docstring defines the terms. Each "
          f"run's own tables: {os.path.basename(out)}.<run>.md; per function: {os.path.basename(out)}.functions.csv.", "",
          "Runs:", ""] + [f"- {label}: {run}" for label, (run, _) in runs]
-    L += ["", "## Caps and matches per module", "", CAPPED, ""]
+    L += ["", "## Caps and matches per module", "", CAPPED, "", AMBIGUOUS, ""]
     L += table(["run"] + CAPS_HEADER, [[label] + caps_row(m, pm[m]) for m in modules
                                         for label, (_, (pm, _, _)) in runs if m in pm])
     L += ["", "## Checks' time vs MAXTIME", "", TIME_INTRO.format(within=", ".join(f"{t:g} s" for t in a.within)), ""]
@@ -464,7 +502,7 @@ def analyze(run, a):
     for m in modules:
         fns = collections.defaultdict(new_fn)
         parse_log(stats_log(run, m), fns)
-        made_by, pairs_via_values, all_msgs = {}, set(), set()
+        made_by, pairs_via_values, pairs_unambiguous, all_msgs = {}, set(), None, set()
         keys = KeyMap(run, m)
         if not a.no_matches:
             roots = sorted(os.path.dirname(p) for p in glob.glob(f"{run}/{m}/*/4-configkeys"))  # (any root's step dir)
@@ -476,7 +514,7 @@ def analyze(run, a):
             call_needles = parse_matches(f"{run}/{m}/5-matches/matches.csv", fns, wanted, reach=reach, ids=ids)
             with open(f"{run}/{m}/5-matches/matches.calls.csv", newline="") as f:
                 fn_of = {r["call"]: r["function"] for r in csv.DictReader(f)}
-            made_by, pairs_via_values = producers(joined, call_needles, fn_of, keys)
+            made_by, pairs_via_values, pairs_unambiguous = producers(joined, call_needles, fn_of, keys)
             all_msgs = set(joined)
             id_keys = [keys(n) for n in ids]  # (ids are in insertion order)
             total = len(set().union(*id_keys)) if id_keys else 0
@@ -528,6 +566,7 @@ def analyze(run, a):
             needles=len({n for d in fns.values() for n in d["needles"] if not common.type_row(n)}),
             type_rows=len({n for d in fns.values() for n in d["needles"] if common.type_row(n)}),
             evidence=len(made_by), evidence_only_types=len(made_by.keys() - pairs_via_values), at_risk=len(at_risk),
+            evidence_ambiguous=len(made_by.keys() - pairs_unambiguous) if pairs_unambiguous is not None else None,
             spread=spread(made_by, all_msgs, keys.searched() | {k for _, k in made_by}),
             p50=statistics.median(uncapped) if uncapped else 0,
             p95=statistics.quantiles(uncapped, n=20)[-1] if len(uncapped) > 1 else 0,
@@ -551,7 +590,7 @@ def report(out, run, data, a):
     L = [f"# argmatch's checks in {run} (step 5)", "",
          f"Generated by stats/argmatch/argmatch_stats.py --run {run}; its docstring defines the terms. Per function: "
          f"{os.path.basename(out)}.functions.csv.", ""]
-    L += ["## Caps and matches per module", "", CAPPED, ""]
+    L += ["## Caps and matches per module", "", CAPPED, "", AMBIGUOUS, ""]
     L += table(CAPS_HEADER, [caps_row(m, s) for m, s in per_module.items()])
     L += ["", "## Lost labels (not known timing or state)", "",
           "Run 1's labels missing in run 2, by kind and by the first path segments, then every one (at most 40 per "
