@@ -12,6 +12,7 @@ set -x
 GO_VERSION=1.26.2
 KIND_VERSION=v0.33.0
 KUBECTL_VERSION=v1.31.13
+UV_VERSION=0.13.12
 
 ARCH=$(dpkg --print-architecture) # amd64 or arm64
 
@@ -59,6 +60,10 @@ kubectl version --client
 sudo apt-get install -y python3-pip
 pip3 install --user playwright
 python3 -m playwright install --with-deps chromium
+
+# uv, which runs paramtrack's analysis scripts (e.g. scripts/derive.sh) with their Python dependencies; installs to
+# ~/.local/bin and adds it to the PATH in ~/.profile and ~/.bashrc
+curl -LsSf "https://astral.sh/uv/${UV_VERSION}/install.sh" | sh
 
 # 2. REPOS
 cd /home/emily/projects/config_tracing
