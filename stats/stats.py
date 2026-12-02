@@ -146,41 +146,65 @@ def load_configkeys(path):
 def type_row_keys(full, config, type_name, needle_keys, go_module):
     """The (concrete key, full key, section) of a root's concrete config that a type row's value holds: the value is of
     type type_name (a Go name), and held a needle whose concrete keys (in this root) are needle_keys (param_keys.txt's).
-    The needle's key says where in the config the value is, since a type can be used in several places: its
-    Unmarshaler Paths up to type_name are the routes to the value. The value's keys are those whose Unmarshaler Path
-    starts with one of those routes, and when the type has keys of its own on that route, whose key starts with the
-    section the needle's key is in there (two same-typed fields of one struct share a route). Each with its path's
-    section. E.g. Prometheus' common/config.TLSConfig holding ccfg-remote-write-tls-config-server-name
-    (remote_write.tls_config.server_name: route config.Config => config.RemoteWriteConfig => HTTPClientConfig =>
-    TLSConfig, section remote_write.tls_config) gives remote_write.tls_config's keys, not alerting's, scrape_configs'
-    or remote_write.oauth2.tls_config's. A needle not in this root (needle_keys empty) gives none. full, config:
-    load_configkeys'; go_module: the module's Go module path (common.go_type_name). Each concrete key of a full key
-    counts (list elements share their keys)."""
-    go = functools.partial(common.go_type_name, go_module=go_module)
-    nodes_of = {(fk, p): [go(n) for n in path_nodes(p)] for fk, info in full.items() for p in info["paths"]}
-    # The section key parts of the keys whose Unmarshaler Path ends at each route (the type's own keys there)
-    own = collections.defaultdict(set)
-    for (fk, p), nodes in nodes_of.items():
-        own[tuple(nodes)].add(section(full[fk], p).split(" @ ")[0])
-    under = lambda fk, pre: fk == pre or fk.startswith(pre + ".")
-    places = set()  # (route, section prefix or None)
-    for k in needle_keys:
-        for fk in config.get(k, {}).get("full_keys", ()):
-            for p in full[fk]["paths"]:
-                nodes = nodes_of[(fk, p)]
-                for i, n in enumerate(nodes):
-                    if n == type_name:
+    The needle's key says where in the config the value is, since a type can be used in several places (TypeRows.places
+    says how). The value's keys are those whose Unmarshaler Path starts with one of those routes, and when the type has
+    keys of its own on that route, whose key starts with the section the needle's key is in there (two same-typed
+    fields of one struct share a route). Each with its path's section. E.g. Prometheus' common/config.TLSConfig holding
+    ccfg-remote-write-tls-config-server-name (remote_write.tls_config.server_name: route config.Config =>
+    config.RemoteWriteConfig => HTTPClientConfig => TLSConfig, section remote_write.tls_config) gives
+    remote_write.tls_config's keys, not alerting's, scrape_configs' or remote_write.oauth2.tls_config's. A needle not in
+    this root (needle_keys empty) gives none. full, config: load_configkeys'; go_module: the module's Go module path
+    (common.go_type_name). Each concrete key of a full key counts (list elements share their keys)."""
+    return TypeRows(full, config, go_module).keys(type_name, needle_keys)
+
+
+class TypeRows:
+    """A root's config (full, config: load_configkeys') as type rows see it: where a needle puts a value of each type
+    (places), and the keys a type row holds (keys; type_row_keys says how)"""
+
+    def __init__(self, full, config, go_module):
+        go = functools.partial(common.go_type_name, go_module=go_module)
+        self.full, self.config = full, config
+        self.nodes_of = {(fk, p): [go(n) for n in path_nodes(p)] for fk, info in full.items() for p in info["paths"]}
+        # The section key parts of the keys whose Unmarshaler Path ends at each route (the type's own keys there)
+        self.own = collections.defaultdict(set)
+        for (fk, p), nodes in self.nodes_of.items():
+            self.own[tuple(nodes)].add(section(full[fk], p).split(" @ ")[0])
+
+    @staticmethod
+    def under(fk, pre):
+        return fk == pre or fk.startswith(pre + ".")
+
+    def places(self, needle_keys):
+        """type => the places in the config a value of it holding a needle with these concrete keys can be: (route,
+        section prefix or None), its route being the needle's key's Unmarshaler Path up to the type, and the prefix the
+        section of the type's own keys there that the needle's key is under (None if the type has none on that route).
+        A type with several places can't be located by the needle: e.g. Prometheus' TLSConfig holding the service
+        account's CA file, which 4 tls_config sections' ca_file have."""
+        out = collections.defaultdict(set)
+        for k in needle_keys:
+            for fk in self.config.get(k, {}).get("full_keys", ()):
+                for p in self.full[fk]["paths"]:
+                    nodes = self.nodes_of[(fk, p)]
+                    for i, n in enumerate(nodes):
+                        if n is None:
+                            continue
                         route = tuple(nodes[:i + 1])
-                        pres = {pre for pre in own.get(route, ()) if under(fk, pre)}
-                        places |= {(route, pre) for pre in pres} or {(route, None)}
-    keys = []
-    for k, c in config.items():
-        for fk in sorted(c["full_keys"]):
-            for p in sorted(full[fk]["paths"]):
-                nodes = nodes_of[(fk, p)]
-                if any(tuple(nodes[:len(r)]) == r and (pre is None or under(fk, pre)) for r, pre in places):
-                    keys.append((k, fk, section(full[fk], p)))
-    return list(dict.fromkeys(keys))
+                        pres = {pre for pre in self.own.get(route, ()) if self.under(fk, pre)}
+                        out[n] |= {(route, pre) for pre in pres} or {(route, None)}
+        return out
+
+    def keys(self, type_name, needle_keys):
+        """The (concrete key, full key, section) a type row of type_name whose needle has needle_keys holds"""
+        places = self.places(needle_keys).get(type_name, set())
+        keys = []
+        for k, c in self.config.items():
+            for fk in sorted(c["full_keys"]):
+                for p in sorted(self.full[fk]["paths"]):
+                    nodes = self.nodes_of[(fk, p)]
+                    if any(tuple(nodes[:len(r)]) == r and (pre is None or self.under(fk, pre)) for r, pre in places):
+                        keys.append((k, fk, section(self.full[fk], p)))
+        return list(dict.fromkeys(keys))
 
 
 def read_patterns(path):

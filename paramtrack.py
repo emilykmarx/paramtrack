@@ -258,6 +258,7 @@ class Workflow:
         if t.flags:  # (its outputs from the flag table step 2 wrote, as configkeys writes them: flagkeys.py)
             flagkeys.write_configkeys(flagkeys.load(t.file("2-full-keys", "flags.json")), t.root, self.config_copy(t), d)
             self.drop_out_of_scope_values(t, d)
+            self.drop_literal_values(t, d)
             return
         graph = m.file("1-unmarshaler-graph", "unmarshaler_subgraph.text")
         cmd = [self.configkeys_bin(), "--config", self.config_copy(t), "--txt-dir", d,
@@ -267,6 +268,7 @@ class Workflow:
             cmd += ["--root", t.root]
         run(cmd, log=f"{d}/configkeys.log", timeout=600)
         self.drop_out_of_scope_values(t, d)
+        self.drop_literal_values(t, d)
 
     @staticmethod
     def drop_out_of_scope_values(t, d):
@@ -293,6 +295,27 @@ class Workflow:
         if drop:
             say(f"{t.m.name}/{t.name}: not searching {len(drop)} values of out-of-scope keys (meta keys, --ignore); "
                 f"see {d}/param_keys_out_of_scope.txt")
+
+    @staticmethod
+    def drop_literal_values(t, d):
+        """Leaves out of param_values.txt and param_keys.txt (what run 2 searches for) the values that are string
+        literals in the module's code (stats.go_string_literals; TERMINOLOGY.md's second kind of ambiguous value): the
+        code can hold them without the config, e.g. Grafana's "true" or kube-apiserver's "json", so a match says
+        little about the config. Their param_keys.txt lines go to param_keys_literals.txt."""
+        lits = stats.go_string_literals(t.m.src, t.m.mod)
+        keep, drop = [], []
+        for line in open(f"{d}/param_keys.txt").read().splitlines():
+            (drop if line.rpartition(":")[0] in lits else keep).append(line)
+        with open(f"{d}/param_keys.txt", "w") as f:
+            f.writelines(line + "\n" for line in keep)
+        with open(f"{d}/param_keys_literals.txt", "w") as f:
+            f.writelines(line + "\n" for line in drop)
+        values = open(f"{d}/param_values.txt").read().splitlines()
+        with open(f"{d}/param_values.txt", "w") as f:
+            f.writelines(v + "\n" for v in values if v not in lits)
+        if drop:
+            say(f"{t.m.name}/{t.name}: not searching {len(drop)} values that are string literals in the code; "
+                f"see {d}/param_keys_literals.txt")
 
     # ---------------------------------------------------------------------------------------------------------------
     # Dynamic phase
@@ -339,13 +362,17 @@ class Workflow:
 
     @staticmethod
     def matchfile(m, d):
-        """What run 2 searches for in the module, as argmatch's match file (in d, matchfile.txt): the values (step 4's
-        param_values.txt, all its targets'), then the config's types (argmatch's unmarshaler types,
-        common.UNMARSHALER_PREFIX lines): every type on the targets' Unmarshaler Paths (step 4's configkeys.csv), as Go
-        names them (common.go_type_name). E.g. Prometheus' "argmatch-unmarshaler:github.com/prometheus/common/
-        config.TLSConfig": argmatch reports a value of one that holds a match as a type row, which step 7 expands
-        into its keys (stats.type_row_keys). (The types argmatch doesn't walk are in its IGNORETYPES: argmatch_args.)"""
-        values, types = [], set()
+        """What run 2 searches for in the module, as argmatch's match file (in d, matchfile.txt):
+        - the values (step 4's param_values.txt, all its targets');
+        - the config's types (argmatch's unmarshaler types, common.UNMARSHALER_PREFIX lines): every type on the
+          targets' Unmarshaler Paths (step 4's configkeys.csv), as Go names them (common.go_type_name). E.g.
+          Prometheus' "argmatch-unmarshaler:github.com/prometheus/common/config.TLSConfig": argmatch reports a value
+          of one that holds a match as a type row, which step 7 expands into its keys (stats.type_row_keys);
+        - for each of those types, the values that can't locate a value of it (common.AMBIGUOUS_PREFIX lines): their
+          keys put it in several places (stats.TypeRows.places, over the targets), e.g. Prometheus' TLSConfig and the
+          service account's CA file, which 4 tls_config sections have, so argmatch walks on to another value.
+        (The types argmatch doesn't walk are in its IGNORETYPES: argmatch_args.)"""
+        values, types, places = [], set(), collections.defaultdict(set)
         for t in m.targets:
             values += open(t.file("4-configkeys", "param_values.txt")).read().splitlines()
             with open(t.file("4-configkeys", "configkeys.csv"), newline="") as f:
@@ -353,10 +380,26 @@ class Workflow:
                     for p in stats.split(r["Unmarshaler Path"]):
                         types.update(common.go_type_name(n, m.go) for n in stats.path_nodes(p))
         types.discard(None)
+        values = list(dict.fromkeys(values))
+        for t in m.targets:
+            full, config = stats.load_configkeys(t.file("4-configkeys", "configkeys.csv"))
+            rows = stats.TypeRows(full, config, m.go)
+            value_keys = {}
+            for line in open(t.file("4-configkeys", "param_keys.txt")).read().splitlines():
+                value, _, keys = line.rpartition(":")
+                value_keys[value] = keys.split(",")
+            for v in values:
+                for ty, ps in rows.places(value_keys.get(v, ())).items():
+                    if ty in types:
+                        places[(ty, v)] |= {(t.name, *pl) for pl in ps}
+        ambiguous = sorted(tv for tv, ps in places.items() if len(ps) > 1)
         path = f"{d}/matchfile.txt"
         with open(path, "w") as f:
-            f.writelines(v + "\n" for v in dict.fromkeys(values))
+            f.writelines(v + "\n" for v in values)
             f.writelines(f"{common.UNMARSHALER_PREFIX}{ty}\n" for ty in sorted(types))
+            f.writelines(f"{common.AMBIGUOUS_PREFIX}{ty} @ {v}\n" for ty, v in ambiguous)
+        say(f"{m.name}: match file: {len(values)} values, {len(types)} types, {len(ambiguous)} (type, value) pairs "
+            f"that can't locate the type")
         return path
 
     # A testbed run's outputs that paramtrack moves to the module's directory, <out>/<module>/<step>. The module's

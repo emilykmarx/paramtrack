@@ -53,6 +53,11 @@ CHECKOUTS = {"paramtrack": REPO, "golang.org-x-tools": f"{CT}/golang.org-x-tools
 # Step 7 expands it into the config keys under the type where the needle's key is (stats/stats.py type_row_keys); the
 # match file paramtrack gives argmatch names the types with the same prefix (Workflow.matchfile).
 UNMARSHALER_PREFIX = "argmatch-unmarshaler:"
+# A match file line naming a needle that can't locate a value of a type (argmatch's README, "Unmarshaler types"):
+# this prefix, the type, " @ " and the needle, e.g. "argmatch-ambiguous:github.com/prometheus/common/config.TLSConfig @
+# /var/run/secrets/kubernetes.io/serviceaccount/ca.crt" (the CA file of 4 tls_config sections). argmatch goes on
+# walking a value of the type past a match of it (Workflow.matchfile writes them: stats.TypeRows.places).
+AMBIGUOUS_PREFIX = "argmatch-ambiguous:"
 
 
 def type_row(needle):
