@@ -1,0 +1,7 @@
+http_server_config:
+  headers:
+    Content-Security-Policy: ccfg-http-server-config-headers-content-security-policy
+    Strict-Transport-Security: ccfg-http-server-config-headers-strict-transport-security
+    X-XSS-Protection: ccfg-http-server-config-headers-x-xss-protection
+    X-Frame-Options: deny
+    X-Content-Type-Options: nosniff

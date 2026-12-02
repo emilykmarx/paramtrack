@@ -1,0 +1,26 @@
+apiVersion: 1
+apps:
+- type: grafana-exploretraces-app
+  org_id: 1
+  org_name: ccfg-apps-org-name-1
+  disabled: false
+  secureJsonData:
+    ccfg-apps-securejsondata-key-1: ccfg-apps-securejsondata-value-1
+- type: grafana-lokiexplore-app
+  org_id: 1
+  org_name: ccfg-apps-org-name-2
+  disabled: false
+  secureJsonData:
+    ccfg-apps-securejsondata-key-2: ccfg-apps-securejsondata-value-2
+- type: grafana-metricsdrilldown-app
+  org_id: 1
+  org_name: ccfg-apps-org-name-3
+  disabled: false
+  secureJsonData:
+    ccfg-apps-securejsondata-key-3: ccfg-apps-securejsondata-value-3
+- type: grafana-pyroscope-app
+  org_id: 1
+  org_name: ccfg-apps-org-name-4
+  disabled: false
+  secureJsonData:
+    ccfg-apps-securejsondata-key-4: ccfg-apps-securejsondata-value-4

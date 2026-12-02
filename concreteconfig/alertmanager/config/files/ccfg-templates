@@ -1,0 +1,1 @@
+{{ define "ccfg-templates-define" }}ccfg-templates-body{{ end }}

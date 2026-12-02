@@ -1,0 +1,98 @@
+{
+  "apiVersion": "audit.k8s.io/v1",
+  "kind": "Policy",
+  "omitStages": [
+    "RequestReceived"
+  ],
+  "omitManagedFields": true,
+  "rules": [
+    {
+      "level": "None",
+      "verbs": [
+        "get",
+        "update"
+      ],
+      "resources": [
+        {
+          "group": "coordination.k8s.io",
+          "resources": [
+            "leases"
+          ]
+        }
+      ]
+    },
+    {
+      "level": "None",
+      "users": [
+        "system:kube-proxy",
+        "ccfg-audit-user"
+      ],
+      "verbs": [
+        "watch"
+      ],
+      "resources": [
+        {
+          "group": "",
+          "resources": [
+            "endpoints",
+            "services"
+          ]
+        }
+      ]
+    },
+    {
+      "level": "Metadata",
+      "userGroups": [
+        "system:serviceaccounts:caddy-system",
+        "ccfg-audit-group"
+      ],
+      "namespaces": [
+        "caddy-system"
+      ],
+      "resources": [
+        {
+          "group": "",
+          "resources": [
+            "secrets"
+          ],
+          "resourceNames": [
+            "ccfg-audit-resource-name"
+          ]
+        }
+      ],
+      "omitStages": [
+        "ResponseStarted"
+      ]
+    },
+    {
+      "level": "Request",
+      "nonResourceURLs": [
+        "/ccfg-audit-url/*",
+        "/healthz*"
+      ]
+    },
+    {
+      "level": "RequestResponse",
+      "namespaces": [
+        "default",
+        "ccfg-audit-namespace"
+      ],
+      "verbs": [
+        "get",
+        "list"
+      ],
+      "resources": [
+        {
+          "group": "",
+          "resources": [
+            "pods"
+          ]
+        }
+      ],
+      "omitManagedFields": false
+    },
+    {
+      "level": "Metadata"
+    }
+  ]
+}

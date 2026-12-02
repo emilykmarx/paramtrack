@@ -1,0 +1,1024 @@
+global:
+  scrape_interval: 5s
+  # Added by the concreteconfig skill (see its decisions file):
+  external_labels:
+    ccfg_global_external_labels: ccfg-global-external-labels-ccfg-global-external-labels
+  metric_name_validation_scheme: utf8
+  query_log_file: /data/ccfg-global-query-log-file
+  scrape_failure_log_file: /data/ccfg-global-scrape-failure-log-file
+  scrape_protocols:
+  - OpenMetricsText1.0.0
+  - PrometheusText0.0.4
+
+rule_files:
+- /etc/prometheus/alerts/*.yml
+
+alerting:
+  alertmanagers:
+  - kubernetes_sd_configs:
+    - role: pod
+    tls_config:
+      ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+    relabel_configs:
+    - source_labels: [__meta_kubernetes_namespace]
+      regex: default
+      action: keep
+    - source_labels: [__meta_kubernetes_pod_label_app]
+      regex: alertmanager
+      action: keep
+    - source_labels: [__meta_kubernetes_pod_label_app]
+      regex: alertmanager
+      action: replace
+      target_label: __alerts_path__
+      replacement: '/alertmanager/api/v2/alerts'
+    - source_labels: [__meta_kubernetes_pod_container_port_number]
+      regex:
+      action: drop
+
+  # Added by the concreteconfig skill (see its decisions file): one entry per alternative.
+  - kubernetes_sd_configs:
+    - role: pod
+      api_server: https://kubernetes.default.svc:443
+      selectors:
+      - role: pod
+        label: app=alertmanager
+        field: status.phase=Running
+      bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+      tls_config:
+        ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    - role: pod
+      api_server: https://kubernetes.default.svc:443
+      selectors:
+      - role: pod
+        label: app=alertmanager
+        field: status.phase=Running
+      namespaces:
+        names:
+        - ccfg-alerting-alertmanagers-kubernetes-sd-configs-namespaces-names
+      authorization:
+        type: ccfg-alerting-alertmanagers-kubernetes-sd-configs-authorization-type
+        credentials: ccfg-alerting-alertmanagers-kubernetes-sd-configs-authorization-credentials
+      tls_config:
+        ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+        cert_file: /etc/prometheus/config/ccfg-alerting-alertmanagers-kubernetes-sd-configs-tls-config-cert-file
+        key_file: /etc/prometheus/config/ccfg-alerting-alertmanagers-kubernetes-sd-configs-tls-config-key-file
+        server_name: ccfg-alerting-alertmanagers-kubernetes-sd-configs-tls-config-server-name
+      http_headers:
+        ccfg-alerting-alertmanagers-kubernetes-sd-configs-http-headers:
+          values:
+          - ccfg-alerting-alertmanagers-kubernetes-sd-configs-http-headers-ccfg-alerting-alertmanagers-kubernetes-sd-configs-http-headers-values
+          secrets:
+          - ccfg-alerting-alertmanagers-kubernetes-sd-configs-http-headers-ccfg-alerting-alertmanagers-kubernetes-sd-configs-http-headers-secrets
+          files:
+          - /etc/prometheus/config/ccfg-alerting-alertmanagers-kubernetes-sd-configs-http-headers-ccfg-alerting-alertmanagers-kubernetes-sd-configs-http-headers-files
+      proxy_url: http://ccfg-alerting-alertmanagers-kubernetes-sd-configs-proxy-url.invalid:3128
+      no_proxy: localhost,127.0.0.1,10.0.0.0/8,172.16.0.0/12,.svc,.cluster.local,ccfg-alerting-alertmanagers-kubernetes-sd-configs-no-proxy.invalid
+      proxy_connect_header:
+        ccfg-alerting-alertmanagers-kubernetes-sd-configs-proxy-connect-header:
+        - ccfg-alerting-alertmanagers-kubernetes-sd-configs-proxy-connect-header-ccfg-alerting-alertmanagers-kubernetes-sd-configs-proxy-connect-header
+    path_prefix: /alertmanager
+    api_version: v2
+    scheme: http
+    http_headers:
+      ccfg-alerting-alertmanagers-http-headers:
+        values:
+        - ccfg-alerting-alertmanagers-http-headers-ccfg-alerting-alertmanagers-http-headers-values
+        secrets:
+        - ccfg-alerting-alertmanagers-http-headers-ccfg-alerting-alertmanagers-http-headers-secrets
+        files:
+        - /etc/prometheus/config/ccfg-alerting-alertmanagers-http-headers-ccfg-alerting-alertmanagers-http-headers-files
+    proxy_url: http://ccfg-alerting-alertmanagers-proxy-url.invalid:3128
+    no_proxy: localhost,127.0.0.1,10.0.0.0/8,172.16.0.0/12,.svc,.cluster.local,ccfg-alerting-alertmanagers-no-proxy.invalid
+    proxy_connect_header:
+      ccfg-alerting-alertmanagers-proxy-connect-header:
+      - ccfg-alerting-alertmanagers-proxy-connect-header-ccfg-alerting-alertmanagers-proxy-connect-header
+    relabel_configs:
+    - source_labels:
+      - ccfg_alerting_alertmanagers_relabel_configs_source_labels
+      separator: ccfg-alerting-alertmanagers-relabel-configs-separator
+      target_label: ccfg_alerting_alertmanagers_relabel_configs_target_label
+      replacement: ccfg-alerting-alertmanagers-relabel-configs-replacement
+      action: replace
+    alert_relabel_configs:
+    - source_labels:
+      - ccfg_alerting_alertmanagers_alert_relabel_configs_source_labels
+      separator: ccfg-alerting-alertmanagers-alert-relabel-configs-separator
+      target_label: ccfg_alerting_alertmanagers_alert_relabel_configs_target_label
+      replacement: ccfg-alerting-alertmanagers-alert-relabel-configs-replacement
+      action: replace
+    authorization:
+      type: ccfg-alerting-alertmanagers-authorization-type
+      credentials: ccfg-alerting-alertmanagers-authorization-credentials
+    tls_config:
+      ca_file: /etc/prometheus/config/ccfg-alerting-alertmanagers-tls-config-ca-file
+      cert_file: /etc/prometheus/config/ccfg-alerting-alertmanagers-tls-config-cert-file
+      key_file: /etc/prometheus/config/ccfg-alerting-alertmanagers-tls-config-key-file
+      server_name: ccfg-alerting-alertmanagers-tls-config-server-name
+  - kubernetes_sd_configs:
+    - role: pod
+      api_server: https://kubernetes.default.svc:443
+      selectors:
+      - role: pod
+        label: app=alertmanager
+        field: status.phase=Running
+      bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+      tls_config:
+        ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    - role: pod
+      api_server: https://kubernetes.default.svc:443
+      selectors:
+      - role: pod
+        label: app=alertmanager
+        field: status.phase=Running
+      namespaces:
+        names:
+        - ccfg-alerting-alertmanagers-kubernetes-sd-configs-namespaces-names
+      basic_auth:
+        username: ccfg-alerting-alertmanagers-kubernetes-sd-configs-basic-auth-username
+        password: ccfg-alerting-alertmanagers-kubernetes-sd-configs-basic-auth-password
+      tls_config:
+        ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    path_prefix: /alertmanager
+    authorization:
+      credentials_file: /etc/prometheus/config/ccfg-alerting-alertmanagers-authorization-credentials-file
+  - kubernetes_sd_configs:
+    - role: pod
+      api_server: https://kubernetes.default.svc:443
+      selectors:
+      - role: pod
+        label: app=alertmanager
+        field: status.phase=Running
+      bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+      tls_config:
+        ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    - role: pod
+      api_server: https://kubernetes.default.svc:443
+      selectors:
+      - role: pod
+        label: app=alertmanager
+        field: status.phase=Running
+      namespaces:
+        names:
+        - ccfg-alerting-alertmanagers-kubernetes-sd-configs-namespaces-names
+      basic_auth:
+        username_file: /etc/prometheus/config/ccfg-alerting-alertmanagers-kubernetes-sd-configs-basic-auth-username-file
+        password_file: /etc/prometheus/config/ccfg-alerting-alertmanagers-kubernetes-sd-configs-basic-auth-password-file
+      tls_config:
+        ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    path_prefix: /alertmanager
+    basic_auth:
+      username: ccfg-alerting-alertmanagers-basic-auth-username
+      password_file: /etc/prometheus/config/ccfg-alerting-alertmanagers-basic-auth-password-file
+  - kubernetes_sd_configs:
+    - role: pod
+      api_server: https://kubernetes.default.svc:443
+      selectors:
+      - role: pod
+        label: app=alertmanager
+        field: status.phase=Running
+      bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+      tls_config:
+        ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    - role: pod
+      api_server: https://kubernetes.default.svc:443
+      selectors:
+      - role: pod
+        label: app=alertmanager
+        field: status.phase=Running
+      namespaces:
+        names:
+        - ccfg-alerting-alertmanagers-kubernetes-sd-configs-namespaces-names
+      bearer_token: ccfg-alerting-alertmanagers-kubernetes-sd-configs-bearer-token
+      tls_config:
+        ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    path_prefix: /alertmanager
+    basic_auth:
+      username_file: /etc/prometheus/config/ccfg-alerting-alertmanagers-basic-auth-username-file
+      password: ccfg-alerting-alertmanagers-basic-auth-password
+  - kubernetes_sd_configs:
+    - role: pod
+      api_server: https://kubernetes.default.svc:443
+      selectors:
+      - role: pod
+        label: app=alertmanager
+        field: status.phase=Running
+      bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+      tls_config:
+        ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    - role: pod
+      kubeconfig_file: /etc/prometheus/config/ccfg-alerting-alertmanagers-kubernetes-sd-configs-kubeconfig-file
+      selectors:
+      - role: pod
+        label: app=alertmanager
+        field: status.phase=Running
+    path_prefix: /alertmanager
+    bearer_token: ccfg-alerting-alertmanagers-bearer-token
+  - kubernetes_sd_configs:
+    - role: pod
+      api_server: https://kubernetes.default.svc:443
+      selectors:
+      - role: pod
+        label: app=alertmanager
+        field: status.phase=Running
+      bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+      tls_config:
+        ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    - role: pod
+      api_server: https://kubernetes.default.svc:443
+      selectors:
+      - role: pod
+        label: app=alertmanager
+        field: status.phase=Running
+      namespaces:
+        names:
+        - ccfg-alerting-alertmanagers-kubernetes-sd-configs-namespaces-names
+      authorization:
+        credentials_file: /etc/prometheus/config/ccfg-alerting-alertmanagers-kubernetes-sd-configs-authorization-credentials-file
+      tls_config:
+        ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    path_prefix: /alertmanager
+    bearer_token_file: /etc/prometheus/config/ccfg-alerting-alertmanagers-bearer-token-file
+  - kubernetes_sd_configs:
+    - role: pod
+      api_server: https://kubernetes.default.svc:443
+      selectors:
+      - role: pod
+        label: app=alertmanager
+        field: status.phase=Running
+      bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+      tls_config:
+        ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    - role: pod
+      api_server: https://kubernetes.default.svc:443
+      selectors:
+      - role: pod
+        label: app=alertmanager
+        field: status.phase=Running
+      namespaces:
+        names:
+        - ccfg-alerting-alertmanagers-kubernetes-sd-configs-namespaces-names
+      oauth2:
+        client_id: ccfg-alerting-alertmanagers-kubernetes-sd-configs-oauth2-client-id
+        token_url: http://loki.default.svc:3100/ccfg-alerting-alertmanagers-kubernetes-sd-configs-oauth2-token-url
+        client_secret: ccfg-alerting-alertmanagers-kubernetes-sd-configs-oauth2-client-secret
+        scopes:
+        - ccfg-alerting-alertmanagers-kubernetes-sd-configs-oauth2-scopes
+        endpoint_params:
+          ccfg-alerting-alertmanagers-kubernetes-sd-configs-oauth2-endpoint-params: ccfg-alerting-alertmanagers-kubernetes-sd-configs-oauth2-endpoint-params-ccfg-alerting-alertmanagers-kubernetes-sd-configs-oauth2-endpoint-params
+        proxy_url: http://ccfg-alerting-alertmanagers-kubernetes-sd-configs-oauth2-proxy-url.invalid:3128
+        no_proxy: localhost,127.0.0.1,10.0.0.0/8,172.16.0.0/12,.svc,.cluster.local,ccfg-alerting-alertmanagers-kubernetes-sd-configs-oauth2-no-proxy.invalid
+        proxy_connect_header:
+          ccfg-alerting-alertmanagers-kubernetes-sd-configs-oauth2-proxy-connect-header:
+          - ccfg-alerting-alertmanagers-kubernetes-sd-configs-oauth2-proxy-connect-header-ccfg-alerting-alertmanagers-kubernetes-sd-configs-oauth2-proxy-connect-header
+        tls_config:
+          ca_file: /etc/prometheus/config/ccfg-alerting-alertmanagers-kubernetes-sd-configs-oauth2-tls-config-ca-file
+          cert_file: /etc/prometheus/config/ccfg-alerting-alertmanagers-kubernetes-sd-configs-oauth2-tls-config-cert-file
+          key_file: /etc/prometheus/config/ccfg-alerting-alertmanagers-kubernetes-sd-configs-oauth2-tls-config-key-file
+          server_name: ccfg-alerting-alertmanagers-kubernetes-sd-configs-oauth2-tls-config-server-name
+      tls_config:
+        ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    path_prefix: /alertmanager
+    oauth2:
+      client_id: ccfg-alerting-alertmanagers-oauth2-client-id
+      token_url: http://loki.default.svc:3100/ccfg-alerting-alertmanagers-oauth2-token-url
+      client_secret: ccfg-alerting-alertmanagers-oauth2-client-secret
+      scopes:
+      - ccfg-alerting-alertmanagers-oauth2-scopes
+      endpoint_params:
+        ccfg-alerting-alertmanagers-oauth2-endpoint-params: ccfg-alerting-alertmanagers-oauth2-endpoint-params-ccfg-alerting-alertmanagers-oauth2-endpoint-params
+      proxy_url: http://ccfg-alerting-alertmanagers-oauth2-proxy-url.invalid:3128
+      no_proxy: localhost,127.0.0.1,10.0.0.0/8,172.16.0.0/12,.svc,.cluster.local,ccfg-alerting-alertmanagers-oauth2-no-proxy.invalid
+      proxy_connect_header:
+        ccfg-alerting-alertmanagers-oauth2-proxy-connect-header:
+        - ccfg-alerting-alertmanagers-oauth2-proxy-connect-header-ccfg-alerting-alertmanagers-oauth2-proxy-connect-header
+      tls_config:
+        ca_file: /etc/prometheus/config/ccfg-alerting-alertmanagers-oauth2-tls-config-ca-file
+        cert_file: /etc/prometheus/config/ccfg-alerting-alertmanagers-oauth2-tls-config-cert-file
+        key_file: /etc/prometheus/config/ccfg-alerting-alertmanagers-oauth2-tls-config-key-file
+        server_name: ccfg-alerting-alertmanagers-oauth2-tls-config-server-name
+  - kubernetes_sd_configs:
+    - role: pod
+      api_server: https://kubernetes.default.svc:443
+      selectors:
+      - role: pod
+        label: app=alertmanager
+        field: status.phase=Running
+      bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+      tls_config:
+        ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    - role: pod
+      api_server: https://kubernetes.default.svc:443
+      selectors:
+      - role: pod
+        label: app=alertmanager
+        field: status.phase=Running
+      namespaces:
+        names:
+        - ccfg-alerting-alertmanagers-kubernetes-sd-configs-namespaces-names
+      oauth2:
+        client_id: ccfg-alerting-alertmanagers-kubernetes-sd-configs-oauth2-client-id-1
+        token_url: http://loki.default.svc:3100/ccfg-alerting-alertmanagers-kubernetes-sd-configs-oauth2-token-url-1
+        client_secret_file: /etc/prometheus/config/ccfg-alerting-alertmanagers-kubernetes-sd-configs-oauth2-client-secret-file-1
+      tls_config:
+        ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    path_prefix: /alertmanager
+    oauth2:
+      client_id: ccfg-alerting-alertmanagers-oauth2-client-id-1
+      token_url: http://loki.default.svc:3100/ccfg-alerting-alertmanagers-oauth2-token-url-1
+      client_secret_file: /etc/prometheus/config/ccfg-alerting-alertmanagers-oauth2-client-secret-file-1
+  - kubernetes_sd_configs:
+    - role: pod
+      api_server: https://kubernetes.default.svc:443
+      selectors:
+      - role: pod
+        label: app=alertmanager
+        field: status.phase=Running
+      bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+      tls_config:
+        ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    path_prefix: /alertmanager
+    sigv4:
+      region: ccfg-alerting-alertmanagers-sigv4-region
+      access_key: ccfg-alerting-alertmanagers-sigv4-access-key
+      secret_key: ccfg-alerting-alertmanagers-sigv4-secret-key
+      profile: ccfg-alerting-alertmanagers-sigv4-profile
+  # Added by the concreteconfig skill (see its decisions file):
+  alert_relabel_configs:
+  - source_labels:
+    - ccfg_alerting_alert_relabel_configs_source_labels
+    separator: ccfg-alerting-alert-relabel-configs-separator
+    target_label: ccfg_alerting_alert_relabel_configs_target_label
+    replacement: ccfg-alerting-alert-relabel-configs-replacement
+    action: replace
+
+scrape_configs:
+
+- job_name: ccfg-scrape-configs-job-name
+  scheme: https
+  tls_config:
+    ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    insecure_skip_verify: true
+  bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+
+  kubernetes_sd_configs:
+  - role: node
+
+  relabel_configs:
+  - action: labelmap
+    regex: __meta_kubernetes_node_label_(.+)
+  - target_label: __address__
+    replacement: kubernetes.default.svc:443
+  - source_labels: [__meta_kubernetes_node_name]
+    regex: (.+)
+    target_label: __metrics_path__
+    replacement: /api/v1/nodes/${1}/proxy/metrics
+
+- job_name: ccfg-scrape-configs-job-name-1
+  honor_timestamps: true
+  scheme: http
+  kubernetes_sd_configs:
+  - role: service
+  relabel_configs:
+  - separator: ccfg-scrape-configs-relabel-configs-separator-1
+    regex: __meta_kubernetes_service_label_(.+)
+    replacement: $1
+    action: labelmap
+  - source_labels: [__meta_kubernetes_service_label_k8s_app]
+    separator: ccfg-scrape-configs-relabel-configs-separator-2
+    regex: kube-state-metrics
+    replacement: $1
+    action: keep
+  metric_relabel_configs:
+  - action: replace
+    source_labels: [__name__, namespace]
+    regex: kube_namespace_created;prombench-(\d+)
+    target_label: prNum
+    replacement: $1
+
+- job_name: ccfg-scrape-configs-job-name-2
+  scheme: https
+  tls_config:
+    ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    insecure_skip_verify: true
+  bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+
+  kubernetes_sd_configs:
+  - role: node
+
+  relabel_configs:
+  - action: labelmap
+    regex: __meta_kubernetes_node_label_(.+)
+  - target_label: __address__
+    replacement: kubernetes.default.svc:443
+  - source_labels: [__meta_kubernetes_node_name]
+    regex: (.+)
+    target_label: __metrics_path__
+    replacement: /api/v1/nodes/${1}/proxy/metrics/cadvisor
+
+- job_name: ccfg-scrape-configs-job-name-3
+  tls_config:
+    ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    insecure_skip_verify: true
+  bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+
+  kubernetes_sd_configs:
+  - role: endpoints
+
+  relabel_configs:
+  - action: keep
+    source_labels: [__meta_kubernetes_service_label_app]
+    regex: prometheus|prometheus-meta|alertmanager|node-exporter|loadgen-querier|sink
+  - action: replace
+    source_labels: [__meta_kubernetes_service_label_app]
+    target_label: job
+  - action: replace
+    source_labels: [__meta_kubernetes_namespace]
+    target_label: namespace
+  - action: replace
+    source_labels: [__meta_kubernetes_service_label_prometheus]
+    target_label: prometheus
+  - action: replace
+    source_labels: [__meta_kubernetes_pod_node_name]
+    target_label: ccfg_scrape_configs_relabel_configs_target_label_1
+  - action: replace
+    source_labels: [__meta_kubernetes_pod_label_node]
+    target_label: node
+  - action: replace
+    source_labels: [__meta_kubernetes_namespace,__meta_kubernetes_service_label_prometheus]
+    regex: prombench-(\d+);test-pr-\d+
+    target_label: __metrics_path__
+    replacement: /${1}/prometheus-pr/metrics
+  - action: replace
+    source_labels: [__meta_kubernetes_namespace,__meta_kubernetes_service_label_prometheus]
+    regex: prombench-(\d+);test-(?:master|main|v.+)
+    target_label: __metrics_path__
+    replacement: /${1}/prometheus-release/metrics
+  - action: replace
+    source_labels: [__meta_kubernetes_namespace,__meta_kubernetes_service_label_prometheus]
+    regex: default;meta
+    target_label: __metrics_path__
+    replacement: /prometheus-meta/metrics
+  - action: replace
+    source_labels: [__meta_kubernetes_namespace,__meta_kubernetes_service_label_app]
+    regex: default;alertmanager
+    target_label: __metrics_path__
+    replacement: /alertmanager/metrics
+
+# Added by the concreteconfig skill (see its decisions file): one job per alternative.
+- job_name: ccfg-scrape-configs-job-name-4
+  scheme: http
+  fallback_scrape_protocol: PrometheusText1.0.0
+  metric_name_validation_scheme: legacy
+  scrape_protocols:
+  - PrometheusProto
+  - OpenMetricsText0.0.1
+  params:
+    ccfg-scrape-configs-params:
+    - ccfg-scrape-configs-params-ccfg-scrape-configs-params
+  scrape_failure_log_file: /data/ccfg-scrape-configs-scrape-failure-log-file
+  http_headers:
+    ccfg-scrape-configs-http-headers:
+      values:
+      - ccfg-scrape-configs-http-headers-ccfg-scrape-configs-http-headers-values
+      secrets:
+      - ccfg-scrape-configs-http-headers-ccfg-scrape-configs-http-headers-secrets
+      files:
+      - /etc/prometheus/config/ccfg-scrape-configs-http-headers-ccfg-scrape-configs-http-headers-files
+  proxy_url: http://ccfg-scrape-configs-proxy-url.invalid:3128
+  no_proxy: localhost,127.0.0.1,10.0.0.0/8,172.16.0.0/12,.svc,.cluster.local,ccfg-scrape-configs-no-proxy.invalid
+  proxy_connect_header:
+    ccfg-scrape-configs-proxy-connect-header:
+    - ccfg-scrape-configs-proxy-connect-header-ccfg-scrape-configs-proxy-connect-header
+  static_configs:
+  - targets:
+    - loki.default.svc:3100
+    labels:
+      ccfg_scrape_configs_static_configs_labels: ccfg-scrape-configs-static-configs-labels-ccfg-scrape-configs-static-configs-labels
+  dns_sd_configs:
+  - names:
+    - loki-headless.default.svc.cluster.local
+    type: A
+    port: 3100
+  file_sd_configs:
+  - files:
+    - /etc/prometheus/config/ccfg-scrape-configs-file-sd-configs-files.json
+  relabel_configs:
+  - source_labels:
+    - ccfg_scrape_configs_relabel_configs_source_labels
+    separator: ccfg-scrape-configs-relabel-configs-separator
+    target_label: ccfg_scrape_configs_relabel_configs_target_label
+    replacement: ccfg-scrape-configs-relabel-configs-replacement
+    action: replace
+  metric_relabel_configs:
+  - source_labels:
+    - ccfg_scrape_configs_metric_relabel_configs_source_labels
+    separator: ccfg-scrape-configs-metric-relabel-configs-separator
+    target_label: ccfg_scrape_configs_metric_relabel_configs_target_label
+    replacement: ccfg-scrape-configs-metric-relabel-configs-replacement
+    action: replace
+  authorization:
+    type: ccfg-scrape-configs-authorization-type
+    credentials: ccfg-scrape-configs-authorization-credentials
+  tls_config:
+    ca_file: /etc/prometheus/config/ccfg-scrape-configs-tls-config-ca-file
+    cert_file: /etc/prometheus/config/ccfg-scrape-configs-tls-config-cert-file
+    key_file: /etc/prometheus/config/ccfg-scrape-configs-tls-config-key-file
+    server_name: ccfg-scrape-configs-tls-config-server-name
+  kubernetes_sd_configs:
+  - role: service
+    api_server: https://kubernetes.default.svc.cluster.local:443
+    selectors:
+    - role: service
+      label: app=loki
+      field: metadata.name=loki
+    authorization:
+      credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+    tls_config:
+      ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+  - role: service
+    api_server: https://kubernetes.default.svc.cluster.local:443
+    selectors:
+    - role: service
+      label: app=loki
+      field: metadata.name=loki
+    namespaces:
+      names:
+      - ccfg-scrape-configs-kubernetes-sd-configs-namespaces-names
+    authorization:
+      type: ccfg-scrape-configs-kubernetes-sd-configs-authorization-type
+      credentials: ccfg-scrape-configs-kubernetes-sd-configs-authorization-credentials
+    tls_config:
+      ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+      cert_file: /etc/prometheus/config/ccfg-scrape-configs-kubernetes-sd-configs-tls-config-cert-file
+      key_file: /etc/prometheus/config/ccfg-scrape-configs-kubernetes-sd-configs-tls-config-key-file
+      server_name: ccfg-scrape-configs-kubernetes-sd-configs-tls-config-server-name
+    http_headers:
+      ccfg-scrape-configs-kubernetes-sd-configs-http-headers:
+        values:
+        - ccfg-scrape-configs-kubernetes-sd-configs-http-headers-ccfg-scrape-configs-kubernetes-sd-configs-http-headers-values
+        secrets:
+        - ccfg-scrape-configs-kubernetes-sd-configs-http-headers-ccfg-scrape-configs-kubernetes-sd-configs-http-headers-secrets
+        files:
+        - /etc/prometheus/config/ccfg-scrape-configs-kubernetes-sd-configs-http-headers-ccfg-scrape-configs-kubernetes-sd-configs-http-headers-files
+    proxy_url: http://ccfg-scrape-configs-kubernetes-sd-configs-proxy-url.invalid:3128
+    no_proxy: localhost,127.0.0.1,10.0.0.0/8,172.16.0.0/12,.svc,.cluster.local,ccfg-scrape-configs-kubernetes-sd-configs-no-proxy.invalid
+    proxy_connect_header:
+      ccfg-scrape-configs-kubernetes-sd-configs-proxy-connect-header:
+      - ccfg-scrape-configs-kubernetes-sd-configs-proxy-connect-header-ccfg-scrape-configs-kubernetes-sd-configs-proxy-connect-header
+- job_name: ccfg-scrape-configs-job-name-5
+  basic_auth:
+    username: ccfg-scrape-configs-basic-auth-username
+    password_file: /etc/prometheus/config/ccfg-scrape-configs-basic-auth-password-file
+  static_configs:
+  - targets:
+    - loki.default.svc:3100
+  kubernetes_sd_configs:
+  - role: service
+    api_server: https://kubernetes.default.svc.cluster.local:443
+    selectors:
+    - role: service
+      label: app=loki
+      field: metadata.name=loki
+    namespaces:
+      names:
+      - ccfg-scrape-configs-kubernetes-sd-configs-namespaces-names
+    basic_auth:
+      username: ccfg-scrape-configs-kubernetes-sd-configs-basic-auth-username
+      password: ccfg-scrape-configs-kubernetes-sd-configs-basic-auth-password
+    tls_config:
+      ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+- job_name: ccfg-scrape-configs-job-name-6
+  basic_auth:
+    username_file: /etc/prometheus/config/ccfg-scrape-configs-basic-auth-username-file
+    password: ccfg-scrape-configs-basic-auth-password
+  static_configs:
+  - targets:
+    - loki.default.svc:3100
+  kubernetes_sd_configs:
+  - role: service
+    api_server: https://kubernetes.default.svc.cluster.local:443
+    selectors:
+    - role: service
+      label: app=loki
+      field: metadata.name=loki
+    namespaces:
+      names:
+      - ccfg-scrape-configs-kubernetes-sd-configs-namespaces-names
+    basic_auth:
+      username_file: /etc/prometheus/config/ccfg-scrape-configs-kubernetes-sd-configs-basic-auth-username-file
+      password_file: /etc/prometheus/config/ccfg-scrape-configs-kubernetes-sd-configs-basic-auth-password-file
+    tls_config:
+      ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+- job_name: ccfg-scrape-configs-job-name-7
+  metrics_path: /ccfg-scrape-configs-metrics-path
+  bearer_token: ccfg-scrape-configs-bearer-token
+  static_configs:
+  - targets:
+    - loki.default.svc:3100
+  kubernetes_sd_configs:
+  - role: service
+    api_server: https://kubernetes.default.svc.cluster.local:443
+    selectors:
+    - role: service
+      label: app=loki
+      field: metadata.name=loki
+    namespaces:
+      names:
+      - ccfg-scrape-configs-kubernetes-sd-configs-namespaces-names
+    bearer_token: ccfg-scrape-configs-kubernetes-sd-configs-bearer-token
+    tls_config:
+      ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+- job_name: ccfg-scrape-configs-job-name-8
+  bearer_token_file: /etc/prometheus/config/ccfg-scrape-configs-bearer-token-file
+  static_configs:
+  - targets:
+    - loki.default.svc:3100
+  kubernetes_sd_configs:
+  - role: service
+    api_server: https://kubernetes.default.svc.cluster.local:443
+    selectors:
+    - role: service
+      label: app=loki
+      field: metadata.name=loki
+    bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+    tls_config:
+      ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+- job_name: ccfg-scrape-configs-job-name-9
+  authorization:
+    credentials_file: /etc/prometheus/config/ccfg-scrape-configs-authorization-credentials-file
+  static_configs:
+  - targets:
+    - loki.default.svc:3100
+  kubernetes_sd_configs:
+  - role: service
+    kubeconfig_file: /etc/prometheus/config/ccfg-scrape-configs-kubernetes-sd-configs-kubeconfig-file
+    selectors:
+    - role: service
+      label: app=loki
+      field: metadata.name=loki
+  - role: service
+    api_server: https://kubernetes.default.svc.cluster.local:443
+    selectors:
+    - role: service
+      label: app=loki
+      field: metadata.name=loki
+    namespaces:
+      names:
+      - ccfg-scrape-configs-kubernetes-sd-configs-namespaces-names
+    authorization:
+      credentials_file: /etc/prometheus/config/ccfg-scrape-configs-kubernetes-sd-configs-authorization-credentials-file
+    tls_config:
+      ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+- job_name: ccfg-scrape-configs-job-name-10
+  oauth2:
+    client_id: ccfg-scrape-configs-oauth2-client-id
+    token_url: http://loki.default.svc:3100/ccfg-scrape-configs-oauth2-token-url
+    client_secret: ccfg-scrape-configs-oauth2-client-secret
+    scopes:
+    - ccfg-scrape-configs-oauth2-scopes
+    endpoint_params:
+      ccfg-scrape-configs-oauth2-endpoint-params: ccfg-scrape-configs-oauth2-endpoint-params-ccfg-scrape-configs-oauth2-endpoint-params
+    proxy_url: http://ccfg-scrape-configs-oauth2-proxy-url.invalid:3128
+    no_proxy: localhost,127.0.0.1,10.0.0.0/8,172.16.0.0/12,.svc,.cluster.local,ccfg-scrape-configs-oauth2-no-proxy.invalid
+    proxy_connect_header:
+      ccfg-scrape-configs-oauth2-proxy-connect-header:
+      - ccfg-scrape-configs-oauth2-proxy-connect-header-ccfg-scrape-configs-oauth2-proxy-connect-header
+    tls_config:
+      ca_file: /etc/prometheus/config/ccfg-scrape-configs-oauth2-tls-config-ca-file
+      cert_file: /etc/prometheus/config/ccfg-scrape-configs-oauth2-tls-config-cert-file
+      key_file: /etc/prometheus/config/ccfg-scrape-configs-oauth2-tls-config-key-file
+      server_name: ccfg-scrape-configs-oauth2-tls-config-server-name
+  static_configs:
+  - targets:
+    - loki.default.svc:3100
+  kubernetes_sd_configs:
+  - role: service
+    api_server: https://kubernetes.default.svc.cluster.local:443
+    selectors:
+    - role: service
+      label: app=loki
+      field: metadata.name=loki
+    namespaces:
+      names:
+      - ccfg-scrape-configs-kubernetes-sd-configs-namespaces-names
+    oauth2:
+      client_id: ccfg-scrape-configs-kubernetes-sd-configs-oauth2-client-id
+      token_url: http://loki.default.svc:3100/ccfg-scrape-configs-kubernetes-sd-configs-oauth2-token-url
+      client_secret: ccfg-scrape-configs-kubernetes-sd-configs-oauth2-client-secret
+      scopes:
+      - ccfg-scrape-configs-kubernetes-sd-configs-oauth2-scopes
+      endpoint_params:
+        ccfg-scrape-configs-kubernetes-sd-configs-oauth2-endpoint-params: ccfg-scrape-configs-kubernetes-sd-configs-oauth2-endpoint-params-ccfg-scrape-configs-kubernetes-sd-configs-oauth2-endpoint-params
+      proxy_url: http://ccfg-scrape-configs-kubernetes-sd-configs-oauth2-proxy-url.invalid:3128
+      no_proxy: localhost,127.0.0.1,10.0.0.0/8,172.16.0.0/12,.svc,.cluster.local,ccfg-scrape-configs-kubernetes-sd-configs-oauth2-no-proxy.invalid
+      proxy_connect_header:
+        ccfg-scrape-configs-kubernetes-sd-configs-oauth2-proxy-connect-header:
+        - ccfg-scrape-configs-kubernetes-sd-configs-oauth2-proxy-connect-header-ccfg-scrape-configs-kubernetes-sd-configs-oauth2-proxy-connect-header
+      tls_config:
+        ca_file: /etc/prometheus/config/ccfg-scrape-configs-kubernetes-sd-configs-oauth2-tls-config-ca-file
+        cert_file: /etc/prometheus/config/ccfg-scrape-configs-kubernetes-sd-configs-oauth2-tls-config-cert-file
+        key_file: /etc/prometheus/config/ccfg-scrape-configs-kubernetes-sd-configs-oauth2-tls-config-key-file
+        server_name: ccfg-scrape-configs-kubernetes-sd-configs-oauth2-tls-config-server-name
+    tls_config:
+      ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+- job_name: ccfg-scrape-configs-job-name-11
+  oauth2:
+    client_id: ccfg-scrape-configs-oauth2-client-id-1
+    token_url: http://loki.default.svc:3100/ccfg-scrape-configs-oauth2-token-url-1
+    client_secret_file: /etc/prometheus/config/ccfg-scrape-configs-oauth2-client-secret-file-1
+  static_configs:
+  - targets:
+    - loki.default.svc:3100
+  kubernetes_sd_configs:
+  - role: service
+    api_server: https://kubernetes.default.svc.cluster.local:443
+    selectors:
+    - role: service
+      label: app=loki
+      field: metadata.name=loki
+    namespaces:
+      names:
+      - ccfg-scrape-configs-kubernetes-sd-configs-namespaces-names
+    oauth2:
+      client_id: ccfg-scrape-configs-kubernetes-sd-configs-oauth2-client-id-1
+      token_url: http://loki.default.svc:3100/ccfg-scrape-configs-kubernetes-sd-configs-oauth2-token-url-1
+      client_secret_file: /etc/prometheus/config/ccfg-scrape-configs-kubernetes-sd-configs-oauth2-client-secret-file-1
+    tls_config:
+      ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+
+# Added by the concreteconfig skill (see its decisions file): one entry per alternative, sending only `up`.
+remote_write:
+- url: http://prometheus-sink.prombench-16075.svc:9011/sink/prw
+  name: ccfg-remote-write-name
+  write_relabel_configs:
+  - source_labels:
+    - __name__
+    regex: up
+    action: keep
+  - source_labels:
+    - ccfg_remote_write_write_relabel_configs_source_labels
+    separator: ccfg-remote-write-write-relabel-configs-separator
+    target_label: ccfg_remote_write_write_relabel_configs_target_label
+    replacement: ccfg-remote-write-write-relabel-configs-replacement
+    action: replace
+  headers:
+    ccfg-remote-write-headers: ccfg-remote-write-headers-ccfg-remote-write-headers
+  protobuf_message: prometheus.WriteRequest
+  http_headers:
+    ccfg-remote-write-http-headers:
+      values:
+      - ccfg-remote-write-http-headers-ccfg-remote-write-http-headers-values
+      secrets:
+      - ccfg-remote-write-http-headers-ccfg-remote-write-http-headers-secrets
+      files:
+      - /etc/prometheus/config/ccfg-remote-write-http-headers-ccfg-remote-write-http-headers-files
+  proxy_url: http://ccfg-remote-write-proxy-url.invalid:3128
+  no_proxy: localhost,127.0.0.1,10.0.0.0/8,172.16.0.0/12,.svc,.cluster.local,ccfg-remote-write-no-proxy.invalid
+  proxy_connect_header:
+    ccfg-remote-write-proxy-connect-header:
+    - ccfg-remote-write-proxy-connect-header-ccfg-remote-write-proxy-connect-header
+  authorization:
+    type: ccfg-remote-write-authorization-type
+    credentials: ccfg-remote-write-authorization-credentials
+  tls_config:
+    ca_file: /etc/prometheus/config/ccfg-remote-write-tls-config-ca-file
+    cert_file: /etc/prometheus/config/ccfg-remote-write-tls-config-cert-file
+    key_file: /etc/prometheus/config/ccfg-remote-write-tls-config-key-file
+    server_name: ccfg-remote-write-tls-config-server-name
+- url: http://prometheus-sink.prombench-16075.svc:9011/sink/prw
+  name: ccfg-remote-write-name-1
+  write_relabel_configs:
+  - source_labels:
+    - __name__
+    regex: up
+    action: keep
+  authorization:
+    credentials_file: /etc/prometheus/config/ccfg-remote-write-authorization-credentials-file
+- url: http://prometheus-sink.prombench-16075.svc:9011/sink/prw
+  name: ccfg-remote-write-name-2
+  write_relabel_configs:
+  - source_labels:
+    - __name__
+    regex: up
+    action: keep
+  basic_auth:
+    username: ccfg-remote-write-basic-auth-username
+    password_file: /etc/prometheus/config/ccfg-remote-write-basic-auth-password-file
+- url: http://prometheus-sink.prombench-16075.svc:9011/sink/prw
+  name: ccfg-remote-write-name-3
+  write_relabel_configs:
+  - source_labels:
+    - __name__
+    regex: up
+    action: keep
+  basic_auth:
+    username_file: /etc/prometheus/config/ccfg-remote-write-basic-auth-username-file
+    password: ccfg-remote-write-basic-auth-password
+- url: http://prometheus-sink.prombench-16075.svc:9011/sink/prw
+  name: ccfg-remote-write-name-4
+  write_relabel_configs:
+  - source_labels:
+    - __name__
+    regex: up
+    action: keep
+  bearer_token: ccfg-remote-write-bearer-token
+- url: http://prometheus-sink.prombench-16075.svc:9011/sink/prw
+  name: ccfg-remote-write-name-5
+  write_relabel_configs:
+  - source_labels:
+    - __name__
+    regex: up
+    action: keep
+  bearer_token_file: /etc/prometheus/config/ccfg-remote-write-bearer-token-file
+- url: http://prometheus-sink.prombench-16075.svc:9011/sink/prw
+  name: ccfg-remote-write-name-6
+  write_relabel_configs:
+  - source_labels:
+    - __name__
+    regex: up
+    action: keep
+  google_iam:
+    credentials_file: /etc/prometheus/config/ccfg-remote-write-google-iam-credentials-file
+- url: http://prometheus-sink.prombench-16075.svc:9011/sink/prw
+  name: ccfg-remote-write-name-7
+  write_relabel_configs:
+  - source_labels:
+    - __name__
+    regex: up
+    action: keep
+  azuread:
+    cloud: AzurePublic
+    managed_identity:
+      client_id: d2329557-85b5-5c88-ac3a-85e2d11957c3
+- url: http://prometheus-sink.prombench-16075.svc:9011/sink/prw
+  name: ccfg-remote-write-name-8
+  write_relabel_configs:
+  - source_labels:
+    - __name__
+    regex: up
+    action: keep
+  azuread:
+    sdk:
+      tenant_id: ccfg-remote-write-azuread-sdk-tenant-id
+- url: http://prometheus-sink.prombench-16075.svc:9011/sink/prw
+  name: ccfg-remote-write-name-9
+  write_relabel_configs:
+  - source_labels:
+    - __name__
+    regex: up
+    action: keep
+  oauth2:
+    client_id: ccfg-remote-write-oauth2-client-id
+    token_url: http://loki.default.svc:3100/ccfg-remote-write-oauth2-token-url
+    client_secret: ccfg-remote-write-oauth2-client-secret
+    scopes:
+    - ccfg-remote-write-oauth2-scopes
+    endpoint_params:
+      ccfg-remote-write-oauth2-endpoint-params: ccfg-remote-write-oauth2-endpoint-params-ccfg-remote-write-oauth2-endpoint-params
+    proxy_url: http://ccfg-remote-write-oauth2-proxy-url.invalid:3128
+    no_proxy: localhost,127.0.0.1,10.0.0.0/8,172.16.0.0/12,.svc,.cluster.local,ccfg-remote-write-oauth2-no-proxy.invalid
+    proxy_connect_header:
+      ccfg-remote-write-oauth2-proxy-connect-header:
+      - ccfg-remote-write-oauth2-proxy-connect-header-ccfg-remote-write-oauth2-proxy-connect-header
+    tls_config:
+      ca_file: /etc/prometheus/config/ccfg-remote-write-oauth2-tls-config-ca-file
+      cert_file: /etc/prometheus/config/ccfg-remote-write-oauth2-tls-config-cert-file
+      key_file: /etc/prometheus/config/ccfg-remote-write-oauth2-tls-config-key-file
+      server_name: ccfg-remote-write-oauth2-tls-config-server-name
+- url: http://prometheus-sink.prombench-16075.svc:9011/sink/prw
+  name: ccfg-remote-write-name-10
+  write_relabel_configs:
+  - source_labels:
+    - __name__
+    regex: up
+    action: keep
+  oauth2:
+    client_id: ccfg-remote-write-oauth2-client-id-1
+    token_url: http://loki.default.svc:3100/ccfg-remote-write-oauth2-token-url-1
+    client_secret_file: /etc/prometheus/config/ccfg-remote-write-oauth2-client-secret-file-1
+- url: http://prometheus-sink.prombench-16075.svc:9011/sink/prw
+  name: ccfg-remote-write-name-11
+  write_relabel_configs:
+  - source_labels:
+    - __name__
+    regex: up
+    action: keep
+  sigv4:
+    region: ccfg-remote-write-sigv4-region
+    access_key: ccfg-remote-write-sigv4-access-key
+    secret_key: ccfg-remote-write-sigv4-secret-key
+    profile: ccfg-remote-write-sigv4-profile
+
+# Added by the concreteconfig skill (see its decisions file). Inert: each entry requires a matcher no query has, and its URL doesn't resolve.
+remote_read:
+- url: http://ccfg-remote-read-url.invalid/api/v1/read
+  name: ccfg-remote-read-name
+  required_matchers:
+    ccfg_remote_read_required_matchers: ccfg-remote-read-required-matchers-ccfg-remote-read-required-matchers
+  headers:
+    ccfg-remote-read-headers: ccfg-remote-read-headers-ccfg-remote-read-headers
+  http_headers:
+    ccfg-remote-read-http-headers:
+      values:
+      - ccfg-remote-read-http-headers-ccfg-remote-read-http-headers-values
+      secrets:
+      - ccfg-remote-read-http-headers-ccfg-remote-read-http-headers-secrets
+      files:
+      - /etc/prometheus/config/ccfg-remote-read-http-headers-ccfg-remote-read-http-headers-files
+  proxy_url: http://ccfg-remote-read-proxy-url.invalid:3128
+  no_proxy: localhost,127.0.0.1,10.0.0.0/8,172.16.0.0/12,.svc,.cluster.local,ccfg-remote-read-no-proxy.invalid
+  proxy_connect_header:
+    ccfg-remote-read-proxy-connect-header:
+    - ccfg-remote-read-proxy-connect-header-ccfg-remote-read-proxy-connect-header
+  authorization:
+    type: ccfg-remote-read-authorization-type
+    credentials: ccfg-remote-read-authorization-credentials
+  tls_config:
+    ca_file: /etc/prometheus/config/ccfg-remote-read-tls-config-ca-file
+    cert_file: /etc/prometheus/config/ccfg-remote-read-tls-config-cert-file
+    key_file: /etc/prometheus/config/ccfg-remote-read-tls-config-key-file
+    server_name: ccfg-remote-read-tls-config-server-name
+- url: http://ccfg-remote-read-url-1.invalid/api/v1/read
+  name: ccfg-remote-read-name-1
+  required_matchers:
+    ccfg_remote_read_required_matchers_1: ccfg-remote-read-required-matchers-ccfg-remote-read-required-matchers-1-1
+  authorization:
+    credentials_file: /etc/prometheus/config/ccfg-remote-read-authorization-credentials-file
+- url: http://ccfg-remote-read-url-2.invalid/api/v1/read
+  name: ccfg-remote-read-name-2
+  required_matchers:
+    ccfg_remote_read_required_matchers_2: ccfg-remote-read-required-matchers-ccfg-remote-read-required-matchers-2-2
+  basic_auth:
+    username: ccfg-remote-read-basic-auth-username
+    password_file: /etc/prometheus/config/ccfg-remote-read-basic-auth-password-file
+- url: http://ccfg-remote-read-url-3.invalid/api/v1/read
+  name: ccfg-remote-read-name-3
+  required_matchers:
+    ccfg_remote_read_required_matchers_3: ccfg-remote-read-required-matchers-ccfg-remote-read-required-matchers-3-3
+  basic_auth:
+    username_file: /etc/prometheus/config/ccfg-remote-read-basic-auth-username-file
+    password: ccfg-remote-read-basic-auth-password
+- url: http://ccfg-remote-read-url-4.invalid/api/v1/read
+  name: ccfg-remote-read-name-4
+  required_matchers:
+    ccfg_remote_read_required_matchers_4: ccfg-remote-read-required-matchers-ccfg-remote-read-required-matchers-4-4
+  bearer_token: ccfg-remote-read-bearer-token
+- url: http://ccfg-remote-read-url-5.invalid/api/v1/read
+  name: ccfg-remote-read-name-5
+  required_matchers:
+    ccfg_remote_read_required_matchers_5: ccfg-remote-read-required-matchers-ccfg-remote-read-required-matchers-5-5
+  bearer_token_file: /etc/prometheus/config/ccfg-remote-read-bearer-token-file
+- url: http://ccfg-remote-read-url-6.invalid/api/v1/read
+  name: ccfg-remote-read-name-6
+  required_matchers:
+    ccfg_remote_read_required_matchers_6: ccfg-remote-read-required-matchers-ccfg-remote-read-required-matchers-6-6
+  oauth2:
+    client_id: ccfg-remote-read-oauth2-client-id
+    token_url: http://loki.default.svc:3100/ccfg-remote-read-oauth2-token-url
+    client_secret: ccfg-remote-read-oauth2-client-secret
+    scopes:
+    - ccfg-remote-read-oauth2-scopes
+    endpoint_params:
+      ccfg-remote-read-oauth2-endpoint-params: ccfg-remote-read-oauth2-endpoint-params-ccfg-remote-read-oauth2-endpoint-params
+    proxy_url: http://ccfg-remote-read-oauth2-proxy-url.invalid:3128
+    no_proxy: localhost,127.0.0.1,10.0.0.0/8,172.16.0.0/12,.svc,.cluster.local,ccfg-remote-read-oauth2-no-proxy.invalid
+    proxy_connect_header:
+      ccfg-remote-read-oauth2-proxy-connect-header:
+      - ccfg-remote-read-oauth2-proxy-connect-header-ccfg-remote-read-oauth2-proxy-connect-header
+    tls_config:
+      ca_file: /etc/prometheus/config/ccfg-remote-read-oauth2-tls-config-ca-file
+      cert_file: /etc/prometheus/config/ccfg-remote-read-oauth2-tls-config-cert-file
+      key_file: /etc/prometheus/config/ccfg-remote-read-oauth2-tls-config-key-file
+      server_name: ccfg-remote-read-oauth2-tls-config-server-name
+- url: http://ccfg-remote-read-url-7.invalid/api/v1/read
+  name: ccfg-remote-read-name-7
+  required_matchers:
+    ccfg_remote_read_required_matchers_7: ccfg-remote-read-required-matchers-ccfg-remote-read-required-matchers-7-7
+  oauth2:
+    client_id: ccfg-remote-read-oauth2-client-id-1
+    token_url: http://loki.default.svc:3100/ccfg-remote-read-oauth2-token-url-1
+    client_secret_file: /etc/prometheus/config/ccfg-remote-read-oauth2-client-secret-file-1
+
+# Added by the concreteconfig skill (see its decisions file). Inert: the endpoint doesn't resolve, and sampling_fraction is 0.
+tracing:
+  endpoint: ccfg-tracing-endpoint.invalid:4317
+  client_type: grpc
+  compression: gzip
+  headers:
+    ccfg-tracing-headers: ccfg-tracing-headers-ccfg-tracing-headers
+  tls_config:
+    ca_file: /etc/prometheus/config/ccfg-tracing-tls-config-ca-file
+    cert_file: /etc/prometheus/config/ccfg-tracing-tls-config-cert-file
+    key_file: /etc/prometheus/config/ccfg-tracing-tls-config-key-file
+    server_name: ccfg-tracing-tls-config-server-name
+
+# Added by the concreteconfig skill (see its decisions file). Inert: the OTLP receiver isn't enabled (--web.enable-otlp-receiver).
+otlp:
+  promote_resource_attributes:
+  - ccfg-otlp-promote-resource-attributes
+  translation_strategy: UnderscoreEscapingWithSuffixes
+
+# Added by the concreteconfig skill (see its decisions file). Matches no file.
+scrape_config_files:
+- /etc/prometheus/config/ccfg-scrape-config-files

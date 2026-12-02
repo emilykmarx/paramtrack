@@ -1,0 +1,1157 @@
+apiVersion: 1
+groups:
+- orgId: 1
+  name: ccfg-groups-name
+  folder: ccfg-groups-folder
+  interval: 20s
+  rules:
+  - uid: ccfg-rule-always
+    title: ccfg-groups-rules-title-always
+    condition: A
+    data:
+    - refId: A
+      datasourceUid: P86B77AEF8F12A5FA
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        expr: vector(1)
+      queryType: ccfg-groups-rules-data-querytype
+    noDataState: Alerting
+    execErrState: Alerting
+    for: 0s
+    labels:
+      ccfg_route: all
+      ccfg_groups_rules_labels_key: ccfg-groups-rules-labels
+    dashboardUid: ccfg-rules-dashboarduid
+    dasboardUid: ccfg-rules-dasboarduid
+    panelId: 2
+    keepFiringFor: 3m
+    missing_series_evals_to_resolve: 4
+    isPaused: false
+    annotations:
+      ccfg-groups-rules-annotations-key: ccfg-groups-rules-annotations
+  - uid: ccfg-rule-direct
+    title: ccfg-groups-rules-title-direct
+    condition: A
+    data:
+    - refId: A
+      datasourceUid: P86B77AEF8F12A5FA
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        expr: vector(1)
+    noDataState: Alerting
+    execErrState: Alerting
+    for: 0s
+    labels: {}
+    notification_settings:
+      receiver: ccfg-contactpoints-name-webhook
+      group_by:
+      - ccfg-notification-settings-group-by
+      group_wait: 2s
+      group_interval: 11s
+      repeat_interval: 2m
+      mute_time_intervals:
+      - ccfg-mutetimes-name
+      active_time_intervals:
+      - ccfg-mutetimes-name-active
+  - uid: ccfg-rule-record
+    title: ccfg-groups-rules-title-record
+    condition: A
+    data:
+    - refId: A
+      datasourceUid: P86B77AEF8F12A5FA
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        expr: vector(1)
+    record:
+      metric: ccfg_groups_rules_record_metric
+      from: A
+      targetDatasourceUid: ccfg-ds-prometheus
+  - uid: ccfg-rule-dsprometheus
+    title: ccfg-groups-rules-title-ds-prometheus
+    condition: A
+    data:
+    - refId: A
+      datasourceUid: ccfg-ds-prometheus
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        expr: vector(1)
+    noDataState: Alerting
+    execErrState: Alerting
+    for: 0s
+    labels:
+      ccfg_route: all
+  - uid: ccfg-rule-dsloki
+    title: ccfg-groups-rules-title-ds-loki
+    condition: A
+    data:
+    - refId: A
+      datasourceUid: ccfg-ds-loki
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        expr: count_over_time({job="ccfg"}[1m])
+        queryType: range
+    noDataState: Alerting
+    execErrState: Alerting
+    for: 0s
+    labels:
+      ccfg_route: all
+  - uid: ccfg-rule-dsgraphite
+    title: ccfg-groups-rules-title-ds-graphite
+    condition: A
+    data:
+    - refId: A
+      datasourceUid: ccfg-ds-graphite
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        target: ccfg.metric
+    noDataState: Alerting
+    execErrState: Alerting
+    for: 0s
+    labels:
+      ccfg_route: all
+  - uid: ccfg-rule-dsinfluxdb
+    title: ccfg-groups-rules-title-ds-influxdb
+    condition: A
+    data:
+    - refId: A
+      datasourceUid: ccfg-ds-influxdb
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        query: SELECT count(value) FROM ccfg
+        rawQuery: true
+        resultFormat: time_series
+    noDataState: Alerting
+    execErrState: Alerting
+    for: 0s
+    labels:
+      ccfg_route: all
+  - uid: ccfg-rule-dsopentsdb
+    title: ccfg-groups-rules-title-ds-opentsdb
+    condition: A
+    data:
+    - refId: A
+      datasourceUid: ccfg-ds-opentsdb
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        metric: ccfg.metric
+        aggregator: sum
+    noDataState: Alerting
+    execErrState: Alerting
+    for: 0s
+    labels:
+      ccfg_route: all
+  - uid: ccfg-rule-dstempo
+    title: ccfg-groups-rules-title-ds-tempo
+    condition: A
+    data:
+    - refId: A
+      datasourceUid: ccfg-ds-tempo
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        queryType: traceql
+        query: '{}'
+    noDataState: Alerting
+    execErrState: Alerting
+    for: 0s
+    labels:
+      ccfg_route: all
+  - uid: ccfg-rule-dsjaeger
+    title: ccfg-groups-rules-title-ds-jaeger
+    condition: A
+    data:
+    - refId: A
+      datasourceUid: ccfg-ds-jaeger
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        queryType: search
+        service: ccfg
+    noDataState: Alerting
+    execErrState: Alerting
+    for: 0s
+    labels:
+      ccfg_route: all
+  - uid: ccfg-rule-dsparca
+    title: ccfg-groups-rules-title-ds-parca
+    condition: A
+    data:
+    - refId: A
+      datasourceUid: ccfg-ds-parca
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        queryType: metrics
+        profileTypeId: process_cpu:cpu:nanoseconds:cpu:nanoseconds
+        labelSelector: '{}'
+    noDataState: Alerting
+    execErrState: Alerting
+    for: 0s
+    labels:
+      ccfg_route: all
+  - uid: ccfg-rule-dsgrafanapyroscopedatasource
+    title: ccfg-groups-rules-title-ds-grafana-pyroscope-datasource
+    condition: A
+    data:
+    - refId: A
+      datasourceUid: ccfg-ds-grafanapyroscopedatasource
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        queryType: metrics
+        groupBy: []
+        labelSelector: '{}'
+        profileTypeId: process_cpu:cpu:nanoseconds:cpu:nanoseconds
+    noDataState: Alerting
+    execErrState: Alerting
+    for: 0s
+    labels:
+      ccfg_route: all
+  - uid: ccfg-rule-dscloudwatch
+    title: ccfg-groups-rules-title-ds-cloudwatch
+    condition: A
+    data:
+    - refId: A
+      datasourceUid: ccfg-ds-cloudwatch
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        type: timeSeriesQuery
+        id: ''
+        queryMode: Metrics
+        namespace: AWS/EC2
+        metricName: CPUUtilization
+        region: default
+        statistic: Average
+        period: '60'
+        dimensions: {}
+        matchExact: true
+        metricQueryType: 0
+        metricEditorMode: 0
+    noDataState: Alerting
+    execErrState: Alerting
+    for: 0s
+    labels:
+      ccfg_route: all
+  - uid: ccfg-rule-dsstackdriver
+    title: ccfg-groups-rules-title-ds-stackdriver
+    condition: A
+    data:
+    - refId: A
+      datasourceUid: ccfg-ds-stackdriver
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        queryType: timeSeriesList
+        timeSeriesList:
+          projectName: ccfg-project
+          filters:
+          - metric.type="compute.googleapis.com/instance/cpu/utilization"
+    noDataState: Alerting
+    execErrState: Alerting
+    for: 0s
+    labels:
+      ccfg_route: all
+deleteRules:
+- orgId: 1
+  uid: ccfg-deleterules-uid
+contactPoints:
+- orgId: 1
+  name: ccfg-contactpoints-name-dingding
+  receivers:
+  - uid: ccfg-cp-dingding-0
+    type: dingding
+    disableResolveMessage: false
+    settings:
+      url: http://127.0.0.1:1/ccfg-contactpoints-receivers-type-dingding-settings-url
+      msgType: actionCard
+      message: ccfg-contactpoints-receivers-type-dingding-settings-message
+      title: ccfg-contactpoints-receivers-type-dingding-settings-title
+- orgId: 1
+  name: ccfg-contactpoints-name-discord
+  receivers:
+  - uid: ccfg-cp-discord-0
+    type: discord
+    disableResolveMessage: false
+    settings:
+      url: http://127.0.0.1:1/ccfg-contactpoints-receivers-type-discord-settings-url
+      avatar_url: http://127.0.0.1:1/ccfg-contactpoints-receivers-type-discord-settings-avatar-url
+      message: ccfg-contactpoints-receivers-type-discord-settings-message
+      title: ccfg-contactpoints-receivers-type-discord-settings-title
+      use_discord_username: true
+- orgId: 1
+  name: ccfg-contactpoints-name-googlechat
+  receivers:
+  - uid: ccfg-cp-googlechat-0
+    type: googlechat
+    disableResolveMessage: false
+    settings:
+      url: http://127.0.0.1:1/ccfg-contactpoints-receivers-type-googlechat-settings-url
+      message: ccfg-contactpoints-receivers-type-googlechat-settings-message
+      title: ccfg-contactpoints-receivers-type-googlechat-settings-title
+- orgId: 1
+  name: ccfg-contactpoints-name-opsgenie
+  receivers:
+  - uid: ccfg-cp-opsgenie-0
+    type: opsgenie
+    disableResolveMessage: false
+    settings:
+      apiUrl: http://127.0.0.1:1/ccfg-contactpoints-receivers-type-opsgenie-settings-apiurl
+      apiKey: ccfg-contactpoints-receivers-type-opsgenie-settings-apikey
+      autoClose: true
+      overridePriority: true
+      sendTagsAs: both
+      message: ccfg-contactpoints-receivers-type-opsgenie-settings-message
+      description: ccfg-contactpoints-receivers-type-opsgenie-settings-description
+      responders:
+      - type: team
+        name: ccfg-contactpoints-receivers-type-opsgenie-settings-responders
+- orgId: 1
+  name: ccfg-contactpoints-name-pagerduty
+  receivers:
+  - uid: ccfg-cp-pagerduty-0
+    type: pagerduty
+    disableResolveMessage: false
+    settings:
+      url: http://127.0.0.1:1/ccfg-contactpoints-receivers-type-pagerduty-settings-url
+      integrationKey: ccfg-contactpoints-receivers-type-pagerduty-settings-integrationkey
+      severity: warning
+      class: ccfg-contactpoints-receivers-type-pagerduty-settings-class
+      component: ccfg-contactpoints-receivers-type-pagerduty-settings-component
+      group: ccfg-contactpoints-receivers-type-pagerduty-settings-group
+      summary: ccfg-contactpoints-receivers-type-pagerduty-settings-summary
+      source: ccfg-contactpoints-receivers-type-pagerduty-settings-source
+      client: ccfg-contactpoints-receivers-type-pagerduty-settings-client
+      client_url: http://127.0.0.1:1/ccfg-contactpoints-receivers-type-pagerduty-settings-client-url
+      details:
+        ccfg-contactpoints-receivers-type-pagerduty-settings-details-key: ccfg-contactpoints-receivers-type-pagerduty-settings-details
+- orgId: 1
+  name: ccfg-contactpoints-name-prometheus-alertmanager
+  receivers:
+  - uid: ccfg-cp-prometheusalertmanager-0
+    type: prometheus-alertmanager
+    disableResolveMessage: false
+    settings:
+      url: http://127.0.0.1:1/ccfg-contactpoints-receivers-type-prometheus-alertmanager-settings-url
+      basicAuthUser: ccfg-contactpoints-receivers-type-prometheus-alertmanager-settings-basicauthuser
+      basicAuthPassword: ccfg-contactpoints-receivers-type-prometheus-alertmanager-settings-basicauthpassword
+- orgId: 1
+  name: ccfg-contactpoints-name-sensugo
+  receivers:
+  - uid: ccfg-cp-sensugo-0
+    type: sensugo
+    disableResolveMessage: false
+    settings:
+      url: http://127.0.0.1:1/ccfg-contactpoints-receivers-type-sensugo-settings-url
+      apikey: ccfg-contactpoints-receivers-type-sensugo-settings-apikey
+      entity: ccfg-contactpoints-receivers-type-sensugo-settings-entity
+      check: ccfg-contactpoints-receivers-type-sensugo-settings-check
+      namespace: ccfg-contactpoints-receivers-type-sensugo-settings-namespace
+      handler: ccfg-contactpoints-receivers-type-sensugo-settings-handler
+      message: ccfg-contactpoints-receivers-type-sensugo-settings-message
+- orgId: 1
+  name: ccfg-contactpoints-name-teams
+  receivers:
+  - uid: ccfg-cp-teams-0
+    type: teams
+    disableResolveMessage: false
+    settings:
+      url: http://127.0.0.1:1/ccfg-contactpoints-receivers-type-teams-settings-url
+      title: ccfg-contactpoints-receivers-type-teams-settings-title
+      sectiontitle: ccfg-contactpoints-receivers-type-teams-settings-sectiontitle
+      message: ccfg-contactpoints-receivers-type-teams-settings-message
+- orgId: 1
+  name: ccfg-contactpoints-name-victorops
+  receivers:
+  - uid: ccfg-cp-victorops-0
+    type: victorops
+    disableResolveMessage: false
+    settings:
+      url: http://127.0.0.1:1/ccfg-contactpoints-receivers-type-victorops-settings-url
+      messageType: WARNING
+      title: ccfg-contactpoints-receivers-type-victorops-settings-title
+      description: ccfg-contactpoints-receivers-type-victorops-settings-description
+- orgId: 1
+  name: ccfg-contactpoints-name-webex
+  receivers:
+  - uid: ccfg-cp-webex-0
+    type: webex
+    disableResolveMessage: false
+    settings:
+      api_url: http://127.0.0.1:1/ccfg-contactpoints-receivers-type-webex-settings-api-url
+      bot_token: ccfg-contactpoints-receivers-type-webex-settings-bot-token
+      room_id: ccfg-contactpoints-receivers-type-webex-settings-room-id
+      message: ccfg-contactpoints-receivers-type-webex-settings-message
+- orgId: 1
+  name: ccfg-contactpoints-name-jira
+  receivers:
+  - uid: ccfg-cp-jira-0
+    type: jira
+    disableResolveMessage: false
+    settings:
+      api_url: http://127.0.0.1:1/ccfg-contactpoints-receivers-type-jira-settings-api-url
+      project: ccfg-contactpoints-receivers-type-jira-settings-project
+      issue_type: ccfg-contactpoints-receivers-type-jira-settings-issue-type
+      summary: ccfg-contactpoints-receivers-type-jira-settings-summary
+      description: ccfg-contactpoints-receivers-type-jira-settings-description
+      labels:
+      - ccfg-contactpoints-receivers-type-jira-settings-labels
+      priority: ccfg-contactpoints-receivers-type-jira-settings-priority
+      reopen_transition: ccfg-contactpoints-receivers-type-jira-settings-reopen-transition
+      resolve_transition: ccfg-contactpoints-receivers-type-jira-settings-resolve-transition
+      wont_fix_resolution: ccfg-contactpoints-receivers-type-jira-settings-wont-fix-resolution
+      reopen_duration: 7m
+      dedup_key_field: '10071'
+      user: ccfg-contactpoints-receivers-type-jira-settings-user
+      password: ccfg-contactpoints-receivers-type-jira-settings-password
+  - uid: ccfg-cp-jira-1
+    type: jira
+    disableResolveMessage: true
+    settings:
+      api_url: http://127.0.0.1:1/ccfg-contactpoints-receivers-type-jira-settings-api-url-1
+      project: ccfg-contactpoints-receivers-type-jira-settings-project-1
+      issue_type: ccfg-contactpoints-receivers-type-jira-settings-issue-type-1
+      summary: ccfg-contactpoints-receivers-type-jira-settings-summary-1
+      description: ccfg-contactpoints-receivers-type-jira-settings-description-1
+      labels:
+      - ccfg-contactpoints-receivers-type-jira-settings-labels-1
+      priority: ccfg-contactpoints-receivers-type-jira-settings-priority-1
+      reopen_transition: ccfg-contactpoints-receivers-type-jira-settings-reopen-transition-1
+      resolve_transition: ccfg-contactpoints-receivers-type-jira-settings-resolve-transition-1
+      wont_fix_resolution: ccfg-contactpoints-receivers-type-jira-settings-wont-fix-resolution-1
+      reopen_duration: 7m
+      dedup_key_field: '10071'
+      api_token: ccfg-contactpoints-receivers-type-jira-settings-api-token-1
+- orgId: 1
+  name: ccfg-contactpoints-name-kafka
+  receivers:
+  - uid: ccfg-cp-kafka-0
+    type: kafka
+    disableResolveMessage: false
+    settings:
+      kafkaRestProxy: http://127.0.0.1:1/ccfg-contactpoints-receivers-type-kafka-settings-kafkarestproxy
+      kafkaTopic: ccfg-contactpoints-receivers-type-kafka-settings-kafkatopic
+      description: ccfg-contactpoints-receivers-type-kafka-settings-description
+      details: ccfg-contactpoints-receivers-type-kafka-settings-details
+      username: ccfg-contactpoints-receivers-type-kafka-settings-username
+      password: ccfg-contactpoints-receivers-type-kafka-settings-password
+      apiVersion: v2
+  - uid: ccfg-cp-kafka-1
+    type: kafka
+    disableResolveMessage: true
+    settings:
+      kafkaRestProxy: http://127.0.0.1:1/ccfg-contactpoints-receivers-type-kafka-settings-kafkarestproxy-1
+      kafkaTopic: ccfg-contactpoints-receivers-type-kafka-settings-kafkatopic-1
+      description: ccfg-contactpoints-receivers-type-kafka-settings-description-1
+      details: ccfg-contactpoints-receivers-type-kafka-settings-details-1
+      username: ccfg-contactpoints-receivers-type-kafka-settings-username-1
+      password: ccfg-contactpoints-receivers-type-kafka-settings-password-1
+      apiVersion: v3
+      kafkaClusterId: ccfg-contactpoints-receivers-type-kafka-settings-kafkaclusterid-1
+- orgId: 1
+  name: ccfg-contactpoints-name-oncall
+  receivers:
+  - uid: ccfg-cp-oncall-0
+    type: oncall
+    disableResolveMessage: false
+    settings:
+      url: http://127.0.0.1:1/ccfg-contactpoints-receivers-type-oncall-settings-url
+      httpMethod: PUT
+      maxAlerts: '13'
+      message: ccfg-contactpoints-receivers-type-oncall-settings-message
+      title: ccfg-contactpoints-receivers-type-oncall-settings-title
+      username: ccfg-contactpoints-receivers-type-oncall-settings-username
+      password: ccfg-contactpoints-receivers-type-oncall-settings-password
+  - uid: ccfg-cp-oncall-1
+    type: oncall
+    disableResolveMessage: true
+    settings:
+      url: http://127.0.0.1:1/ccfg-contactpoints-receivers-type-oncall-settings-url-1
+      httpMethod: PUT
+      maxAlerts: '13'
+      message: ccfg-contactpoints-receivers-type-oncall-settings-message-1
+      title: ccfg-contactpoints-receivers-type-oncall-settings-title-1
+      authorization_scheme: ccfg-contactpoints-receivers-type-oncall-settings-authorization-scheme-1
+      authorization_credentials: ccfg-contactpoints-receivers-type-oncall-settings-authorization-credentials-1
+- orgId: 1
+  name: ccfg-contactpoints-name-slack
+  receivers:
+  - uid: ccfg-cp-slack-0
+    type: slack
+    disableResolveMessage: false
+    settings:
+      url: http://127.0.0.1:1/ccfg-contactpoints-receivers-type-slack-settings-url
+      username: ccfg-contactpoints-receivers-type-slack-settings-username
+      icon_emoji: ':ccfg-contactpoints-receivers-type-slack-settings-icon-emoji:'
+      icon_url: http://127.0.0.1:1/ccfg-contactpoints-receivers-type-slack-settings-icon-url
+      mentionChannel: here
+      mentionUsers: ccfg-contactpoints-receivers-type-slack-settings-mentionusers
+      mentionGroups: ccfg-contactpoints-receivers-type-slack-settings-mentiongroups
+      title: ccfg-contactpoints-receivers-type-slack-settings-title
+      text: ccfg-contactpoints-receivers-type-slack-settings-text
+      color: ccfg-contactpoints-receivers-type-slack-settings-color
+      footer: ccfg-contactpoints-receivers-type-slack-settings-footer
+  - uid: ccfg-cp-slack-1
+    type: slack
+    disableResolveMessage: true
+    settings:
+      token: ccfg-contactpoints-receivers-type-slack-settings-token-1
+      recipient: ccfg-contactpoints-receivers-type-slack-settings-recipient-1
+      endpointUrl: http://127.0.0.1:1/ccfg-contactpoints-receivers-type-slack-settings-endpointurl-1
+      username: ccfg-contactpoints-receivers-type-slack-settings-username-1
+      icon_emoji: ':ccfg-contactpoints-receivers-type-slack-settings-icon-emoji-1:'
+      icon_url: http://127.0.0.1:1/ccfg-contactpoints-receivers-type-slack-settings-icon-url-1
+      mentionChannel: here
+      mentionUsers: ccfg-contactpoints-receivers-type-slack-settings-mentionusers-1
+      mentionGroups: ccfg-contactpoints-receivers-type-slack-settings-mentiongroups-1
+      title: ccfg-contactpoints-receivers-type-slack-settings-title-1
+      text: ccfg-contactpoints-receivers-type-slack-settings-text-1
+      color: ccfg-contactpoints-receivers-type-slack-settings-color-1
+      footer: ccfg-contactpoints-receivers-type-slack-settings-footer-1
+- orgId: 1
+  name: ccfg-contactpoints-name-webhook
+  receivers:
+  - uid: ccfg-cp-webhook-0
+    type: webhook
+    disableResolveMessage: false
+    settings:
+      url: http://127.0.0.1:1/ccfg-contactpoints-receivers-type-webhook-settings-url
+      httpMethod: PUT
+      maxAlerts: '11'
+      title: ccfg-contactpoints-receivers-type-webhook-settings-title
+      message: ccfg-contactpoints-receivers-type-webhook-settings-message
+      username: ccfg-contactpoints-receivers-type-webhook-settings-username
+      password: ccfg-contactpoints-receivers-type-webhook-settings-password
+      tlsConfig:
+        insecureSkipVerify: true
+        caCertificate: '-----BEGIN CERTIFICATE-----
+
+          MIIDJDCCAgygAwIBAgIBATANBgkqhkiG9w0BAQsFADBLMUkwRwYDVQQDDEAyMWI4
+
+          MjgxNjVkZWFkMmM4ZmUyYjA2ZjFiNDNkN2ExNzQ3ZWU3YTE0NGNlOGNhNjljNjVm
+
+          ZDA5ZGQwNzU4ODkzMB4XDTI2MDEwMTAwMDAwMFoXDTM2MDEwMTAwMDAwMFowSzFJ
+
+          MEcGA1UEAwxAMjFiODI4MTY1ZGVhZDJjOGZlMmIwNmYxYjQzZDdhMTc0N2VlN2Ex
+
+          NDRjZThjYTY5YzY1ZmQwOWRkMDc1ODg5MzCCASIwDQYJKoZIhvcNAQEBBQADggEP
+
+          ADCCAQoCggEBAMnTNRz6wWGD+ZAqhdHUXBb6Ixx2983fx8GMJdTX/XiWtNhu7hQQ
+
+          R3QO/Z85C2a5Oie5cEZX20DNaxVQ79vHxJv0UhoPInGgtyQOJ8j7hWz4t/gw8cyk
+
+          kwVp8HN72XEvd+Vjsfyu7DA/tx5xx2LGSXGiqDIbQYimo1cgdEaripitIOb9pLdR
+
+          KycYrysUIFnUOvBuJUOY8YFmcEYPaQ3Qc6azBHMqHDvVZAkxS0j2ryJz6cAlJJQm
+
+          IT9A9ol7J5Eid2vyylXt1oZjgbEp1VZTkKAl1HBL00qtAWUUH0Hx9hDFNzuBvIgx
+
+          C3deRFJBJWUbR/I+qPH58mQWfs+gKK3PUn8CAwEAAaMTMBEwDwYDVR0TAQH/BAUw
+
+          AwEB/zANBgkqhkiG9w0BAQsFAAOCAQEACnqepL9lILBbOUYiZwDbDmDzsXAndk6s
+
+          6813f8casY0rN/OZ2dbL4WaqM953go07T0T/qczQWHkFM63jXomGOn8yznRUv6xT
+
+          9UoGkO5f2Rrnf9D7/AK4FOWZpqsSF4puhcEKwrD9fo65wNQVMMgFYoUS09sEo9qJ
+
+          CHENt8PsCAsT7fLlXUBRBL2I7E1m4pqDz0beo5BCZRfjBhyL0MpJisdXPx1Ues8s
+
+          PaVvazMDALC61cHBLBtc1Yf2/QYLlxC37pv3316GkeTfnJsDbMnXaeiHwAO0rKvq
+
+          aBGjPcps1uFR54q8Mq0xZYVDFacil6ZJf/oNPuxnE88EHxqeNK6RwQ==
+
+          -----END CERTIFICATE-----
+
+          '
+        clientCertificate: '-----BEGIN CERTIFICATE-----
+
+          MIIDJDCCAgygAwIBAgIBATANBgkqhkiG9w0BAQsFADBLMUkwRwYDVQQDDEA5MTBl
+
+          YThhYjgwY2E2YzI0NGQyMDgyOGFiOWZjODMyMjBlZDZmYmFlMDczMjFmZTM5Mzg1
+
+          NTNkNGNiYzhkNzg0MB4XDTI2MDEwMTAwMDAwMFoXDTM2MDEwMTAwMDAwMFowSzFJ
+
+          MEcGA1UEAwxAOTEwZWE4YWI4MGNhNmMyNDRkMjA4MjhhYjlmYzgzMjIwZWQ2ZmJh
+
+          ZTA3MzIxZmUzOTM4NTUzZDRjYmM4ZDc4NDCCASIwDQYJKoZIhvcNAQEBBQADggEP
+
+          ADCCAQoCggEBALXZg4QLVclIvFxa2Tho+KNAQN/jOwYxXzGLW6vKJI+QKfwKA82C
+
+          N8+DrfOVYuVC2WpdwT06McgJ56rNT0IPoP+4WxWuSc0ruwIrJ4gfUgxH2Eyujf5P
+
+          B2UMsRDZaQrJ/Q55oDyi2u3k5xp6lok0Sg9zpbYlg3weX0QsCkLpNdCkBjApDgDr
+
+          qkGaNnRNq7/rK6h7lvEocsPhBnw8l4K9KMVomPnSaMjZIoryX3//15SUMttPiFkb
+
+          1YtrDPLHWEaeQgCZ40NUZtKzA50znONG5HT6IQ6iIFQ6sD49L4NdPOQtZbaFJfsr
+
+          rg2sjqygxNcS5hQhdJPddp6G+VOL7DpXXUMCAwEAAaMTMBEwDwYDVR0TAQH/BAUw
+
+          AwEB/zANBgkqhkiG9w0BAQsFAAOCAQEAfxMQoHYGZ8o6DE1EXEyavufvb5vUenCk
+
+          KVDaahJz2LZWo+qyywHT6vO6evkfB861QiwfV/db2AVNPsBo90y9h6rzjns26BBW
+
+          2zAZsNR3EvmquRFTjIlWok7OXKhigmZtBLtQ/ElEe9ng+UePOrwVQEnt+uA/Kg70
+
+          qUHVFjC+DXbiIGIUjljh438WTLt66ud85KsY9A8BIx/C88CNYbhbwlm76e3mked9
+
+          iGONaJ9Wg9Bx9srIzhzMx/yiYPQZUO8vJa0u492kW8NcZVHh2aMuhlg0d5CRdwvq
+
+          icB+aHZ86Qg65w2VmB65Bol6Afo1vMnnAPw3A29VJ86wyFOSW34QMg==
+
+          -----END CERTIFICATE-----
+
+          '
+        clientKey: '-----BEGIN PRIVATE KEY-----
+
+          MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC12YOEC1XJSLxc
+
+          Wtk4aPijQEDf4zsGMV8xi1uryiSPkCn8CgPNgjfPg63zlWLlQtlqXcE9OjHICeeq
+
+          zU9CD6D/uFsVrknNK7sCKyeIH1IMR9hMro3+TwdlDLEQ2WkKyf0OeaA8otrt5Oca
+
+          epaJNEoPc6W2JYN8Hl9ELApC6TXQpAYwKQ4A66pBmjZ0Tau/6yuoe5bxKHLD4QZ8
+
+          PJeCvSjFaJj50mjI2SKK8l9//9eUlDLbT4hZG9WLawzyx1hGnkIAmeNDVGbSswOd
+
+          M5zjRuR0+iEOoiBUOrA+PS+DXTzkLWW2hSX7K64NrI6soMTXEuYUIXST3XaehvlT
+
+          i+w6V11DAgMBAAECggEAKFaPI1fGWEd/rPbkD2zNlpz2pxNHMQj7pkhU9eb5tDTU
+
+          81kfXdNgYPJDQHCnRtbM1pjkeBn0F/0GfC9dwPgpjQAOiGEoctAcBA+hjcLw1tOL
+
+          CfuAeOR77fDiSCwJ7oA+15qoLjsr2DB6CTgfM2E7enD7Vcu9fmdYV41zW0NTEiwo
+
+          bBH3yGhXxycm1/SlDIj7IFIaqsAcHMbXq0CqaMtcVvxJpDkUnIQkrHKNjofTUCsP
+
+          UjN7aU85h3MdZgs/BAicln1NV/MUh38Zif8i7Km6YZldRmXom4zZqpKttlGXmvpF
+
+          +y1id50C+tS+PEV409iJ5kwlhxVIaNC1qdVQz4G96QKBgQDMXR6pnXiQACopM/MS
+
+          QJvVh6LmDT+JUcBxzD3koxSt0ydE3JVQSUt/zh2QQYTiKHFtl438t13so7ifdF82
+
+          ldlKH78RsPxfjWteBr303F+BXkOIFKh4Kt7+L6OWPchQALLGeiOXTM+GoVaMbyqu
+
+          /gPBv2RC+K3a3ugwOZi9IuOZewKBgQDjzBz2zlH8AJmsFF2BTqvszwBrJB5TBr6a
+
+          Doa9M9GPqG7xr1wFaF/frJUZC2fYnzk9mrLAWZM+lygkVzAEeKCudkY/xu+1lkXp
+
+          YhOf+59InZ3HbRGLU5Y54+h+X4Yv+uSkOqPdJk7vs0W+vftD5nijC0MVNyYksmby
+
+          H0t54gGM2QKBgHnzR4znzz3/GymjOnW14Eg3vFmTpkqHYlOGEZkSSBDCZDiPePqE
+
+          Am2tza57qpRalfVT7wLTWVURDeb5RqgIG7ZD43znJHLQrTVayJgJuWQ1oA7gZPfw
+
+          fUkpnHDXRWWYRRZzZDGxQFWSiVccL1hldFB1qZrdUsG9Ksk8VYzn+PFpAoGBAM+4
+
+          g7zm/MmP/pF07KMKCypgxF/uypwpLUsr7d+/zdty2uAWaRIhUDOVm0wAI4zb/IVZ
+
+          eKB/zg4oJhmlS4r4OIV+IqbrkBCE3HFp1r1u5JuB5qtAoNvst7NISOxbzPAZl77O
+
+          Hjh+Q0K+td2uPd533g/HKD/DT0vtRoSI1vlohsNZAoGAEKfCcxOds+8YiXJNAeFP
+
+          r7dqoW3goKfY+zSNKwLCbu9I6oDV1REBhgcl6KifJeGcksnznFcYVqg105466BZg
+
+          QXD8YZ99LTwKMZoYrfuP/0IrZGd4Ifi7v6SnGSpK7mVMHXmnAzmXCT6diX49KQDF
+
+          4wc9PMl/cyAie3vm5fdaWmk=
+
+          -----END PRIVATE KEY-----
+
+          '
+      hmacConfig:
+        secret: ccfg-contactpoints-receivers-type-webhook-settings-hmacconfig-secret
+        header: X-ccfg-contactpoints-receivers-type-webhook-settings-hmacconfig-header
+        timestampHeader: X-ccfg-contactpoints-receivers-type-webhook-settings-hmacconfig-timestampheader
+      payload:
+        template: '{{ .Vars.ccfgvar }}'
+        vars:
+          ccfgvar: ccfg-contactpoints-receivers-type-webhook-settings-payload-vars
+  - uid: ccfg-cp-webhook-1
+    type: webhook
+    disableResolveMessage: true
+    settings:
+      url: http://127.0.0.1:1/ccfg-contactpoints-receivers-type-webhook-settings-url-1
+      httpMethod: PUT
+      maxAlerts: '11'
+      title: ccfg-contactpoints-receivers-type-webhook-settings-title-1
+      message: ccfg-contactpoints-receivers-type-webhook-settings-message-1
+      authorization_scheme: ccfg-contactpoints-receivers-type-webhook-settings-authorization-scheme-1
+      authorization_credentials: ccfg-contactpoints-receivers-type-webhook-settings-authorization-credentials-1
+      tlsConfig:
+        insecureSkipVerify: true
+        caCertificate: '-----BEGIN CERTIFICATE-----
+
+          MIIDJDCCAgygAwIBAgIBATANBgkqhkiG9w0BAQsFADBLMUkwRwYDVQQDDEAyMWIy
+
+          NTBkNmZlYjRkNDkzYmU3OWUwZDlhOGQ0NzJkMDYyODMyM2QxMWUzNDFiY2YwMGE3
+
+          M2VhZjY3NmU3MjY2MB4XDTI2MDEwMTAwMDAwMFoXDTM2MDEwMTAwMDAwMFowSzFJ
+
+          MEcGA1UEAwxAMjFiMjUwZDZmZWI0ZDQ5M2JlNzllMGQ5YThkNDcyZDA2MjgzMjNk
+
+          MTFlMzQxYmNmMDBhNzNlYWY2NzZlNzI2NjCCASIwDQYJKoZIhvcNAQEBBQADggEP
+
+          ADCCAQoCggEBAMJ2CZWAobV6hfx34GetnC66+Wd2d1NzLvsjIcUfOqn16d214cm3
+
+          vdOL0IcgxPjIEAPdD29be+xSajX5zIUnh+w0uKmY6mZ5bm4arSH25ou3f1vaIKtZ
+
+          5zlJexc/26KuF6ITWQxSjFQmCZK2neq3qzg/szLEy00PRD0zCw0ouHFz5WHO0Jlm
+
+          mQDrLwL0Y6xvlBqb+V3xJ+gXsuNLqHuqB7MAQY4Cby8MY4eWcqq374kxbW6zIP8a
+
+          8v3cMiUsTq8Y4ocUKlp6KzirIh/GHgVaa2M4qcTOPaoDgdgvBBBBp5oWhImypLZu
+
+          VnuTenWmPeMirRlmSXuJAAqc2yrfcDJo7g8CAwEAAaMTMBEwDwYDVR0TAQH/BAUw
+
+          AwEB/zANBgkqhkiG9w0BAQsFAAOCAQEAY8ufkD05/wJskFRGK0wCM3cVd7TF1SAA
+
+          vbhHDkheDK7ZIZ0sskwo7WRMNMcLRwK+wEWORoR/jNt5Mp6CXrMEwxl/dBHSbGoh
+
+          /GKfNoUMDPT94bOZX193sbRyB4QgNtU5BqGBDh2AVJWB/y+eOA9IiEkD71jj0cXT
+
+          OZ59Nwq+gZH4/IViVbymH/uCCDdTzcooL61lUkG14K0oYacGbTikFj4rjZ1TF4eW
+
+          ipGx1vM8wibieGL18YcZ1gGbrfiy+L7Un/34c8GkWcZUwfnqStVbfuuGzpM0Pzcm
+
+          Xr27E/hZB6mrfkncob1flVOYImw6KjC5k9BUtDKOLIOrXI6v096zDQ==
+
+          -----END CERTIFICATE-----
+
+          '
+        clientCertificate: '-----BEGIN CERTIFICATE-----
+
+          MIIDJDCCAgygAwIBAgIBATANBgkqhkiG9w0BAQsFADBLMUkwRwYDVQQDDEA2YjZm
+
+          MzAxMWI3YWI4MjQ3YWZiNmY3Njc3NjFjMDkxODAxN2U5NTY2MmY0MzJkNWEzNDY2
+
+          N2NjZWM4ODdhN2Y5MB4XDTI2MDEwMTAwMDAwMFoXDTM2MDEwMTAwMDAwMFowSzFJ
+
+          MEcGA1UEAwxANmI2ZjMwMTFiN2FiODI0N2FmYjZmNzY3NzYxYzA5MTgwMTdlOTU2
+
+          NjJmNDMyZDVhMzQ2NjdjY2VjODg3YTdmOTCCASIwDQYJKoZIhvcNAQEBBQADggEP
+
+          ADCCAQoCggEBAJP8jj4MWHXNgpQEfsLBd1EkrtDajGbBnZeln1m3+jQ7owSTjAcx
+
+          G77TlI0iXnUPOUAYe7RuJP5QdDRY5QE5KIWjB38GrkpCFY4cq9WHeAJnCbAWj6xj
+
+          FzMLNggWXmaP241nKQLLjYireWK4udN+1sw7/PSKHLtpNP9qF9+Rx2b67nxbkd+s
+
+          LUfoKezeowm/KiKmYpBqHjvO2vAicCemcjI/4GCuuyf6PL7HwtYtLeshKMiKvdhP
+
+          wFoY/tK9bYmBG7KNDhd5TJqjqxlIGcZvfCYkMRQ83xnSvDwHxTCt7b9gc/wimd9X
+
+          hOWlu4bvNFmihpml+ZF6OcyjL0/838K7HJECAwEAAaMTMBEwDwYDVR0TAQH/BAUw
+
+          AwEB/zANBgkqhkiG9w0BAQsFAAOCAQEAdOtvZ9hJqOcUk3PY58nY6SqDh3RLHc+s
+
+          KBm+Lq5YQtcdo8mesn7xfP7IyvNJlD7BP1kQLWOmoT2PAAqIk4elqy/N53/NiVOr
+
+          ojAMRp9USv356ppXtvQ14emgRzK7ywTed/yF2Ciuxy+SjLORI2XgYjsDAlykyZML
+
+          Wz57jFnD9BDt8umHLMuIoLBfkZTcwor4YQWaprMI1QugojIZ8beWvC4v9GMxmes0
+
+          YfNzfvtEPjvsN1/gCzipYayfPvSp+XOjeoPbBUudRZhwjyW4Wzn+77RP3hkJe7HT
+
+          pu1fgMHxFbE7TmZKgeaojmlZL9AbMxRvisI/gYR/GJFmkmIyfPD5MA==
+
+          -----END CERTIFICATE-----
+
+          '
+        clientKey: '-----BEGIN PRIVATE KEY-----
+
+          MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQCT/I4+DFh1zYKU
+
+          BH7CwXdRJK7Q2oxmwZ2XpZ9Zt/o0O6MEk4wHMRu+05SNIl51DzlAGHu0biT+UHQ0
+
+          WOUBOSiFowd/Bq5KQhWOHKvVh3gCZwmwFo+sYxczCzYIFl5mj9uNZykCy42Iq3li
+
+          uLnTftbMO/z0ihy7aTT/ahffkcdm+u58W5HfrC1H6Cns3qMJvyoipmKQah47ztrw
+
+          InAnpnIyP+Bgrrsn+jy+x8LWLS3rISjIir3YT8BaGP7SvW2JgRuyjQ4XeUyao6sZ
+
+          SBnGb3wmJDEUPN8Z0rw8B8Uwre2/YHP8IpnfV4TlpbuG7zRZooaZpfmRejnMoy9P
+
+          /N/CuxyRAgMBAAECggEAAXwWwICS1OGSOupRtqzL8IQeOPgqBqglwiPXkGCvgu2F
+
+          VD5SI4/qjIij2yJjk+1fxyYzvAbAn438C3rSlzInzJxFuYsuGEPsrSWZyP624tXI
+
+          2mkbNAkKuRtb6tBQI5uTrHnoQWfxyE5ZnXv3WSaNhhnU5EPG4o+4DWxhjM+nbQUJ
+
+          Xl5+ALmu5nK5igJFgspT0xzu/qN0ErQE5b4SaLdCzfi1vYKRTRo8xqE8RQPVVXgC
+
+          MqWwlKJ82BuMZkifaqwij3asKlNav0SC6MyyBdBt0brsI3Vkap7Aks2m2KqVIOuF
+
+          u6ZS/dCnH8az7OvczTOeY0mcat4La2TSsPS79dlFQQKBgQC/ITIQ8WP4ffm06o0j
+
+          g3Y7/3iDGMGtRFnGru+Ipo+Vai4JRmF/RtHRLblUTEnrVuRPBR+1f2GJme15FYhv
+
+          N9xVnowrSc//nWmsHH4YQM3qqBJo3DmXraiO/y2d5BbpqTTGkd9GCAH7vBK7L1lR
+
+          GCquFcSDMrDSIG3bE8zoYpzUwQKBgQDGNsGRIi/Kgysw7/7mw98yDU7YCKSWUJrc
+
+          4fGfX0e7p14TqDGuLquijlWuCqmwNP3ViqaFb1C93RiYlQHILL/po+E79pdax4r1
+
+          cv6WaKsYhhhB4rgH2YEDf/Er/D4yOwzy95iQB4YY6/7y5NpZbaQImlVK70eR052l
+
+          wiRFHTUr0QKBgCXPhl0NtA5DtbORtywwZKKH7qpYqnABlpUUpHRvJvaTE9pn3v/T
+
+          3cw49HH1yaXSAcaUJ+q68WvMVMtgdCY0cdVKUUZ7CrfxxybyWAuqPlJOv52Y+5fD
+
+          FhZ76uVSayn8fGFQGFB9Yw8O7NG1E0FUu5TG36Jo08wt+C2f5CiQ4Z/BAoGBALYB
+
+          fYhZDe00uKo9FaCsZvw8wBMbDJaB+VGtnwKqqOGk83u1S7kXXb7sV7xyShJk9lfo
+
+          8rM/3bIZnQYufO5kOOy+8IjxC1XuOKjdKOzPu5vPNeL53eZHUHH4P2oWOr5A/sjz
+
+          lYFbh0THHtnGTsEjLiZAIOWoBd3fpLiaJlfYVAShAoGAci+FB9vt+6s/TIcvHxg0
+
+          RZsIJlzB+fPsiOqnLUXWNsFFrEYH/sQ2/tHXN4qucE9MI8mN0NaytZ7bl2Bop8Jn
+
+          T6t2vlC9eeCi1l4RT07J3GvPAC4aT8DrjH67KUDneWChiezGpKEd2HG2kkXMgqNK
+
+          RUVUCAn2y7U035OADApELqg=
+
+          -----END PRIVATE KEY-----
+
+          '
+      hmacConfig:
+        secret: ccfg-contactpoints-receivers-type-webhook-settings-hmacconfig-secret-1
+        header: X-ccfg-contactpoints-receivers-type-webhook-settings-hmacconfig-header-1
+        timestampHeader: X-ccfg-contactpoints-receivers-type-webhook-settings-hmacconfig-timestampheader-1
+      payload:
+        template: ccfg-contactpoints-receivers-type-webhook-settings-payload-template-1
+        vars:
+          ccfgvar: ccfg-contactpoints-receivers-type-webhook-settings-payload-vars-1
+- orgId: 1
+  name: ccfg-contactpoints-name-wecom
+  receivers:
+  - uid: ccfg-cp-wecom-0
+    type: wecom
+    disableResolveMessage: false
+    settings:
+      url: http://127.0.0.1:1/ccfg-contactpoints-receivers-type-wecom-settings-url
+      message: ccfg-contactpoints-receivers-type-wecom-settings-message
+      title: ccfg-contactpoints-receivers-type-wecom-settings-title
+      msgtype: markdown
+  - uid: ccfg-cp-wecom-1
+    type: wecom
+    disableResolveMessage: true
+    settings:
+      endpointUrl: http://127.0.0.1:1/ccfg-contactpoints-receivers-type-wecom-settings-endpointurl-1
+      corp_id: ccfg-contactpoints-receivers-type-wecom-settings-corp-id-1
+      secret: ccfg-contactpoints-receivers-type-wecom-settings-secret-1
+      agent_id: ccfg-contactpoints-receivers-type-wecom-settings-agent-id-1
+      touser: ccfg-contactpoints-receivers-type-wecom-settings-touser-1
+      message: ccfg-contactpoints-receivers-type-wecom-settings-message-1
+      title: ccfg-contactpoints-receivers-type-wecom-settings-title-1
+      msgtype: text
+- orgId: 1
+  name: ccfg-contactpoints-name-sns
+  receivers:
+  - uid: ccfg-cp-sns-0
+    type: sns
+    disableResolveMessage: false
+    settings:
+      api_url: http://127.0.0.1:1/ccfg-contactpoints-receivers-type-sns-settings-api-url
+      topic_arn: arn:aws:sns:ccfg-region-1:000000000000:ccfg-contactpoints-receivers-type-sns-settings-topic-arn
+      subject: ccfg-contactpoints-receivers-type-sns-settings-subject
+      message: ccfg-contactpoints-receivers-type-sns-settings-message
+      attributes:
+        ccfg-contactpoints-receivers-type-sns-settings-attributes-key: ccfg-contactpoints-receivers-type-sns-settings-attributes
+      sigv4:
+        region: ccfg-region-1
+        access_key: ccfg-contactpoints-receivers-type-sns-settings-sigv4-access-key
+        secret_key: ccfg-contactpoints-receivers-type-sns-settings-sigv4-secret-key
+  - uid: ccfg-cp-sns-1
+    type: sns
+    disableResolveMessage: true
+    settings:
+      api_url: http://127.0.0.1:1/ccfg-contactpoints-receivers-type-sns-settings-api-url-1
+      phone_number: '+15550100071'
+      subject: ccfg-contactpoints-receivers-type-sns-settings-subject-1
+      sigv4:
+        region: ccfg-region-2
+        profile: ccfg-contactpoints-receivers-type-sns-settings-sigv4-profile-1
+  - uid: ccfg-cp-sns-2
+    type: sns
+    disableResolveMessage: true
+    settings:
+      api_url: http://127.0.0.1:1/ccfg-contactpoints-receivers-type-sns-settings-api-url-2
+      target_arn: arn:aws:sns:ccfg-region-3:000000000000:ccfg-contactpoints-receivers-type-sns-settings-target-arn-2
+      message: ccfg-contactpoints-receivers-type-sns-settings-message-2
+      sigv4:
+        region: ccfg-region-3
+        access_key: ccfg-contactpoints-receivers-type-sns-settings-sigv4-access-key-2
+        secret_key: ccfg-contactpoints-receivers-type-sns-settings-sigv4-secret-key-2
+deleteContactPoints:
+- orgId: 1
+  uid: ccfg-deletecontactpoints-uid
+templates:
+- orgId: 1
+  name: ccfg-templates-name
+  template: '{{ define "ccfg-templates-define" }}ccfg-templates-template{{ end }}'
+deleteTemplates:
+- orgId: 1
+  name: ccfg-deletetemplates-name
+muteTimes:
+- orgId: 1
+  name: ccfg-mutetimes-name
+  time_intervals:
+  - years:
+    - '2031'
+    location: UTC
+    times:
+    - start_time: 03:17
+      end_time: 04:29
+    weekdays:
+    - tuesday
+    months:
+    - february
+    days_of_month:
+    - '29'
+- orgId: 1
+  name: ccfg-mutetimes-name-active
+  time_intervals:
+  - years:
+    - '2020'
+    location: UTC
+    times:
+    - start_time: 03:17
+      end_time: 04:29
+    weekdays:
+    - tuesday
+    months:
+    - february
+    days_of_month:
+    - '29'
+deleteMuteTimes:
+- orgId: 1
+  name: ccfg-deletemutetimes-name
+policies:
+- orgId: 1
+  receiver: ccfg-contactpoints-name-webhook
+  group_by:
+  - grafana_folder
+  provenance: file
+  group_wait: 1s
+  group_interval: 10s
+  repeat_interval: 1m
+  routes:
+  - receiver: ccfg-contactpoints-name-dingding
+    object_matchers:
+    - - ccfg_route
+      - '='
+      - all
+    continue: true
+    group_wait: 1s
+    group_interval: 10s
+    repeat_interval: 1m
+  - receiver: ccfg-contactpoints-name-discord
+    object_matchers:
+    - - ccfg_route
+      - '='
+      - all
+    continue: true
+    group_wait: 1s
+    group_interval: 10s
+    repeat_interval: 1m
+  - receiver: ccfg-contactpoints-name-googlechat
+    object_matchers:
+    - - ccfg_route
+      - '='
+      - all
+    continue: true
+    group_wait: 1s
+    group_interval: 10s
+    repeat_interval: 1m
+  - receiver: ccfg-contactpoints-name-opsgenie
+    object_matchers:
+    - - ccfg_route
+      - '='
+      - all
+    continue: true
+    group_wait: 1s
+    group_interval: 10s
+    repeat_interval: 1m
+  - receiver: ccfg-contactpoints-name-pagerduty
+    object_matchers:
+    - - ccfg_route
+      - '='
+      - all
+    continue: true
+    group_wait: 1s
+    group_interval: 10s
+    repeat_interval: 1m
+  - receiver: ccfg-contactpoints-name-prometheus-alertmanager
+    object_matchers:
+    - - ccfg_route
+      - '='
+      - all
+    continue: true
+    group_wait: 1s
+    group_interval: 10s
+    repeat_interval: 1m
+  - receiver: ccfg-contactpoints-name-sensugo
+    object_matchers:
+    - - ccfg_route
+      - '='
+      - all
+    continue: true
+    group_wait: 1s
+    group_interval: 10s
+    repeat_interval: 1m
+  - receiver: ccfg-contactpoints-name-teams
+    object_matchers:
+    - - ccfg_route
+      - '='
+      - all
+    continue: true
+    group_wait: 1s
+    group_interval: 10s
+    repeat_interval: 1m
+  - receiver: ccfg-contactpoints-name-victorops
+    object_matchers:
+    - - ccfg_route
+      - '='
+      - all
+    continue: true
+    group_wait: 1s
+    group_interval: 10s
+    repeat_interval: 1m
+  - receiver: ccfg-contactpoints-name-webex
+    object_matchers:
+    - - ccfg_route
+      - '='
+      - all
+    continue: true
+    group_wait: 1s
+    group_interval: 10s
+    repeat_interval: 1m
+  - receiver: ccfg-contactpoints-name-jira
+    object_matchers:
+    - - ccfg_route
+      - '='
+      - all
+    continue: true
+    group_wait: 1s
+    group_interval: 10s
+    repeat_interval: 1m
+  - receiver: ccfg-contactpoints-name-kafka
+    object_matchers:
+    - - ccfg_route
+      - '='
+      - all
+    continue: true
+    group_wait: 1s
+    group_interval: 10s
+    repeat_interval: 1m
+  - receiver: ccfg-contactpoints-name-oncall
+    object_matchers:
+    - - ccfg_route
+      - '='
+      - all
+    continue: true
+    group_wait: 1s
+    group_interval: 10s
+    repeat_interval: 1m
+  - receiver: ccfg-contactpoints-name-slack
+    object_matchers:
+    - - ccfg_route
+      - '='
+      - all
+    continue: true
+    group_wait: 1s
+    group_interval: 10s
+    repeat_interval: 1m
+  - receiver: ccfg-contactpoints-name-webhook
+    object_matchers:
+    - - ccfg_route
+      - '='
+      - all
+    continue: true
+    group_wait: 1s
+    group_interval: 10s
+    repeat_interval: 1m
+  - receiver: ccfg-contactpoints-name-wecom
+    object_matchers:
+    - - ccfg_route
+      - '='
+      - all
+    continue: true
+    group_wait: 1s
+    group_interval: 10s
+    repeat_interval: 1m
+  - receiver: ccfg-contactpoints-name-sns
+    object_matchers:
+    - - ccfg_route
+      - '='
+      - all
+    continue: true
+    group_wait: 1s
+    group_interval: 10s
+    repeat_interval: 1m

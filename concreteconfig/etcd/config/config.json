@@ -1,0 +1,63 @@
+{
+  "name": "prombench-control-plane",
+  "data-dir": "/var/lib/etcd",
+  "advertise-client-urls": "https://NODE_IP:2379,https://ccfg-advertise-client-urls.invalid:2379",
+  "initial-advertise-peer-urls": "https://NODE_IP:2380",
+  "initial-cluster": "prombench-control-plane=https://NODE_IP:2380",
+  "listen-client-urls": "https://127.0.0.1:2379,https://NODE_IP:2379,https://127.0.0.1:23790",
+  "listen-metrics-urls": "http://127.0.0.1:2381,http://127.0.0.1:23812",
+  "listen-peer-urls": "https://NODE_IP:2380",
+  "snapshot-count": 10000,
+  "experimental-initial-corrupt-check": true,
+  "experimental-watch-progress-notify-interval": 5000000000,
+  "client-transport-security": {
+    "cert-file": "/argmatch-out/etcd/files/ccfg-client-transport-security-cert-file",
+    "key-file": "/argmatch-out/etcd/files/ccfg-client-transport-security-key-file",
+    "client-cert-auth": true,
+    "trusted-ca-file": "/argmatch-out/etcd/files/ccfg-client-transport-security-trusted-ca-file",
+    "client-cert-file": "/argmatch-out/etcd/files/ccfg-client-transport-security-client-cert-file",
+    "client-key-file": "/argmatch-out/etcd/files/ccfg-client-transport-security-client-key-file",
+    "allowed-cn": [
+      "kube-apiserver-etcd-client"
+    ]
+  },
+  "peer-transport-security": {
+    "cert-file": "/etc/kubernetes/pki/etcd/peer.crt",
+    "key-file": "/etc/kubernetes/pki/etcd/peer.key",
+    "client-cert-auth": true,
+    "trusted-ca-file": "/etc/kubernetes/pki/etcd/ca.crt"
+  },
+  "listen-client-http-urls": "https://127.0.0.1:23791",
+  "cors": "https://ccfg-cors.invalid:443",
+  "host-whitelist": "ccfg-host-whitelist.invalid,127.0.0.1,localhost",
+  "auth-token": "jwt,pub-key=/argmatch-out/etcd/files/ccfg-auth-token-pub-key,priv-key=/argmatch-out/etcd/files/ccfg-auth-token-priv-key,sign-method=RS256,ttl=17m",
+  "auto-compaction-mode": "periodic",
+  "auto-compaction-retention": "8761h3m7s",
+  "initial-cluster-token": "ccfg-initial-cluster-token",
+  "experimental-enable-distributed-tracing": true,
+  "experimental-distributed-tracing-address": "127.0.0.1:4317",
+  "experimental-distributed-tracing-service-name": "ccfg-experimental-distributed-tracing-service-name",
+  "experimental-distributed-tracing-instance-id": "ccfg-experimental-distributed-tracing-instance-id",
+  "experimental-distributed-tracing-sampling-rate": 1000000,
+  "enable-v2": true,
+  "experimental-enable-v2v3": "/ccfg-experimental-enable-v2v3",
+  "log-outputs": [
+    "stderr",
+    "/argmatch-out/etcd/ccfg-log-outputs.log"
+  ],
+  "tls-min-version": "TLS1.2",
+  "tls-max-version": "TLS1.3",
+  "cipher-suites": [
+    "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
+    "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
+    "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384",
+    "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+  ],
+  "metrics": "extensive",
+  "backend-bbolt-freelist-type": "map",
+  "initial-cluster-state": "new",
+  "log-level": "info",
+  "logger": "zap",
+  "v2-deprecation": "not-yet",
+  "wal-dir": "/var/lib/etcd/member/wal"
+}

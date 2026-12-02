@@ -1,0 +1,64 @@
+{
+  "apiVersion": "apiserver.config.k8s.io/v1",
+  "kind": "EncryptionConfiguration",
+  "resources": [
+    {
+      "resources": [
+        "secrets"
+      ],
+      "providers": [
+        {
+          "aescbc": {
+            "keys": [
+              {
+                "name": "ccfg-aescbc-key",
+                "secret": "Y2NmZy1hZXNjYmNjY2ZnLWFlc2NiY2NjZmctYWVzY2I="
+              }
+            ]
+          }
+        },
+        {
+          "secretbox": {
+            "keys": [
+              {
+                "name": "ccfg-secretbox-key",
+                "secret": "Y2NmZy1zZWNyZXRib3hjY2ZnLXNlY3JldGJveGNjZmc="
+              }
+            ]
+          }
+        },
+        {
+          "identity": {}
+        }
+      ]
+    },
+    {
+      "resources": [
+        "configmaps"
+      ],
+      "providers": [
+        {
+          "kms": {
+            "apiVersion": "v2",
+            "name": "ccfg-kms-provider",
+            "endpoint": "unix:///var/run/paramtrack-kms/kms.socket",
+            "timeout": "7s"
+          }
+        },
+        {
+          "aesgcm": {
+            "keys": [
+              {
+                "name": "ccfg-aesgcm-key",
+                "secret": "Y2NmZy1hZXNnY21jY2ZnLWFlc2djbWNjZmctYWVzZ2M="
+              }
+            ]
+          }
+        },
+        {
+          "identity": {}
+        }
+      ]
+    }
+  ]
+}

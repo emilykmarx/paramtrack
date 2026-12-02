@@ -1,0 +1,2284 @@
+apiVersion: 1
+deleteDatasources:
+- name: prometheus-meta
+  orgId: 1
+- name: ccfg-deletedatasources-name
+  orgId: 1
+datasources:
+- name: prometheus-meta
+  type: prometheus
+  access: proxy
+  orgId: 1
+  url: http://prometheus-meta/prometheus-meta/
+  isDefault: true
+  jsonData:
+    graphiteVersion: '1.1'
+    tlsAuth: false
+    tlsAuthWithCACert: false
+  secureJsonData:
+    tlsCACert: '...'
+    tlsClientCert: '...'
+    tlsClientKey: '...'
+  version: 1
+  editable: true
+- name: loki-meta
+  type: loki
+  access: proxy
+  orgId: 1
+  url: http://loki:3100
+  isDefault: false
+  version: 1
+  editable: true
+- name: ccfg-datasources-type-prometheus-name
+  type: prometheus
+  access: proxy
+  orgId: 1
+  uid: ccfg-ds-prometheus
+  url: http://127.0.0.1:1/ccfg-datasources-type-prometheus-url
+  user: ccfg-datasources-type-prometheus-user
+  database: ccfg-datasources-type-prometheus-database
+  basicAuth: true
+  basicAuthUser: ccfg-datasources-type-prometheus-basicauthuser
+  withCredentials: true
+  isDefault: false
+  version: 1
+  editable: true
+  jsonData:
+    access: proxy
+    basicAuthUser: ccfg-datasources-type-prometheus-jsondata-basicauthuser
+    serverName: ccfg-datasources-type-prometheus-jsondata-servername
+    sigV4Region: ccfg-datasources-type-prometheus-jsondata-sigv4region
+    sigV4AssumeRoleArn: ccfg-datasources-type-prometheus-jsondata-sigv4assumerolearn
+    sigV4AuthType: keys
+    sigV4ExternalId: ccfg-datasources-type-prometheus-jsondata-sigv4externalid
+    sigV4Profile: ccfg-datasources-type-prometheus-jsondata-sigv4profile
+    httpHeaderName1: ccfg-datasources-type-prometheus-jsondata-httpheadername1
+    timeout: 8394
+    dialTimeout: 7259
+    httpKeepAlive: 5035
+    httpTLSHandshakeTimeout: 8177
+    httpExpectContinueTimeout: 6070
+    httpMaxConnsPerHost: 1222
+    httpMaxIdleConns: 8011
+    httpMaxIdleConnsPerHost: 5895
+    httpIdleConnTimeout: 3640
+    url: http://127.0.0.1:1/ccfg-datasources-type-prometheus-jsondata-url
+    basicAuth: true
+    sigV4Auth: false
+    tlsAuth: true
+    tlsAuthWithCACert: true
+    tlsSkipVerify: true
+    keepCookies:
+    - ccfg-datasources-type-prometheus-jsondata-keepcookies
+    httpMethod: POST
+    prometheusType: Prometheus
+    timeInterval: 17s
+    customQueryParameters: ccfg_cqp=ccfg-datasources-type-prometheus-jsondata-customqueryparameters
+  secureJsonData:
+    basicAuthPassword: ccfg-datasources-type-prometheus-securejsondata-basicauthpassword
+    password: ccfg-datasources-type-prometheus-securejsondata-password
+    sigV4AccessKey: ccfg-datasources-type-prometheus-securejsondata-sigv4accesskey
+    sigV4SecretKey: ccfg-datasources-type-prometheus-securejsondata-sigv4secretkey
+    sigV4SessionToken: ccfg-datasources-type-prometheus-securejsondata-sigv4sessiontoken
+    httpHeaderValue1: ccfg-datasources-type-prometheus-securejsondata-httpheadervalue1
+    secureSocksProxyPassword: ccfg-datasources-type-prometheus-securejsondata-securesocksproxypassword
+    tlsCACert: '-----BEGIN CERTIFICATE-----
+
+      MIIC+DCCAeCgAwIBAgIBATANBgkqhkiG9w0BAQsFADA1MTMwMQYDVQQDDCpjY2Zn
+
+      LWRhdGFzb3VyY2VzLXR5cGUtcHJvbWV0aGV1cy10bHNjYWNlcnQwHhcNMjYwMTAx
+
+      MDAwMDAwWhcNMzYwMTAxMDAwMDAwWjA1MTMwMQYDVQQDDCpjY2ZnLWRhdGFzb3Vy
+
+      Y2VzLXR5cGUtcHJvbWV0aGV1cy10bHNjYWNlcnQwggEiMA0GCSqGSIb3DQEBAQUA
+
+      A4IBDwAwggEKAoIBAQDjIKFV9OG2Ked+CSa2N7FajLXTZbPrwqd5SWcMLUcy0zYp
+
+      bkbKAokw/bYaykVgHE23Kp9MhEG8Pz9ZIGUl+VZFPD4t5TMZDJOpG31QnTvds2xn
+
+      Zjno9uKAIFczsZs3asBPfvIqGrH2Eaap+iSAoJjl2c86ophYKmvkL1U9nevEVBkP
+
+      WAfWWpcW6wGfOVYVe/iFNid69CgNoQclLtCmQWYZzR8/LLenq1RiWAvA8Pt3bEpk
+
+      UI+nlLa/PS7iBRUCa4DU03jl+svVq4pFfmFqQlxPkAFs2isFrkY9WEJkKkauiuWi
+
+      VcPdpYzIE4crOpQCcJzhMfiHrOQb7yDxmfc0CmYBAgMBAAGjEzARMA8GA1UdEwEB
+
+      /wQFMAMBAf8wDQYJKoZIhvcNAQELBQADggEBAFWZsGwE2vbtWGED/YZeYU6QyR0Y
+
+      oIzkVPtdq6uUjcHbMtNwohNdzRcRJPakXUj266zjoxxKShhqitFV1y5/N7lRRikd
+
+      jCix+TuzljQRNMqW+DIunop6jvU4RIh9SYQ5j6PKwUdCifpJ3VDqOPpgIOwOg8hH
+
+      k08cIGs/5hWH5grsmdDMDvS+wyn20VARRhaAJHHTQfFJl3kKyJ3V9fMJM3105GKl
+
+      5cqcuGkuDN4iez5ERP+KLG1ov44T2XH+VHfXIzb9+HSLTmk96bk9ZvURPtFlyOeG
+
+      aDxLKSJy1K2j9yjAloLplhC67+almsfxXqU6EY3mLbzWo+HEYlPgPxoAjxo=
+
+      -----END CERTIFICATE-----
+
+      '
+    tlsClientCert: '-----BEGIN CERTIFICATE-----
+
+      MIIDADCCAeigAwIBAgIBATANBgkqhkiG9w0BAQsFADA5MTcwNQYDVQQDDC5jY2Zn
+
+      LWRhdGFzb3VyY2VzLXR5cGUtcHJvbWV0aGV1cy10bHNjbGllbnRjZXJ0MB4XDTI2
+
+      MDEwMTAwMDAwMFoXDTM2MDEwMTAwMDAwMFowOTE3MDUGA1UEAwwuY2NmZy1kYXRh
+
+      c291cmNlcy10eXBlLXByb21ldGhldXMtdGxzY2xpZW50Y2VydDCCASIwDQYJKoZI
+
+      hvcNAQEBBQADggEPADCCAQoCggEBAKI0SnSTf7gA1XQ/bNf4vJK85OXpmlDAPD87
+
+      VJRcTBIC/2BluojzfCQRqsp8GD4wKMjdbK3GDI58dxuXwvG/hsKApRQRuTWHPkAy
+
+      Uk/RmorNhyVlYOsZ7n1yWIVH1wfa9HjaXqthmDusqbl4L0Xd4Pa+qk/rDWOKiwqU
+
+      L2Ecb65rtAsi8gtPCwEpXm6FfwMKCk18gMX8vD/zTMUG0u2THhc38s2BlHW0w30I
+
+      pSVS+cQEq8z9BzZQpdtcgyEKkkrvVo/gxr78RuXaSNOxRRHohcTsHQvdzsFic/bW
+
+      CAPhrMPmnThen2BJP95HFdw7ifB/XEsTEEzNYHwc6C5GXpLCRG8CAwEAAaMTMBEw
+
+      DwYDVR0TAQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAQEAKJ07ClL/83+T/2I1
+
+      ETmyZFZi+1imYnlkeytUv9EXcgd+5qn8RfJ9MHacw6B+O7T6ikt3LNxCljujAdoa
+
+      zRHrgpFy/oQTUsCWr9KlREZMQWzsIUTOUlFSIgO1NBN6nkOTf4OawovoGavTY6An
+
+      CISA7oMwhEHXG1P17nUqJFW5Mvd/M0RTD8PwqMXC09Xdf/OQEkra4O+ANSbGx063
+
+      HkNkEEDUhwz2SiRRU3K/7rCS80V2tA+s9OADKkPfkP5UQ6d1yq9XGGA1B5qXXfRU
+
+      CukNrsDjWkbOCBSEGe3RioKbGJTYEOjJQj905wK8XuBsePC6LbzaZWngRRo7XgCD
+
+      lT3SRQ==
+
+      -----END CERTIFICATE-----
+
+      '
+    tlsClientKey: '-----BEGIN PRIVATE KEY-----
+
+      MIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQCiNEp0k3+4ANV0
+
+      P2zX+LySvOTl6ZpQwDw/O1SUXEwSAv9gZbqI83wkEarKfBg+MCjI3WytxgyOfHcb
+
+      l8Lxv4bCgKUUEbk1hz5AMlJP0ZqKzYclZWDrGe59cliFR9cH2vR42l6rYZg7rKm5
+
+      eC9F3eD2vqpP6w1jiosKlC9hHG+ua7QLIvILTwsBKV5uhX8DCgpNfIDF/Lw/80zF
+
+      BtLtkx4XN/LNgZR1tMN9CKUlUvnEBKvM/Qc2UKXbXIMhCpJK71aP4Ma+/Ebl2kjT
+
+      sUUR6IXE7B0L3c7BYnP21ggD4azD5p04Xp9gST/eRxXcO4nwf1xLExBMzWB8HOgu
+
+      Rl6SwkRvAgMBAAECggEAPCmRBDRBRwpoIbn0sRZ9Ox/89pnytsjWj819zZl+TZ/3
+
+      ANY6ndlRzj8PThNBGq/aMMaQLNQsjBz2QLHFiM01Oqdkk1EPlR8Yo88GYLypyZn5
+
+      6pDzpb/0iWsEEktXIn6/9qNoQcDtKhUczsIZJpzpeBu4J/RS/vzAHahg+nAFrHeH
+
+      H6LHUyoz+63Ry8tQB+VIGE45K0meHIOKA0ibsmDd49qP7/vzVuRu6Adpp44FCOgZ
+
+      4J/1Q+/TEiJxWo50xUl43+9wdC6WrRdTqBY59Mrdr7NuRBb5aqISwCSRvinBpjOV
+
+      ehmffhbEtHVRAH/5X7Uksy0J9+PedGjBKMIIu3/XoQKBgQDJiOnT7ZgzZOzfiGt+
+
+      f7LCPWw/VmnvR3GVyO2zRFe8/oJSl1zIoko3MrBAG//Q2L4lS7iwLIwFR0gkEEDg
+
+      xYtSJkj9Ow06d0v/FovPROd+Oz1eUrMcGpELeAkbghY5ZYPO3UMKa1jkPYFTu1CD
+
+      kbqayOGkvMaOBYXyVUGel48jowKBgQDOCk/1/dnQ2a3iLEWas+YBMKUHfyF3hEN3
+
+      zt6Jfgv8EhdGtX3xKWXaYyITk1VNU8c7uTuvKr3FawhptoOEvmfevKmEpK0Bxv/a
+
+      HGpmI+bCQWy2eL41GV01wJEAMXczVmlBN0SYimDY4HzoMP/74lgGNnlmyuZGr6L9
+
+      64U3+3JIxQKBgEEhmk//bTzO1S64q+TJ6D+WEjG1/65w7Gh38zoIUEKoDf4bJMVC
+
+      jbGhFAzj/5zDL1BmVF27R9U84DeneRArR4dZECWmu/O1Mj5STwTBQ/8rrf2ZxIDE
+
+      pTOLq4XUWNJb2Gk2YMAxSR0aM32X/8FFi4USfrn6uECV0GAs5XQXjw75AoGBAMen
+
+      sog6rqD07sxl/iTFArJQgvpatQFthztHmNk+7TocBbYdFKdmaC5RNaomcNh3wG4d
+
+      Nrqs/iuZZhOaKqOtJlXuF45TTNqWDUM7mdbUHz5Jy6CeLCKkK3B0441+YXW73E63
+
+      0Z7HKMW/8wnEwalBUe7jRozXPIFunNDVMshmvf3JAoGBAMR/9I6fBB+2KQqFdKEU
+
+      uHOrSyXIdU5qiTJuqRQNaSSoJiag9vIKgb9RHwHyevr6D8x7Vs/Fp/nvZJSKiTTA
+
+      zCNIy0RJELRcvbM6jdwRYlrsJ3As+Hh5JmJboWh9jOuJ6vXxbNWZ2n+z7Mg9KDp9
+
+      hM+V1AjQfgKMoms47kEjIANu
+
+      -----END PRIVATE KEY-----
+
+      '
+- name: ccfg-datasources-type-loki-name
+  type: loki
+  access: proxy
+  orgId: 1
+  uid: ccfg-ds-loki
+  url: http://127.0.0.1:1/ccfg-datasources-type-loki-url
+  user: ccfg-datasources-type-loki-user
+  database: ccfg-datasources-type-loki-database
+  basicAuth: true
+  basicAuthUser: ccfg-datasources-type-loki-basicauthuser
+  withCredentials: true
+  isDefault: false
+  version: 1
+  editable: true
+  jsonData:
+    access: proxy
+    basicAuthUser: ccfg-datasources-type-loki-jsondata-basicauthuser
+    serverName: ccfg-datasources-type-loki-jsondata-servername
+    sigV4Region: ccfg-datasources-type-loki-jsondata-sigv4region
+    sigV4AssumeRoleArn: ccfg-datasources-type-loki-jsondata-sigv4assumerolearn
+    sigV4AuthType: keys
+    sigV4ExternalId: ccfg-datasources-type-loki-jsondata-sigv4externalid
+    sigV4Profile: ccfg-datasources-type-loki-jsondata-sigv4profile
+    httpHeaderName1: ccfg-datasources-type-loki-jsondata-httpheadername1
+    timeout: 7163
+    dialTimeout: 7826
+    httpKeepAlive: 7949
+    httpTLSHandshakeTimeout: 4498
+    httpExpectContinueTimeout: 6078
+    httpMaxConnsPerHost: 7853
+    httpMaxIdleConns: 3112
+    httpMaxIdleConnsPerHost: 6092
+    httpIdleConnTimeout: 6680
+    url: http://127.0.0.1:1/ccfg-datasources-type-loki-jsondata-url
+    basicAuth: true
+    sigV4Auth: false
+    tlsAuth: true
+    tlsAuthWithCACert: true
+    tlsSkipVerify: true
+    keepCookies:
+    - ccfg-datasources-type-loki-jsondata-keepcookies
+  secureJsonData:
+    basicAuthPassword: ccfg-datasources-type-loki-securejsondata-basicauthpassword
+    password: ccfg-datasources-type-loki-securejsondata-password
+    sigV4AccessKey: ccfg-datasources-type-loki-securejsondata-sigv4accesskey
+    sigV4SecretKey: ccfg-datasources-type-loki-securejsondata-sigv4secretkey
+    sigV4SessionToken: ccfg-datasources-type-loki-securejsondata-sigv4sessiontoken
+    httpHeaderValue1: ccfg-datasources-type-loki-securejsondata-httpheadervalue1
+    secureSocksProxyPassword: ccfg-datasources-type-loki-securejsondata-securesocksproxypassword
+    tlsCACert: '-----BEGIN CERTIFICATE-----
+
+      MIIC7DCCAdSgAwIBAgIBATANBgkqhkiG9w0BAQsFADAvMS0wKwYDVQQDDCRjY2Zn
+
+      LWRhdGFzb3VyY2VzLXR5cGUtbG9raS10bHNjYWNlcnQwHhcNMjYwMTAxMDAwMDAw
+
+      WhcNMzYwMTAxMDAwMDAwWjAvMS0wKwYDVQQDDCRjY2ZnLWRhdGFzb3VyY2VzLXR5
+
+      cGUtbG9raS10bHNjYWNlcnQwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIB
+
+      AQDMFUUI71PTgcQ5yPwBXr9NGsNwwFNY/Kf6BUTYflTPmdX1iEjopDxy/md99Mqk
+
+      1slFK0+VbvuCG7+p3cGh4LqYSsrAir1SqpT+0rQaaZt3tpA/sxh3obThiX/jokF/
+
+      u4oqHv2z+4RxOnsVVYePPLXdbpK6f+jJIMMlWXNiGJse8A+bRaI+lc4vjUzqm8OW
+
+      Wq0o62rw1u7koT7wBWdrUi8CUORJeYbUSW47XZ35/E+PN5SZCeQ5PPbFzr1GPzKw
+
+      eUkMUQwKfD1dKaPBLJvoc17htIDVblkK5pVLRD0Aac5ZlQqQ83r5hO/rPlJ+qsck
+
+      0ScSb69ZSp1BFPpDMVMdMfd1AgMBAAGjEzARMA8GA1UdEwEB/wQFMAMBAf8wDQYJ
+
+      KoZIhvcNAQELBQADggEBAK72UFSKxOcPUUzpsRZIl6fLTd1hml8vw6eZ1rOqBtxa
+
+      oIfxQVi55joM/FgZ5kli0FTnYeLqxUh8GyhWp/El5QyJ2+FvNyloFQd0kUYp+QWh
+
+      z9ydEH/yCrOCoAPYu6kjZb23FkZTM9D/fdXZj1NnZ0WSyAM7UX/+PIrEHEZb+999
+
+      atlAEqWIPlpIoz2MFBPHS0DORaFKvAW77cA/W3PsAgNISi49Qkx6f2QtRMJYMOUD
+
+      wW5TYpbtD56vYF9uWOXgMbq3D0Qb4zufgkroM16Su1hRsZ48Mn4NPFN2TJoYQmWq
+
+      vCyPE+UNkB4w8G/efWuVbRu9QNwLFnnPC/9SOB38v24=
+
+      -----END CERTIFICATE-----
+
+      '
+    tlsClientCert: '-----BEGIN CERTIFICATE-----
+
+      MIIC9DCCAdygAwIBAgIBATANBgkqhkiG9w0BAQsFADAzMTEwLwYDVQQDDChjY2Zn
+
+      LWRhdGFzb3VyY2VzLXR5cGUtbG9raS10bHNjbGllbnRjZXJ0MB4XDTI2MDEwMTAw
+
+      MDAwMFoXDTM2MDEwMTAwMDAwMFowMzExMC8GA1UEAwwoY2NmZy1kYXRhc291cmNl
+
+      cy10eXBlLWxva2ktdGxzY2xpZW50Y2VydDCCASIwDQYJKoZIhvcNAQEBBQADggEP
+
+      ADCCAQoCggEBANNyZGdHCoTKk69WLjHW4m41GrL/1l+up7O1BMKs5Q7OCt7gOG2P
+
+      58gIuA2gPhuoFkGv7FxfTNFO5DKVxVmY+JnA4cUlcf77bZp0oC0A3HL/6JUmnTz/
+
+      Xuym2dtNy8Vk9Rx1NXXBhLkAZp3bHtq3kDTq0VqVX+X1bmAaXT/gq8yLaJb0mDCf
+
+      IXGzz0xDvcPxBw8YyYKGSKb2adTQkNhupFMpfscvv0DKJsjNHVzjUWsUTPwEj32W
+
+      Y1Ah0izI8D+xCF+DUbPPu/aYfgTKZ6lOhkhsBuZSFS0WS44nuzVTb4m34lmsUcjL
+
+      53ebcQ5+mqh6dmhMLcp2t5Gq6823BIBe0wUCAwEAAaMTMBEwDwYDVR0TAQH/BAUw
+
+      AwEB/zANBgkqhkiG9w0BAQsFAAOCAQEAQDWn4ANXRaJVmudrgxSXtY3SSuUAK9hy
+
+      ZQXNa6Wqc291uSq32EilD6Cs3RHlDl7hWrnZEP4EdDYk75jMvpkBIwVRo10zufpk
+
+      NpPir5faT3Ekeu5trGnd43Zz29VmIAI4mOX8Phk2kr1MZD7yU/4QLys9yQveOjGW
+
+      s+MsOsIAI+DLCqpb2tZkvnnNbS1GGII5M+he/94rWRk0ZN0oxl6YIWulG00KBNV5
+
+      TbC03nHxSTrVahbvR+MpyfNbOFzbIF9V7wYwLAbe5/BlCUhJrKblsF9RnyUSdnn3
+
+      Zbgw9GN+CIgXG+XltbXCJI1v2PL+r7p/o+RMSPzaLPom2QoWi38kjA==
+
+      -----END CERTIFICATE-----
+
+      '
+    tlsClientKey: '-----BEGIN PRIVATE KEY-----
+
+      MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDTcmRnRwqEypOv
+
+      Vi4x1uJuNRqy/9ZfrqeztQTCrOUOzgre4Dhtj+fICLgNoD4bqBZBr+xcX0zRTuQy
+
+      lcVZmPiZwOHFJXH++22adKAtANxy/+iVJp08/17sptnbTcvFZPUcdTV1wYS5AGad
+
+      2x7at5A06tFalV/l9W5gGl0/4KvMi2iW9JgwnyFxs89MQ73D8QcPGMmChkim9mnU
+
+      0JDYbqRTKX7HL79AyibIzR1c41FrFEz8BI99lmNQIdIsyPA/sQhfg1Gzz7v2mH4E
+
+      ymepToZIbAbmUhUtFkuOJ7s1U2+Jt+JZrFHIy+d3m3EOfpqoenZoTC3KdreRquvN
+
+      twSAXtMFAgMBAAECggEAJduCjfoqcDWL5RXnPe2lC0nPPrKvGWD+Lh7wHAHUHgc2
+
+      a4qWF8mu3EHxYCErVYzN9VNP3IcEjCoVkdf+ZkkM44xk78UBSL+P81pDrmML1Twr
+
+      0n6AIwJu5qyF722ZmP03JHH40R1Fi9D+Tm+DsfGxLERJmPALJDNB4It/3Ba3865D
+
+      dkOwZpBOnsEE6JF5XG9ooQpNBIVZWpXIlMH86mRj8QoA9SrzL47cSfghQwckiEa7
+
+      S2AzObgPh3uCBBTdmhMzr49ac521UdcZM1leTqTDcl6BdB4u4aXGcTgS+z8a4doE
+
+      Lob/DKFbhFinCRjVfOB1idNAiXnj8p8eYybwM2+8SQKBgQDU02wxPmDeYFbpHrna
+
+      ZQ+uZt8l9ThKF97PolE6jmbiIjKsv8SdaqO+zTyqm7v3YzTRgsDPl3Z8gbfhOqkP
+
+      Rl9EiDn8CU6blfq052sq08mVpxziNksPsQ6hr8PQXagR0osMEkUQL2FRbTjZg9s7
+
+      oCUuJHyxbK2PvjDQqbV5ze/XyQKBgQD+V1p2RHlUH0u0FrLH7of1gOrLgkz6JdeP
+
+      JVWlSummEfZ6FErzAVpZ75wuVOii4Bl7e3UZLtdb1uI1rfmYniYTTh6cRfX5+OXv
+
+      VD3FkwuqepLJXj9SPegrDLmDeboql8QH6wN+lksEv6EpUe06DCWaKUYxHlvTIteA
+
+      LTYZAPd3XQKBgE6OEztB6QNrz+iQHM2Ny/H1qpwaHULL+MPvB8hzU2pYcRfuWKY5
+
+      /GKq4p+eiAzSI2bJul1lbKicQMDzo/8tXHCxT6XF0av/+d/YI2hVb+y7GCAvJhmO
+
+      ovXvKHm6eBTL/+Lew3sr4eHqTLeMwdkKTW7wrM3YbV/HNcFvQrrI1qRxAoGBAJCb
+
+      /hUsTYek25gjJ7dBShAuIlFfXoEDrxH2ekGm3D3ODMPQceTEqihkcfpt0G9610I8
+
+      KZIN7eiLvsYiir1ZffCQBBt6M6bS+3kd/pktR/6//mF7sqkCBdUkQP4d4dmBvLV7
+
+      y9rXfQPQKMOjjyvn6CFEwmH/Dtp2/uwjyJRi1lEJAoGAUxo+pTbriK3vQooe8aip
+
+      Qp2Eu+hC1p8O37ruN6CheUpfcSxn7+6mVblw7H8/YEc2f5TCsFupRo1xtTpIj3li
+
+      5LTl5pf2ve3LmBMbHSYA0KYcRjJmkfs99AqkhDhj305nB/uY8eK6shjoZwpz8tcJ
+
+      b0cm2s1QnKhss1nfaf7A6RE=
+
+      -----END PRIVATE KEY-----
+
+      '
+- name: ccfg-datasources-type-graphite-name
+  type: graphite
+  access: proxy
+  orgId: 1
+  uid: ccfg-ds-graphite
+  url: http://127.0.0.1:1/ccfg-datasources-type-graphite-url
+  user: ccfg-datasources-type-graphite-user
+  database: ccfg-datasources-type-graphite-database
+  basicAuth: true
+  basicAuthUser: ccfg-datasources-type-graphite-basicauthuser
+  withCredentials: true
+  isDefault: false
+  version: 1
+  editable: true
+  jsonData:
+    access: proxy
+    basicAuthUser: ccfg-datasources-type-graphite-jsondata-basicauthuser
+    serverName: ccfg-datasources-type-graphite-jsondata-servername
+    sigV4Region: ccfg-datasources-type-graphite-jsondata-sigv4region
+    sigV4AssumeRoleArn: ccfg-datasources-type-graphite-jsondata-sigv4assumerolearn
+    sigV4AuthType: keys
+    sigV4ExternalId: ccfg-datasources-type-graphite-jsondata-sigv4externalid
+    sigV4Profile: ccfg-datasources-type-graphite-jsondata-sigv4profile
+    httpHeaderName1: ccfg-datasources-type-graphite-jsondata-httpheadername1
+    timeout: 4060
+    dialTimeout: 4127
+    httpKeepAlive: 6668
+    httpTLSHandshakeTimeout: 7676
+    httpExpectContinueTimeout: 7749
+    httpMaxConnsPerHost: 6713
+    httpMaxIdleConns: 8223
+    httpMaxIdleConnsPerHost: 6113
+    httpIdleConnTimeout: 1378
+    url: http://127.0.0.1:1/ccfg-datasources-type-graphite-jsondata-url
+    basicAuth: true
+    sigV4Auth: false
+    tlsAuth: true
+    tlsAuthWithCACert: true
+    tlsSkipVerify: true
+    keepCookies:
+    - ccfg-datasources-type-graphite-jsondata-keepcookies
+  secureJsonData:
+    basicAuthPassword: ccfg-datasources-type-graphite-securejsondata-basicauthpassword
+    password: ccfg-datasources-type-graphite-securejsondata-password
+    sigV4AccessKey: ccfg-datasources-type-graphite-securejsondata-sigv4accesskey
+    sigV4SecretKey: ccfg-datasources-type-graphite-securejsondata-sigv4secretkey
+    sigV4SessionToken: ccfg-datasources-type-graphite-securejsondata-sigv4sessiontoken
+    httpHeaderValue1: ccfg-datasources-type-graphite-securejsondata-httpheadervalue1
+    secureSocksProxyPassword: ccfg-datasources-type-graphite-securejsondata-securesocksproxypassword
+    tlsCACert: '-----BEGIN CERTIFICATE-----
+
+      MIIC9DCCAdygAwIBAgIBATANBgkqhkiG9w0BAQsFADAzMTEwLwYDVQQDDChjY2Zn
+
+      LWRhdGFzb3VyY2VzLXR5cGUtZ3JhcGhpdGUtdGxzY2FjZXJ0MB4XDTI2MDEwMTAw
+
+      MDAwMFoXDTM2MDEwMTAwMDAwMFowMzExMC8GA1UEAwwoY2NmZy1kYXRhc291cmNl
+
+      cy10eXBlLWdyYXBoaXRlLXRsc2NhY2VydDCCASIwDQYJKoZIhvcNAQEBBQADggEP
+
+      ADCCAQoCggEBALMyPrx2wfASsH8SPqZlX6WhnoXtfojdbC4GVZv55RVE4JF3XuzV
+
+      KS+8JAsjyCDvt9un2g0zmVXGDykTJ9asyCqSzGisr6KU4meUijiKFYTkVPttGrgb
+
+      WrW/oBeQpp9Vswyixkn8CcZih/dfmx08Ok9CsVxjrvXolGzJ2IYrbV+MGv/6hGAU
+
+      28jkNIblyOHAsl23qzV1+5dYhH66PLSZ2izgHyU7H7zGCDEsaMYSs7o4KZolJlPS
+
+      9is3zrWlDcx9EOspXSOPuZUbfDH0Ebv1Qo6rJB3LiYBvIZ0jav9C7b+9mP6ncXo4
+
+      PV5hEHiNFZFecDPhysQd9ALmacydsM1Xx1ECAwEAAaMTMBEwDwYDVR0TAQH/BAUw
+
+      AwEB/zANBgkqhkiG9w0BAQsFAAOCAQEAcu5MCrqu5Qf0NRr1xMhwU2I1THpOZRFc
+
+      yTpFc/8tphtSwqt3Tm07cOSHsWh1p4tf2AsqHQbZI8BZF6/PIFoGXxhrJex+2bbI
+
+      WpuxSafAzVgszFPH+6OvoBgoOR++mDHI1mdoi7ZMYqfeuRKQGSm9B95CuCUIcn+y
+
+      i01urICozufNyHax8g/n0Yqaq+U2ClAzCR376o7sutvGi4Q5kEcqU9oRzLDlcCNn
+
+      5n74KW5VF2X7YlNB4Oj77yjrcmGO5xFLl13+5I72MUeUpUIe2sTEhwNYZBZCd8GR
+
+      18CmalIdJFCg0t6B/311jWga0HxMElBYab84GsnCztH5pEMTPkHReQ==
+
+      -----END CERTIFICATE-----
+
+      '
+    tlsClientCert: '-----BEGIN CERTIFICATE-----
+
+      MIIC/DCCAeSgAwIBAgIBATANBgkqhkiG9w0BAQsFADA3MTUwMwYDVQQDDCxjY2Zn
+
+      LWRhdGFzb3VyY2VzLXR5cGUtZ3JhcGhpdGUtdGxzY2xpZW50Y2VydDAeFw0yNjAx
+
+      MDEwMDAwMDBaFw0zNjAxMDEwMDAwMDBaMDcxNTAzBgNVBAMMLGNjZmctZGF0YXNv
+
+      dXJjZXMtdHlwZS1ncmFwaGl0ZS10bHNjbGllbnRjZXJ0MIIBIjANBgkqhkiG9w0B
+
+      AQEFAAOCAQ8AMIIBCgKCAQEA0dQXOU9Keic5GHNz8ggAjq7S/kCA7T7D933zQSW1
+
+      j+7G6oWjelfLFbR12xbrkjzAXxc9Z9wgaCFGRSR4rTHxsRCcqdWBZ3x0vMqHAGS2
+
+      xji3XAk6EY4Z/zCbmRM3xdbQbfDfSbbBhiVxgTaxPFGIfCBX1U9XBpdByinS4mfM
+
+      2L36gSliuN+ZaoAKVz6W67scDI5Qgmla7TP5LezXocmj/AHHoSATTjzEmrzZRBgA
+
+      RZndwRLP/xPExXqi1WWR6JjfVxVI+0eKQl3fjFAx/2dc13MEyq9w2w9sm27fAy3S
+
+      yyzfTV3sZGaHUg9FOkmc6HLukxYC55NkkFGpLInk01aMvwIDAQABoxMwETAPBgNV
+
+      HRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBAQBX2Huuf4q5MPWjvCI0Ob+h
+
+      WaKTVQWJ9MW+mrXIWdzrYaxSMFblFYbtR7DcFDHu8pm2lYpktAYuYobPYcJpCbhw
+
+      vYU6YRgCtRl1tRg8FiZSJjKINqPnIWpU97mF6v+RkhT6wpKHaG9IXrgOdhogeM4J
+
+      P9ROCFsI3U/BzG28ZexgHzeQ8oZiMjP0N+7a/VzHmIMpkjKPm/1yFPrYa3ea96XU
+
+      qGy3QXyl9ALAfdrj2yvie7y7/x14nwIPChwDYIhlKaypl4DimSaHmUCZZwQsyqAX
+
+      bjAG5I23p4t9DMZ5tEKHZ57cc2fVbWcq3o1yIqleenuRbE0i0beFXAz4/CFaB0lp
+
+      -----END CERTIFICATE-----
+
+      '
+    tlsClientKey: '-----BEGIN PRIVATE KEY-----
+
+      MIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQDR1Bc5T0p6JzkY
+
+      c3PyCACOrtL+QIDtPsP3ffNBJbWP7sbqhaN6V8sVtHXbFuuSPMBfFz1n3CBoIUZF
+
+      JHitMfGxEJyp1YFnfHS8yocAZLbGOLdcCToRjhn/MJuZEzfF1tBt8N9JtsGGJXGB
+
+      NrE8UYh8IFfVT1cGl0HKKdLiZ8zYvfqBKWK435lqgApXPpbruxwMjlCCaVrtM/kt
+
+      7NehyaP8AcehIBNOPMSavNlEGABFmd3BEs//E8TFeqLVZZHomN9XFUj7R4pCXd+M
+
+      UDH/Z1zXcwTKr3DbD2ybbt8DLdLLLN9NXexkZodSD0U6SZzocu6TFgLnk2SQUaks
+
+      ieTTVoy/AgMBAAECggEANITM8Uu+3Pc/S7buEOje1te8OOZFPtyEaUhtn+ND4AxI
+
+      Xn/njKI30y1xiE5i1R3+mm5zMLFArT+S2pCH4fXLxGFfjQTDGHdmsrBQfRE4TEH6
+
+      5v7qOWWjbSOp9nUAczTSw4nUIZusMZrin5BkaTARJNxlj58FrcEjNuoj/gY0GBV0
+
+      25zjyjrhk/qcPTCM03V0UOsX7ni+NMklWikHy5EMmAbHMFly8HsshWyiJ+c1nVGV
+
+      utf5WxZ+GGxQ6clCKkHJMLE358uUVYzND7co7LkqF+QGvyu+JJYzdJajP1UzAlf9
+
+      KFNtJMHL3NTEQGXs6bgG1YfeO6tsIgXDCzmWqhOLgQKBgQDc5ZanIhtisKkfdm8M
+
+      /k+5ERWmbBwtA4wn6zB3E+43LSzZqfY7SNIWtiOZAEFL0UffRrI6Tab12zIpDfqu
+
+      Hu8qW1s3aLL+Fo2EeWj3hOP8qXftWYdl24dMcO7XlJZUo2IdUzmq/Y/kiMRBfR6A
+
+      HwzXB0gewIs417mCiPH0C2UngQKBgQDzLDmrHU6JWTmZ8EWr3wqlW8GwcBsedEAu
+
+      SSrjD7R8B+QOfr37utD0uKAH4N9lvDFMPvfezOcK8FT8nyR5cAE4h7vGqVmrl7jv
+
+      w4iGxbwZoUF9cUoLYhi38Rklb5FopCzeFFHxmmspDd+aIq95NqkK72q7T1NFoOvI
+
+      5DW5JjvUPwKBgQDaCeD/ziG782asgKmy6J9mrF9zawkQwYyppnOrRkf/vJ6lpyc+
+
+      c220L0rJ7j+Fh+jqkgzAkf94dEl5zqufDTfD1nMeKUFsnnRHy9N5Znnn3pta8+E7
+
+      AEr3gA2xS6BroO3qxkiI6EoNKZaWkdr2Wi/BXBWrDSEfFYiuOWCiJFFPgQKBgQCf
+
+      p2WlZvRtUNt0qj/T+/htYLTmNnRXplONEBTMRz9kP3oH2ka5w4n1YlIPWiDSFqD3
+
+      QlBTQ4xdrjTeN04nPNZQWy153S42bsLJCEPW2HQLD8iDp6HJn3pDKlQsM/fwD/o1
+
+      RHoYeh3pMmagOC2lE7Igr9gPaqFtkZ28o7hx+xxE2QKBgFpFZJRtPwHDwsqkOYzo
+
+      ybE2wzBSYcvbBfVAXWeuEv34p/bKCELk5eCAumZHKHqUrGGluvspl1WktedH0HBr
+
+      zYI7e8urZPcExoEbs5OFUQvi7lCLdi1+ZjSFkeeJIhrDOu3WbkEELD5a8gGb6Zl8
+
+      krDeKczGCxzM811EMbk4d0oE
+
+      -----END PRIVATE KEY-----
+
+      '
+- name: ccfg-datasources-type-influxdb-name
+  type: influxdb
+  access: proxy
+  orgId: 1
+  uid: ccfg-ds-influxdb
+  url: http://127.0.0.1:1/ccfg-datasources-type-influxdb-url
+  user: ccfg-datasources-type-influxdb-user
+  database: ccfg-datasources-type-influxdb-database
+  basicAuth: true
+  basicAuthUser: ccfg-datasources-type-influxdb-basicauthuser
+  withCredentials: true
+  isDefault: false
+  version: 1
+  editable: true
+  jsonData:
+    access: proxy
+    basicAuthUser: ccfg-datasources-type-influxdb-jsondata-basicauthuser
+    serverName: ccfg-datasources-type-influxdb-jsondata-servername
+    sigV4Region: ccfg-datasources-type-influxdb-jsondata-sigv4region
+    sigV4AssumeRoleArn: ccfg-datasources-type-influxdb-jsondata-sigv4assumerolearn
+    sigV4AuthType: keys
+    sigV4ExternalId: ccfg-datasources-type-influxdb-jsondata-sigv4externalid
+    sigV4Profile: ccfg-datasources-type-influxdb-jsondata-sigv4profile
+    httpHeaderName1: ccfg-datasources-type-influxdb-jsondata-httpheadername1
+    timeout: 5374
+    dialTimeout: 2234
+    httpKeepAlive: 3531
+    httpTLSHandshakeTimeout: 1531
+    httpExpectContinueTimeout: 3923
+    httpMaxConnsPerHost: 2795
+    httpMaxIdleConns: 8493
+    httpMaxIdleConnsPerHost: 4955
+    httpIdleConnTimeout: 3148
+    url: http://127.0.0.1:1/ccfg-datasources-type-influxdb-jsondata-url
+    basicAuth: true
+    sigV4Auth: false
+    tlsAuth: true
+    tlsAuthWithCACert: true
+    tlsSkipVerify: true
+    keepCookies:
+    - ccfg-datasources-type-influxdb-jsondata-keepcookies
+    version: InfluxQL
+    httpMode: POST
+    dbName: ccfg-datasources-type-influxdb-jsondata-dbname
+    defaultBucket: ccfg-datasources-type-influxdb-jsondata-defaultbucket
+    organization: ccfg-datasources-type-influxdb-jsondata-organization
+    timeInterval: 19s
+  secureJsonData:
+    basicAuthPassword: ccfg-datasources-type-influxdb-securejsondata-basicauthpassword
+    password: ccfg-datasources-type-influxdb-securejsondata-password
+    sigV4AccessKey: ccfg-datasources-type-influxdb-securejsondata-sigv4accesskey
+    sigV4SecretKey: ccfg-datasources-type-influxdb-securejsondata-sigv4secretkey
+    sigV4SessionToken: ccfg-datasources-type-influxdb-securejsondata-sigv4sessiontoken
+    httpHeaderValue1: ccfg-datasources-type-influxdb-securejsondata-httpheadervalue1
+    secureSocksProxyPassword: ccfg-datasources-type-influxdb-securejsondata-securesocksproxypassword
+    tlsCACert: '-----BEGIN CERTIFICATE-----
+
+      MIIC9DCCAdygAwIBAgIBATANBgkqhkiG9w0BAQsFADAzMTEwLwYDVQQDDChjY2Zn
+
+      LWRhdGFzb3VyY2VzLXR5cGUtaW5mbHV4ZGItdGxzY2FjZXJ0MB4XDTI2MDEwMTAw
+
+      MDAwMFoXDTM2MDEwMTAwMDAwMFowMzExMC8GA1UEAwwoY2NmZy1kYXRhc291cmNl
+
+      cy10eXBlLWluZmx1eGRiLXRsc2NhY2VydDCCASIwDQYJKoZIhvcNAQEBBQADggEP
+
+      ADCCAQoCggEBANt6WfwaCuNFtNJ6BxAV185ln09NUf5pOQVLeHzqcb5GGKX6Z2nY
+
+      CSVPJJonjFDwOY/eyk9GbqQ961oEXpHERG0QSjK4I3bhmMLCfLz9B0EPlT/0oZAv
+
+      fvBE8KaTQ0ONZi9ypYZSE/nAlG6ExGevykc6y2dpu4rL5ohSBY6kTBnDZqKXaK2N
+
+      nhHbHC72lDBzUqvrN46PnS9OziALXyFv5PyuQ/Z33YoMMmSOvt2754fFBnHFAOAG
+
+      5/HeV6spMLWti1r0fxe5KgnNM6DgQzdOh79ktpaTQ+fxoqJ4TNZGK1XakCnQ/1RI
+
+      zXlgh7ERq85IFM37NFpmzoWYdy5jGikdVjECAwEAAaMTMBEwDwYDVR0TAQH/BAUw
+
+      AwEB/zANBgkqhkiG9w0BAQsFAAOCAQEAObMSl1s+GBqoWdk3PHE5KWRTqit8XBFu
+
+      VkgDzxN9fKi0Xc8qolDH1m765JtB3N1F6837GNP6Dj3L7r38wFcjNO9yZL3fd1i8
+
+      h9Z4xYVNuz1MmSnTe7TOPjnYEy69NQSQSpcsSzB0BexDSiirb8x+fEdmtRCe0VHU
+
+      J72bJyEiOH86odPwJiw+LHC3P0DV0icQC9ZXFsEWniVWGqGE7O3T32ZfnNdmnuwN
+
+      FhBCMci4iCJzYKNrcjGgSdCQYcYaCh6GH/GhNV5TjhLir7EXUZGOEgKAX1MJOPtU
+
+      KItyeRCJxeeC6YQm0yUEBtTYs1gPrZosp49njO5HBrKMNDmet1lxNw==
+
+      -----END CERTIFICATE-----
+
+      '
+    tlsClientCert: '-----BEGIN CERTIFICATE-----
+
+      MIIC/DCCAeSgAwIBAgIBATANBgkqhkiG9w0BAQsFADA3MTUwMwYDVQQDDCxjY2Zn
+
+      LWRhdGFzb3VyY2VzLXR5cGUtaW5mbHV4ZGItdGxzY2xpZW50Y2VydDAeFw0yNjAx
+
+      MDEwMDAwMDBaFw0zNjAxMDEwMDAwMDBaMDcxNTAzBgNVBAMMLGNjZmctZGF0YXNv
+
+      dXJjZXMtdHlwZS1pbmZsdXhkYi10bHNjbGllbnRjZXJ0MIIBIjANBgkqhkiG9w0B
+
+      AQEFAAOCAQ8AMIIBCgKCAQEAwpbitaSb77Igm28b3Fq4tV7KgVVQXeUTi6TDxfGH
+
+      yKe/nK3FEt6GcvzeJQfFLBrTccHxoS6h83iEsVKFBd9AxMqg8cM70RtRy7nFDTMK
+
+      rV1zqrfEPAytSt7FryLhlXweWgGCykjilj6eFP9xQdjCRDMxv6xhoWpVMp+uiGeb
+
+      gj9sSb4956OFp/aLMTnOZXxODj7d7J/+D/J1nYFuY9Ci6v5vR8zU/UnzxUog6tkT
+
+      KGbTDHsp7eenvoDWinu89PxW5b46MUq9PQFhQPlcYoo4YkTUi76IZTjR3Ri0Os6p
+
+      9wGERe/ubJG50hWZ1q2kDNYylux+sn8zMQH0JlXaKerP0wIDAQABoxMwETAPBgNV
+
+      HRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBAQCPe04FbnOECj7VHofHYX86
+
+      WIrrvYDjOmbMWSQmJWlqIKihoqziOALpKK3mK5UpR+VpUJN0FTBn+qAMkP8l4lfo
+
+      NsH53/xU3+rCAeU1M1EYd0/ZgXyfA8JPQdzuTXPimq3BVnvKbmN41SCuoBK3HMu8
+
+      DUx03iL4ORbLKCa3i7whKZp1iKt1m46IAYw0ezKFBpbLGFhraCyLHczv9LnzVqOM
+
+      nyTmVOnuIdoLGr/1vHmr+iq8qi87R5bA011VF2PKpXQPQZSwrqOzuugbF/+s5yt7
+
+      KiVyTsUhG3Aj6KpcN8J8KVWDIKgSjyIeTnxmOqk2Oiv5E5YpT9LtqQyD2ZnoIV36
+
+      -----END CERTIFICATE-----
+
+      '
+    tlsClientKey: '-----BEGIN PRIVATE KEY-----
+
+      MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDCluK1pJvvsiCb
+
+      bxvcWri1XsqBVVBd5ROLpMPF8YfIp7+crcUS3oZy/N4lB8UsGtNxwfGhLqHzeISx
+
+      UoUF30DEyqDxwzvRG1HLucUNMwqtXXOqt8Q8DK1K3sWvIuGVfB5aAYLKSOKWPp4U
+
+      /3FB2MJEMzG/rGGhalUyn66IZ5uCP2xJvj3no4Wn9osxOc5lfE4OPt3sn/4P8nWd
+
+      gW5j0KLq/m9HzNT9SfPFSiDq2RMoZtMMeynt56e+gNaKe7z0/FblvjoxSr09AWFA
+
+      +VxiijhiRNSLvohlONHdGLQ6zqn3AYRF7+5skbnSFZnWraQM1jKW7H6yfzMxAfQm
+
+      Vdop6s/TAgMBAAECggEALl4m8pKhZ8oB1BfzQxxJFErcpVnvdxhNgoKF9gZ6TRmP
+
+      4qVTpw3oasEPrDJATSStSteknLxQcgQ/VkOsF/ydYedI16Mmf0rrwEhpiJ4nhq0U
+
+      kVMNyyNYLdWMtJFywJydXOQsRsh8WcHdCHLgCYk9rWOnkJ1ifESqvY/oVm+d0jig
+
+      42tTyQ+jVSkXE+NxCz2Uii5yqd23gfietZTlV6XYgbVBguLuNs+DZo/ez5t7MkYJ
+
+      7K2jrIGQRHWwDu13B1WzzCz0IHCkizTGqenXtSdsV1Qx4XhgoWPj5FGLS8X9F/0Q
+
+      we35Mzy+u1E5f+fwuNkB9RTwaCMcIm1uJ7hv2LjlDQKBgQDLnFnRc9C8RqUl1mPZ
+
+      kjvJdGoQg72CVfWZ0i3q5aBjer3muzbD4vZVQM3/5qifiIBt1URdN5Ny4Tj4O1lC
+
+      +x4Ga56r8ZF5ZaQ5dtA98Bqr8qY31+n9QPrCfGOVUa34S+3O88SDSwLoi6VY8udF
+
+      PomQdDoyWKgTtV9Q26NYcIoMpQKBgQD0qE6TpDuhGQ0Q+xe1nov4UHC7/sqstrLo
+
+      O7CT1gCTHYEorEAEy8a3917FdlhBwulReZzOmFN0xZPKudPdbU211AjH68NQase4
+
+      P8mztF/FPdVtNaAJDRp9styVto8giLCzAF+UIFZm2e86Un5e28dcs61ZB5SUZYld
+
+      6AKqwMRpFwKBgQCZTiruotY6vLJiL+9UhV+Qyp+Fubu55AEdhXxfTfAalvNfQ/zz
+
+      NvOkszun/0Ndg0i36gkkatERgXUEqqMF5M/xo5x/+E5Ban9haQ1YZW2fo/71MxQS
+
+      RJfKUiAk8LAdsQXoefCvro4NDAA+Xf42S+UGKA0dlVVQKZMP7aAq2emHpQKBgHvG
+
+      eppvSEukZNvmbIRSBfZGnAJAUUE33SNor1jbt8a18pYlLu4+Ofbwi13TFauPdILn
+
+      x9Etd2toWfECOpGXru0CrL6YJGQW4ZvxiZYE9z7OnZ92tdRecLyPNNH5XkfTX7Hv
+
+      ymsiQRQfxcv32D8daasYq+aS0zSQegKsUk0Y4UVZAoGAJeTZmw7hkvDknLyu6Rlm
+
+      9vOIgr2F8YQDnV/FdlCcMiNT56Fjqx7yCw5VI+eidhWpgUbIDPf7W1/JnxJc+DKO
+
+      6qFXRgaqEEQPohOnbbtQgOH4o2mUZxvZdbS7WNry6jh+I0WJxIt2PHBTcfsPMgCF
+
+      zTpKzkEPAMmNpmCVorSNz8A=
+
+      -----END PRIVATE KEY-----
+
+      '
+    token: ccfg-datasources-type-influxdb-securejsondata-token
+- name: ccfg-datasources-type-opentsdb-name
+  type: opentsdb
+  access: proxy
+  orgId: 1
+  uid: ccfg-ds-opentsdb
+  url: http://127.0.0.1:1/ccfg-datasources-type-opentsdb-url
+  user: ccfg-datasources-type-opentsdb-user
+  database: ccfg-datasources-type-opentsdb-database
+  basicAuth: true
+  basicAuthUser: ccfg-datasources-type-opentsdb-basicauthuser
+  withCredentials: true
+  isDefault: false
+  version: 1
+  editable: true
+  jsonData:
+    access: proxy
+    basicAuthUser: ccfg-datasources-type-opentsdb-jsondata-basicauthuser
+    serverName: ccfg-datasources-type-opentsdb-jsondata-servername
+    sigV4Region: ccfg-datasources-type-opentsdb-jsondata-sigv4region
+    sigV4AssumeRoleArn: ccfg-datasources-type-opentsdb-jsondata-sigv4assumerolearn
+    sigV4AuthType: keys
+    sigV4ExternalId: ccfg-datasources-type-opentsdb-jsondata-sigv4externalid
+    sigV4Profile: ccfg-datasources-type-opentsdb-jsondata-sigv4profile
+    httpHeaderName1: ccfg-datasources-type-opentsdb-jsondata-httpheadername1
+    timeout: 3806
+    dialTimeout: 3900
+    httpKeepAlive: 3420
+    httpTLSHandshakeTimeout: 6358
+    httpExpectContinueTimeout: 1271
+    httpMaxConnsPerHost: 4435
+    httpMaxIdleConns: 8363
+    httpMaxIdleConnsPerHost: 7418
+    httpIdleConnTimeout: 5002
+    url: http://127.0.0.1:1/ccfg-datasources-type-opentsdb-jsondata-url
+    basicAuth: true
+    sigV4Auth: false
+    tlsAuth: true
+    tlsAuthWithCACert: true
+    tlsSkipVerify: true
+    keepCookies:
+    - ccfg-datasources-type-opentsdb-jsondata-keepcookies
+  secureJsonData:
+    basicAuthPassword: ccfg-datasources-type-opentsdb-securejsondata-basicauthpassword
+    password: ccfg-datasources-type-opentsdb-securejsondata-password
+    sigV4AccessKey: ccfg-datasources-type-opentsdb-securejsondata-sigv4accesskey
+    sigV4SecretKey: ccfg-datasources-type-opentsdb-securejsondata-sigv4secretkey
+    sigV4SessionToken: ccfg-datasources-type-opentsdb-securejsondata-sigv4sessiontoken
+    httpHeaderValue1: ccfg-datasources-type-opentsdb-securejsondata-httpheadervalue1
+    secureSocksProxyPassword: ccfg-datasources-type-opentsdb-securejsondata-securesocksproxypassword
+    tlsCACert: '-----BEGIN CERTIFICATE-----
+
+      MIIC9DCCAdygAwIBAgIBATANBgkqhkiG9w0BAQsFADAzMTEwLwYDVQQDDChjY2Zn
+
+      LWRhdGFzb3VyY2VzLXR5cGUtb3BlbnRzZGItdGxzY2FjZXJ0MB4XDTI2MDEwMTAw
+
+      MDAwMFoXDTM2MDEwMTAwMDAwMFowMzExMC8GA1UEAwwoY2NmZy1kYXRhc291cmNl
+
+      cy10eXBlLW9wZW50c2RiLXRsc2NhY2VydDCCASIwDQYJKoZIhvcNAQEBBQADggEP
+
+      ADCCAQoCggEBAM4K9DtsuUeNgzxgVfDTBeYGZcu3BFA5HBjL/2Mix/n/UdVIJYbG
+
+      A4NDf4oRMHjorGU8xuHXSinXBqeD4iM+DAcznEwaJ2hiCgq7WNkck4egtUrpdsVY
+
+      pUXs8ZQ23r1bZZazk9RiEuyP0GRQX9+u7ZoIsyHHD3ZCfd+apTL50x8r3qn151mJ
+
+      k83SGicL2LTZAvhUmvHoTgb3/bFzONk6xRByxqc6MZVD180Mv03adBqH+tIpKvS1
+
+      DM+wI2E/13/wHUdBMuoOqqWd0xDqsFa0Ox5yEYTG/tbS/4MSqHH3Cl8fzlKthgKu
+
+      gfXF+Cg7c/EGzuz88CJ97puDuhNh7A0VrBECAwEAAaMTMBEwDwYDVR0TAQH/BAUw
+
+      AwEB/zANBgkqhkiG9w0BAQsFAAOCAQEAttm9NsezAUN2YFMezHKpKD26TjF4drgq
+
+      QhNd+tc0818PmkiMUX9PB6vu00WuEhGuYMn8jhya6ryVMwckBKGkCFeNTYBXiE3u
+
+      Bb9Gl+JTWK+3alomMLo3kcu5L19IwVGGCvCJeQTZrCh/JK/aTuRHw4pvKDC400sl
+
+      4DCs67MQn13EM6iagEuxeMdvcJDN5kwY2vm+ot/aU8+DoFpuj/8UlhN33zZYzwox
+
+      qO/Grnvi9JVsS+XfijxCQg3HBLPZvxcfzZeIwT+FZmKxjJBVabEbgJMZAlDpxofS
+
+      oMPu+eq6z77wpoWs06aaWTamSUlp7SJKqxOOZ15MdBsPz0rG1tIOaA==
+
+      -----END CERTIFICATE-----
+
+      '
+    tlsClientCert: '-----BEGIN CERTIFICATE-----
+
+      MIIC/DCCAeSgAwIBAgIBATANBgkqhkiG9w0BAQsFADA3MTUwMwYDVQQDDCxjY2Zn
+
+      LWRhdGFzb3VyY2VzLXR5cGUtb3BlbnRzZGItdGxzY2xpZW50Y2VydDAeFw0yNjAx
+
+      MDEwMDAwMDBaFw0zNjAxMDEwMDAwMDBaMDcxNTAzBgNVBAMMLGNjZmctZGF0YXNv
+
+      dXJjZXMtdHlwZS1vcGVudHNkYi10bHNjbGllbnRjZXJ0MIIBIjANBgkqhkiG9w0B
+
+      AQEFAAOCAQ8AMIIBCgKCAQEAuDjHIwwgy8TLTXjfYqo3TYxlsIcwEBtTDqCyVtaQ
+
+      tXyr2/vnVcmu1gmNYkyUZHs8LDiOenm9S2SIulRfMEZAT5kvQ3OExmIu/ZXr/Zi8
+
+      2R4LesbjNXkT7LvyVBoeBPLoGB+roWXN1Ox35/LbFXIYHUAu+35d/dx1tlm02bj6
+
+      74UhKP7Fs8S2nVdQTy25uZh8tvX2RnACDhjLmJYPaZdhfxw7LKt1OAg3x25B33Cx
+
+      tNN13HTs5vlawz4rcDq5Ek4/po2ShhvNteUKlCftjxDavCgKeCcfK1tpOTxOBrEK
+
+      deiXWUpLWz4whOvwSAGvcRY6tTOlINoSEwRTTQYNq1GHgQIDAQABoxMwETAPBgNV
+
+      HRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBAQCSqwgWgfowaPHmQVezJ4Nf
+
+      1ZclxGx5wDpmNtAueDqIJF9KjNSrZRUvegBKH95bGPIFBS47SEN+59Lip4VFEMCa
+
+      zTR+VwWATS1pM0L7Xtq2XBy+DdgL/IwWBOkHnzC2Umot/DU1DO3qKuM2wbUJ6rxo
+
+      B8L+1o/Epy/zU+znsh1S3BqNNnXSW3URSUyUJZfdjVGWbSCHKinzqHfV/gTLyQr+
+
+      qkgjqvmthdAjF/6pvpF7lQvzYZWYMt1/8rCHVTKRLzxsxXBVrRqNdVlPocarXbVT
+
+      sS/XOYAQvHM45sG09waOD773GsAXhTRTXvTdBbMdGjpwZo4FihaTnkE74P0mzaVh
+
+      -----END CERTIFICATE-----
+
+      '
+    tlsClientKey: '-----BEGIN PRIVATE KEY-----
+
+      MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC4OMcjDCDLxMtN
+
+      eN9iqjdNjGWwhzAQG1MOoLJW1pC1fKvb++dVya7WCY1iTJRkezwsOI56eb1LZIi6
+
+      VF8wRkBPmS9Dc4TGYi79lev9mLzZHgt6xuM1eRPsu/JUGh4E8ugYH6uhZc3U7Hfn
+
+      8tsVchgdQC77fl393HW2WbTZuPrvhSEo/sWzxLadV1BPLbm5mHy29fZGcAIOGMuY
+
+      lg9pl2F/HDssq3U4CDfHbkHfcLG003XcdOzm+VrDPitwOrkSTj+mjZKGG8215QqU
+
+      J+2PENq8KAp4Jx8rW2k5PE4GsQp16JdZSktbPjCE6/BIAa9xFjq1M6Ug2hITBFNN
+
+      Bg2rUYeBAgMBAAECggEAV9erDQkxcjiqgIyMaC2mJTI3Iw+zWVrOJgF2SHYTlpaW
+
+      FFVvn7aFycXQRvkhITCqJqPpPHlkS9jqYX7tzMUS0WHH6a/htf8HTR/54Xi9RAJR
+
+      kv/XQ54yZAXSrUuu2MlC5o3jdxhmJ4uCOXXSBc3btcbvIDjHdM90ybjIxbCw5xiS
+
+      evhT9v58Sc0iBAHxJNA1g/PBjzNVoPW2Wl5/7tWQitImS0uVju7sM+ABbS90+rWb
+
+      SaQVikyMsiKfWLSO5vGmFJafvvm7Q8NUrRh0ex/KhyGJ6TnFyG0p5Y6dPmMTR/CU
+
+      lclOAjteTEBNJLUVV5iZF/fAiTYJsisJTgGMKxBR6QKBgQDK18adg9NbrqxTo34o
+
+      pLXSBDeP0vlBFUAgzkgDUmNJGZLkZixAV2jElG/3IceqcF7Kw9NwxVl4Rbou7Pvj
+
+      g5u+4O9O1/rnV0RxPnoaXfsS0A3vDq1qOd0h4T6ZO7Kf9H/9afruDTaggfBeOV+g
+
+      1tzKIOhAxHN+J04zs6JbUC7hAwKBgQDof8J6vESf4+RZUBVNS3dAJtjEHEsulB93
+
+      0aeAW2Gl3osEc0iXeNvp/jgAi1qpkOHeI3c8vQ8O82ugq2MULl8I1tDOaCPtz+bE
+
+      niLb/k8P8FQZEBY/ZyOXMYRorloahuHKGcttASUAEKArTgmJuP531S9BrzvGfxiL
+
+      442GDHSUKwKBgAJLIEbFp80gk3g6oAGLozalr48jvoe62sfELVJESzUXYe7NLPDp
+
+      TBj06LMtoZlOvfOi9TAQOyu99hXzvgFbipZE6s/EZ2TYOsDhCPZlW6Jh0daDHvjV
+
+      gKeSaWfIIgPm+s99tEWexqBX98TI90jVRRfP+XBKCFhDz4GMJWjM5krLAoGBAL1d
+
+      IYdZxAL+WEQuJ8t2xb/oY/EGom1jk2XBys2OoC+63DtZsiw88dDZj79RwRwOtwh4
+
+      lmtQCO3CcUzBiscrJZhLbnJO+8R76pcFvZq0vKxcsAJhyd0GIkTIvfGM4DJu3YQA
+
+      EmHL5tjwsaPTwYz8sbXkWsMC+IqphdKaGfCuQF1VAoGAPl2GB2+SRa96b2L24pKJ
+
+      hQ4N+DcVxQXcTuftbjZjCF4br2rmCl9AHrEs8rE99fxDi0MlQWlz1VbEbvi1Y8hT
+
+      V56nMoEKuB0/8EFl1syQlewVN3tk47he0ABDIkz5ar57dc9T/auuY/xvvwAmxCQh
+
+      cAADneN9rZf5w33eG/J31PY=
+
+      -----END PRIVATE KEY-----
+
+      '
+- name: ccfg-datasources-type-tempo-name
+  type: tempo
+  access: proxy
+  orgId: 1
+  uid: ccfg-ds-tempo
+  url: http://127.0.0.1:1/ccfg-datasources-type-tempo-url
+  user: ccfg-datasources-type-tempo-user
+  database: ccfg-datasources-type-tempo-database
+  basicAuth: true
+  basicAuthUser: ccfg-datasources-type-tempo-basicauthuser
+  withCredentials: true
+  isDefault: false
+  version: 1
+  editable: true
+  jsonData:
+    access: proxy
+    basicAuthUser: ccfg-datasources-type-tempo-jsondata-basicauthuser
+    serverName: ccfg-datasources-type-tempo-jsondata-servername
+    sigV4Region: ccfg-datasources-type-tempo-jsondata-sigv4region
+    sigV4AssumeRoleArn: ccfg-datasources-type-tempo-jsondata-sigv4assumerolearn
+    sigV4AuthType: keys
+    sigV4ExternalId: ccfg-datasources-type-tempo-jsondata-sigv4externalid
+    sigV4Profile: ccfg-datasources-type-tempo-jsondata-sigv4profile
+    httpHeaderName1: ccfg-datasources-type-tempo-jsondata-httpheadername1
+    timeout: 6715
+    dialTimeout: 7619
+    httpKeepAlive: 6644
+    httpTLSHandshakeTimeout: 7726
+    httpExpectContinueTimeout: 4109
+    httpMaxConnsPerHost: 2973
+    httpMaxIdleConns: 3366
+    httpMaxIdleConnsPerHost: 5907
+    httpIdleConnTimeout: 3689
+    url: http://127.0.0.1:1/ccfg-datasources-type-tempo-jsondata-url
+    basicAuth: true
+    sigV4Auth: false
+    tlsAuth: true
+    tlsAuthWithCACert: true
+    tlsSkipVerify: true
+    keepCookies:
+    - ccfg-datasources-type-tempo-jsondata-keepcookies
+  secureJsonData:
+    basicAuthPassword: ccfg-datasources-type-tempo-securejsondata-basicauthpassword
+    password: ccfg-datasources-type-tempo-securejsondata-password
+    sigV4AccessKey: ccfg-datasources-type-tempo-securejsondata-sigv4accesskey
+    sigV4SecretKey: ccfg-datasources-type-tempo-securejsondata-sigv4secretkey
+    sigV4SessionToken: ccfg-datasources-type-tempo-securejsondata-sigv4sessiontoken
+    httpHeaderValue1: ccfg-datasources-type-tempo-securejsondata-httpheadervalue1
+    secureSocksProxyPassword: ccfg-datasources-type-tempo-securejsondata-securesocksproxypassword
+    tlsCACert: '-----BEGIN CERTIFICATE-----
+
+      MIIC7jCCAdagAwIBAgIBATANBgkqhkiG9w0BAQsFADAwMS4wLAYDVQQDDCVjY2Zn
+
+      LWRhdGFzb3VyY2VzLXR5cGUtdGVtcG8tdGxzY2FjZXJ0MB4XDTI2MDEwMTAwMDAw
+
+      MFoXDTM2MDEwMTAwMDAwMFowMDEuMCwGA1UEAwwlY2NmZy1kYXRhc291cmNlcy10
+
+      eXBlLXRlbXBvLXRsc2NhY2VydDCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoC
+
+      ggEBAJRoyOmyaepJKezb6GB1+6eu1DYrYN8HE1LET5hZ5KQQOvdwTSVPvxToWTd1
+
+      HIAxJ3seJxmVWWN+evtk8eGmLqXmotUSmgtkY5Llr/t+jqsyJtNZ7cgC0nnxU22A
+
+      MpYjLFlcOkioCAhuQenx8RZM/N8iK+0NBjeUGKdy4LbRk+YuZqI1QowVHnay+I2e
+
+      L5DgYE4T43mQzQlewsfIN3i+BBETtsXI++STbwe1tIaTRGX1gwp6ycM4oq92PJgf
+
+      mkFijBW8R7NRIv9hm7jQcaFNYhVrBQxX2jw0QRPQ6xnUydZlhOjCDQ1w16Q9uK6f
+
+      GAg8beV8Is30zeY5m1tJe5dflqcCAwEAAaMTMBEwDwYDVR0TAQH/BAUwAwEB/zAN
+
+      BgkqhkiG9w0BAQsFAAOCAQEAiQTiBS0fRbnWfZBBlg6sqdnyUQe9Un6Lq+Wl8N4S
+
+      1aeSuJjFPb5KVuEb8ocbZM6YVJTGCAV46E90tRFud9agPQQ+h0lSnh7L6Al4RpWg
+
+      wRDhGvMg1ZvHmjNNv8MLSxYAUIWGum9ee4QD0+znrNj6pKQQbGdpnAzzXAeGQWKw
+
+      wAAXWf7hRh0K0SgDW5xt4ia0aAxP42e3/ixy8eDzXMAKW2Xgg1UlVpZnE6FMzoKz
+
+      M3NzKKNcEeZL81ZnaaS2KI4haWJroNv1OoNy4s/ZkJDKTw01+4TzxxOanOswqKyq
+
+      QPFNzFlDqDeeC5gUD1DCe1gnhfO0nRgZdgctqnAtGM6qqg==
+
+      -----END CERTIFICATE-----
+
+      '
+    tlsClientCert: '-----BEGIN CERTIFICATE-----
+
+      MIIC9jCCAd6gAwIBAgIBATANBgkqhkiG9w0BAQsFADA0MTIwMAYDVQQDDCljY2Zn
+
+      LWRhdGFzb3VyY2VzLXR5cGUtdGVtcG8tdGxzY2xpZW50Y2VydDAeFw0yNjAxMDEw
+
+      MDAwMDBaFw0zNjAxMDEwMDAwMDBaMDQxMjAwBgNVBAMMKWNjZmctZGF0YXNvdXJj
+
+      ZXMtdHlwZS10ZW1wby10bHNjbGllbnRjZXJ0MIIBIjANBgkqhkiG9w0BAQEFAAOC
+
+      AQ8AMIIBCgKCAQEAxB+vHxOcYohSct+dTjNK4xRPYxQdgeytR4b4WINpJG/FA9e3
+
+      uPRBFTDEHl8++0jeEA8B5pNWVge/jSY5RXb9ClVvV4xrBwZ+cAd8BI0b4y6n7AWa
+
+      W+KHnOscAw4uoPfZ/I43EdItN3LrZGzgDnM82pTb9xZ+wFYkZVmNt6dLjTj7GiX/
+
+      vZeM8ALFlr8NaX7ijp72TEnDwjn6rYpjccbsMHEsYhpk0Etx8pUC1jVsacFBzcHs
+
+      I9QSISrk5ulQqzLOItc+y7z6mFsnR9jzOoQeoZeYZ7jOtpjhtTnyXktHSo8wlElu
+
+      JN62UQFvCTkC0VT8FHXQ1f7aLWE4k54H82w0xwIDAQABoxMwETAPBgNVHRMBAf8E
+
+      BTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBAQClEw4h2i7fOFDwppmlofvVBdpViHAx
+
+      FMnqMT7s1cngXAgmdbdnY9DKFowH5tNv5sJIF0Daah/8/eTJY1j56ClJHniL1OQF
+
+      aMzLJyv72rZNWOmF0PcuEu9p+8a3X6pc6OopSafPX+7aslPT7x3jcmcaUDLFcK/U
+
+      DmLqdC3najAEH+aZda8HRK1I4HbQTBGhgwwJrH8ZVga5vrqi9CEE/Iun5ZaBemK1
+
+      ea7tKbYE5QEHKXacoKqpHaKPS/lG3pdpW+hlcmnl4mJ4Pdi5wxsCvtR8dEgmUqyl
+
+      iqfnvqs79DnDJI/yeJkS1Xbfc58qtXfHYUndu1w510gI0511ckQs8lqz
+
+      -----END CERTIFICATE-----
+
+      '
+    tlsClientKey: '-----BEGIN PRIVATE KEY-----
+
+      MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDEH68fE5xiiFJy
+
+      351OM0rjFE9jFB2B7K1HhvhYg2kkb8UD17e49EEVMMQeXz77SN4QDwHmk1ZWB7+N
+
+      JjlFdv0KVW9XjGsHBn5wB3wEjRvjLqfsBZpb4oec6xwDDi6g99n8jjcR0i03cutk
+
+      bOAOczzalNv3Fn7AViRlWY23p0uNOPsaJf+9l4zwAsWWvw1pfuKOnvZMScPCOfqt
+
+      imNxxuwwcSxiGmTQS3HylQLWNWxpwUHNwewj1BIhKuTm6VCrMs4i1z7LvPqYWydH
+
+      2PM6hB6hl5hnuM62mOG1OfJeS0dKjzCUSW4k3rZRAW8JOQLRVPwUddDV/totYTiT
+
+      ngfzbDTHAgMBAAECggEAFxhaEXFIQawm9WMSzaIpp+r83ECCpwmdcCZbOWUkLQfC
+
+      bgzplCyjO2EWPzNdIc83YzG5OhNQn+niqzb8mIsGCkD8TxV4hwfDPOMMviZ1yb91
+
+      Q8x3HGnlKVvgXRW+9PKq51xB7OXQsE5mnNlbWyhD2sOb0ZGDFJgwSgUNNLrNIVCH
+
+      KtLAlU13gS6gqejVtRGBTeQmtF9kCj2DJayOxOLJzJW3sQVjm4CjL1tw8JuVtvGJ
+
+      IkUMaMyc6YJDIEyYbOjnokiPVjBKy6wAeXGAgnhbBRJ8TzYodANzR1pnslr+e6Vs
+
+      0+tp4IWKNU7wVlRPZ7ZoLjPYz1QzNNYDcXg9aW8WyQKBgQDaS3prB1ahdsDYcA0B
+
+      WYqXJ2XGAPhzVvL4K+xFSDV3uMXXiwYWd9ciDE7lfAk+lbMhKnblsPS+9f835juC
+
+      NMchcWN/9HZScj7dhKrpaD5US3NNdtcvP+Idcja6rHhzhY9hF0zp8LHys7Rw0pSd
+
+      l3OVUB5QsLc1nF4IQQHZwPXwaQKBgQDl/9l1wt+mtFkRifX6axoltRg6zwm3difm
+
+      Fr/SYl9LMJ2bGxP0Fv/GXwexYLkdCu3Mp4hvn6Lprf4ghRd3Z3dIeeq16NpA2rw8
+
+      UDEss7WtfxM2oi7wnJ2L9bvZA9EbkHV4Xmk1ikHevLFMY7NZEWrquBFGwNpsyaDx
+
+      R/S8P2pVrwKBgHSDfN/Llu2vmNbtV8O0q0hqeuPoeLP3YNAdgYqpNACm2tJlHea4
+
+      KFfAAgxy2+xPssCtDbEjdj7GxmZruK+SxAaRou4U6WKwH+XUffT+8uXDL9PU7p4F
+
+      lwbog1W34MKoMxM7gI4NLq3ARTtC6pgC0mqLzOJ8sA0pXPdC214CpEKhAoGBAIbG
+
+      FKR369xgw+yOHjB+gBTmeGtFlNkHiLvASuk6McL6mvAfvuKCc6DHYNek6PRGyi/p
+
+      X/6g2bL6/PYLZ0PVwkUbA9lSuEnWowTorNgX+nbPBvA1uzHNZFh2R3wUS31Oejdt
+
+      g1MXUB/4DCDKL3cayL7/20fNjHDA+elJE/UXZ/ULAoGAbxVz7OBtIMVyF1nQ+v5O
+
+      BBeG5xtqrav6TVBPMyDj03PkNlvg6LY/5ePjVapHJlMZY6HQvLDHS03tNECKh7ft
+
+      GOVpvu9z4EbI5Hzn61+LHzPZmDMuRvpRXmP2qQ87q+4SjCQIk7ATsqIFXBjcfCfP
+
+      ljXbRE09ONp1fYlhOHvDKKc=
+
+      -----END PRIVATE KEY-----
+
+      '
+- name: ccfg-datasources-type-jaeger-name
+  type: jaeger
+  access: proxy
+  orgId: 1
+  uid: ccfg-ds-jaeger
+  url: http://127.0.0.1:1/ccfg-datasources-type-jaeger-url
+  user: ccfg-datasources-type-jaeger-user
+  database: ccfg-datasources-type-jaeger-database
+  basicAuth: true
+  basicAuthUser: ccfg-datasources-type-jaeger-basicauthuser
+  withCredentials: true
+  isDefault: false
+  version: 1
+  editable: true
+  jsonData:
+    access: proxy
+    basicAuthUser: ccfg-datasources-type-jaeger-jsondata-basicauthuser
+    serverName: ccfg-datasources-type-jaeger-jsondata-servername
+    sigV4Region: ccfg-datasources-type-jaeger-jsondata-sigv4region
+    sigV4AssumeRoleArn: ccfg-datasources-type-jaeger-jsondata-sigv4assumerolearn
+    sigV4AuthType: keys
+    sigV4ExternalId: ccfg-datasources-type-jaeger-jsondata-sigv4externalid
+    sigV4Profile: ccfg-datasources-type-jaeger-jsondata-sigv4profile
+    httpHeaderName1: ccfg-datasources-type-jaeger-jsondata-httpheadername1
+    timeout: 3505
+    dialTimeout: 6513
+    httpKeepAlive: 6189
+    httpTLSHandshakeTimeout: 7524
+    httpExpectContinueTimeout: 2836
+    httpMaxConnsPerHost: 7048
+    httpMaxIdleConns: 7259
+    httpMaxIdleConnsPerHost: 8141
+    httpIdleConnTimeout: 7302
+    url: http://127.0.0.1:1/ccfg-datasources-type-jaeger-jsondata-url
+    basicAuth: true
+    sigV4Auth: false
+    tlsAuth: true
+    tlsAuthWithCACert: true
+    tlsSkipVerify: true
+    keepCookies:
+    - ccfg-datasources-type-jaeger-jsondata-keepcookies
+    traceIdTimeParams:
+      enabled: true
+  secureJsonData:
+    basicAuthPassword: ccfg-datasources-type-jaeger-securejsondata-basicauthpassword
+    password: ccfg-datasources-type-jaeger-securejsondata-password
+    sigV4AccessKey: ccfg-datasources-type-jaeger-securejsondata-sigv4accesskey
+    sigV4SecretKey: ccfg-datasources-type-jaeger-securejsondata-sigv4secretkey
+    sigV4SessionToken: ccfg-datasources-type-jaeger-securejsondata-sigv4sessiontoken
+    httpHeaderValue1: ccfg-datasources-type-jaeger-securejsondata-httpheadervalue1
+    secureSocksProxyPassword: ccfg-datasources-type-jaeger-securejsondata-securesocksproxypassword
+    tlsCACert: '-----BEGIN CERTIFICATE-----
+
+      MIIC8DCCAdigAwIBAgIBATANBgkqhkiG9w0BAQsFADAxMS8wLQYDVQQDDCZjY2Zn
+
+      LWRhdGFzb3VyY2VzLXR5cGUtamFlZ2VyLXRsc2NhY2VydDAeFw0yNjAxMDEwMDAw
+
+      MDBaFw0zNjAxMDEwMDAwMDBaMDExLzAtBgNVBAMMJmNjZmctZGF0YXNvdXJjZXMt
+
+      dHlwZS1qYWVnZXItdGxzY2FjZXJ0MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIB
+
+      CgKCAQEAuc5pYb58l/0/ERXebw7/ABWarmRyxI+IbfktKqSO2CXTnJliqRmfrT33
+
+      md718SdXoedo/RzivlJw+wG8ymWunXgDfV47u2yVtIHLlta89OqMd/u8qhLwoM6I
+
+      qUVoiTkqWLYi4YTW+s3DMlVMNKGArSM6L/5DSeNeN2b4YYgktfMjCZPSoW8NIKcU
+
+      z9dhA+UJOJ8R13uoagCI4PDf+1iA1u9Eqb6APp9oOsW/5ETFEN+od5P7q6O6DQMv
+
+      jnkCK2yiX7ye1OWFUMYzQ9m/zvn6ufTXe8O6K2Y2sW3O9VRNRDG6ccOkhQS7xgYK
+
+      VkUDPSlsCpuffrnuGueWTxnCag8zPwIDAQABoxMwETAPBgNVHRMBAf8EBTADAQH/
+
+      MA0GCSqGSIb3DQEBCwUAA4IBAQAXdUtMwZgJn/1EYSvYfpu0ZF2P//V98XbLH/ud
+
+      GKnKd3VTAz6+soju18yTHAsKa2xARFn2jHCGSrPS0n72DR+6uJehuGhdqGzH0T/Z
+
+      /wp04k8eDaIHeoWIAI31AxSI1kj79g8cRtqYmBdWJWB1+JyiijyMGzo3ChaGSRoO
+
+      +3AikrPdpyTSdse52DZRtCOwRGvB4/njQtsu4diXkmWutewx1JNmP+fq9mSVvA/W
+
+      4Jofx2Id0ZtVirXV/l2VpIQzR2odBqRVBDmBUNEUxTTmbHaO4RiMxxEyuXP2Kcf8
+
+      hFodXcYP8uTjHszWc+1dcy7rUjKMpQNH3OlOG39P/De20OMG
+
+      -----END CERTIFICATE-----
+
+      '
+    tlsClientCert: '-----BEGIN CERTIFICATE-----
+
+      MIIC+DCCAeCgAwIBAgIBATANBgkqhkiG9w0BAQsFADA1MTMwMQYDVQQDDCpjY2Zn
+
+      LWRhdGFzb3VyY2VzLXR5cGUtamFlZ2VyLXRsc2NsaWVudGNlcnQwHhcNMjYwMTAx
+
+      MDAwMDAwWhcNMzYwMTAxMDAwMDAwWjA1MTMwMQYDVQQDDCpjY2ZnLWRhdGFzb3Vy
+
+      Y2VzLXR5cGUtamFlZ2VyLXRsc2NsaWVudGNlcnQwggEiMA0GCSqGSIb3DQEBAQUA
+
+      A4IBDwAwggEKAoIBAQDYDnSVi/HIinQ8MW5mfjXdpjc+J2VcSFuoJqBnLdPDIHkH
+
+      zq2zcbdNFvYe/lXvQUnpIlesfuhJoc34cEiWNx6eLAj4JI+umCSXxFF+r6F/Z0yl
+
+      NTxTqFR7RAHYMJHhWi60aJlE3hx+rV5rEMEOeWGy8g1QA3VayIWvWS0smVDrrJe6
+
+      pAz4ef56EqKtT4JlUGb0Zx7+qsZkpOajpm2ri6ITE+ZKbsdO9jt0jRCTJqDJCj85
+
+      OjzkfVMfIWmXzMYN9qhDG3FeC60wyQpHFKO0hW/OE+ZCHLzbbhV3OZOrlmoFh4Em
+
+      Ftdv/AoT7XxUSHa+aMQ9QXjN8INKsc4LOpiGTNonAgMBAAGjEzARMA8GA1UdEwEB
+
+      /wQFMAMBAf8wDQYJKoZIhvcNAQELBQADggEBANIyeBQu3AjlcFdnr5thjAoxkif9
+
+      4PHO/iNeVX8w8AnSwdCoHOh4HVM2CZDI0/GCE7MwX/INK/zfGUNmMm3odn/v3hTN
+
+      SIwg+dQFdAETjSBancd7xHGwZaDhXHpv3AQ78lcGudbAW0bg7otCRAJ4ewTwPIcH
+
+      55TNw5KzMN9V9Z6waWYd/SUj8HLYybpoQ2eyaV6mfgE/tX6SnaGK/FK9Xvx0vKkk
+
+      OgzdLY3EPyU/c5jeHTdR1JTgZN9xok9q4LWoZJra6KesBD8/BDW2J9gvV2DHlUm+
+
+      4c9uDYcoCpztOC1M843hkoO46gdLAAtuk/Cy9FfpfKyJP1tDTIVMI8Ef7JE=
+
+      -----END CERTIFICATE-----
+
+      '
+    tlsClientKey: '-----BEGIN PRIVATE KEY-----
+
+      MIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQDYDnSVi/HIinQ8
+
+      MW5mfjXdpjc+J2VcSFuoJqBnLdPDIHkHzq2zcbdNFvYe/lXvQUnpIlesfuhJoc34
+
+      cEiWNx6eLAj4JI+umCSXxFF+r6F/Z0ylNTxTqFR7RAHYMJHhWi60aJlE3hx+rV5r
+
+      EMEOeWGy8g1QA3VayIWvWS0smVDrrJe6pAz4ef56EqKtT4JlUGb0Zx7+qsZkpOaj
+
+      pm2ri6ITE+ZKbsdO9jt0jRCTJqDJCj85OjzkfVMfIWmXzMYN9qhDG3FeC60wyQpH
+
+      FKO0hW/OE+ZCHLzbbhV3OZOrlmoFh4EmFtdv/AoT7XxUSHa+aMQ9QXjN8INKsc4L
+
+      OpiGTNonAgMBAAECggEAPMXwKEKpm5nKcUYMQls9BqBjCKInQkp+MbHPy8YZu1jO
+
+      gpIxzPhvMYmEaJptDLQmOKQ22igGafPQDpJy8IIHpEFJspcCLX/RRzlrHQIFIOOr
+
+      LQto8TU3skaiaC/dUPC/k3KarkL16/ITTXV0gIBHKYEpmnimkYc3B2hDqzhjCS9K
+
+      SvMXJGU5M+8vUbtJQtSgw4U8LzcArQxFzTBYtoeWZ5daPheiLC6DDz7LIHqc1JTo
+
+      XCQqMP/2nFkJaKirk+XktcfCm44Cpx7QflCXNDiC9DapBDIvIncmZqiw22iORoQa
+
+      c2rQXl7kk9EJN4g6CuKuK+NZjuZEsvZYXaEFtAvCBQKBgQDjcPp7wytwmChMqapz
+
+      fJpabICfMC/ShaakKjORUJLLXODRQc9/Wze69S/jKgabRglbm5sGZ+pW1FFQeEKc
+
+      3W3bZ4xFK3Pin0oV7sO5UjrTUgV7pB7ElUvEtMgh+AVPDTNR5Za9zkQWFy4LSWWz
+
+      wlk5XgHUjQZOE3Mr/RJZsa2yewKBgQDzL4PHhwbcd4PDV0HHtzZiZ/JHjtVi5Z/9
+
+      ZN9+RAM76vBWKhzH/GZvJGKjAkuhHq/4aSuc34txfoaqwq0asMuPfRKPJSYPjqK5
+
+      zzjutJb8xFuAAxf3+SsWQ2AyPk5gMFY59yqYB1cM3rHcD9EDVd8v539HkXgHDVxf
+
+      2zbbXSqNRQKBgQDCPWCOhfX5aNkx78yUaJviEbwfN6X/4wiYNzpnJirX5vBRhiTR
+
+      nXORBYjqNqABx+SCCfhxlhm6IgV39dzd3vXNZTeUczG7H1LEPG+HO8TlaK0qFNX6
+
+      CY715XbuG8Vc5+cmUC9W1muregxmsz5aMObGaZSik/YIg+/eZ3lehLHVNQKBgG97
+
+      rNHfmMmhEIqQidtgplHejTc4x6Ia2olzoPFlhIYHYj5d9+vGTb9N0tofx0QJqWob
+
+      7J5x7J8O/fVyYaEGw4r4L3Xn9dbT8M11rgfgSgd+jOPWhzpqw9Hk+UiPP6bhAeZ4
+
+      5NHlK4b+4FKd/Zel2jc/zR2mFnxFJ7/Z4wAVadhxAoGBAKAQcibs6ApFqDWE4nPo
+
+      Dxju+KDQGoklM4NThOmHu+/Yztt+RrKMwcpJwleZBNAuRtGY5i9MDVdUJeiIrcBT
+
+      hjhQveoTxvyhcuhvjnTffPUXGPG1e75DmLfr5bRLhusGildjK/Mtii/WIy7ZmoZS
+
+      GIVp7gni+LfLpG7ChLfXQgVC
+
+      -----END PRIVATE KEY-----
+
+      '
+- name: ccfg-datasources-type-parca-name
+  type: parca
+  access: proxy
+  orgId: 1
+  uid: ccfg-ds-parca
+  url: http://127.0.0.1:1/ccfg-datasources-type-parca-url
+  user: ccfg-datasources-type-parca-user
+  database: ccfg-datasources-type-parca-database
+  basicAuth: true
+  basicAuthUser: ccfg-datasources-type-parca-basicauthuser
+  withCredentials: true
+  isDefault: false
+  version: 1
+  editable: true
+  jsonData:
+    access: proxy
+    basicAuthUser: ccfg-datasources-type-parca-jsondata-basicauthuser
+    serverName: ccfg-datasources-type-parca-jsondata-servername
+    sigV4Region: ccfg-datasources-type-parca-jsondata-sigv4region
+    sigV4AssumeRoleArn: ccfg-datasources-type-parca-jsondata-sigv4assumerolearn
+    sigV4AuthType: keys
+    sigV4ExternalId: ccfg-datasources-type-parca-jsondata-sigv4externalid
+    sigV4Profile: ccfg-datasources-type-parca-jsondata-sigv4profile
+    httpHeaderName1: ccfg-datasources-type-parca-jsondata-httpheadername1
+    timeout: 2077
+    dialTimeout: 7544
+    httpKeepAlive: 3844
+    httpTLSHandshakeTimeout: 1724
+    httpExpectContinueTimeout: 5595
+    httpMaxConnsPerHost: 3541
+    httpMaxIdleConns: 4470
+    httpMaxIdleConnsPerHost: 7280
+    httpIdleConnTimeout: 3971
+    url: http://127.0.0.1:1/ccfg-datasources-type-parca-jsondata-url
+    basicAuth: true
+    sigV4Auth: false
+    tlsAuth: true
+    tlsAuthWithCACert: true
+    tlsSkipVerify: true
+    keepCookies:
+    - ccfg-datasources-type-parca-jsondata-keepcookies
+  secureJsonData:
+    basicAuthPassword: ccfg-datasources-type-parca-securejsondata-basicauthpassword
+    password: ccfg-datasources-type-parca-securejsondata-password
+    sigV4AccessKey: ccfg-datasources-type-parca-securejsondata-sigv4accesskey
+    sigV4SecretKey: ccfg-datasources-type-parca-securejsondata-sigv4secretkey
+    sigV4SessionToken: ccfg-datasources-type-parca-securejsondata-sigv4sessiontoken
+    httpHeaderValue1: ccfg-datasources-type-parca-securejsondata-httpheadervalue1
+    secureSocksProxyPassword: ccfg-datasources-type-parca-securejsondata-securesocksproxypassword
+    tlsCACert: '-----BEGIN CERTIFICATE-----
+
+      MIIC7jCCAdagAwIBAgIBATANBgkqhkiG9w0BAQsFADAwMS4wLAYDVQQDDCVjY2Zn
+
+      LWRhdGFzb3VyY2VzLXR5cGUtcGFyY2EtdGxzY2FjZXJ0MB4XDTI2MDEwMTAwMDAw
+
+      MFoXDTM2MDEwMTAwMDAwMFowMDEuMCwGA1UEAwwlY2NmZy1kYXRhc291cmNlcy10
+
+      eXBlLXBhcmNhLXRsc2NhY2VydDCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoC
+
+      ggEBALU6xpQCwJShgG7YbcTmmr5vlclQS84O2xBzGcYsR9aNTVsAw9JiEe1fXbbL
+
+      n0Jbt/cRVwg0YRex7uy++vYpHyDsF/DQovDEaK6nxS3mcoMVVsD2r+xqnUVdqGcM
+
+      GKb52KP9eNUc4oicJAr5etZQ4ZDLjjbrPpI+DL8tilBkXdf899UCKmLB6q/WzVIy
+
+      mXhZdr1wX8XCGbjMmGYgST3/rMlyDsq1RkpQCLVQqnZqTmvBFdHJg3kHW2UERB3d
+
+      EKDlt4fc19S15Gp38B42ayYdzl9WmsfjhyBo+Qvag8QdO2yr7WbHXgMdJtFoDlOz
+
+      huDrvt/UZNjnVhFtx3RJDyNYukcCAwEAAaMTMBEwDwYDVR0TAQH/BAUwAwEB/zAN
+
+      BgkqhkiG9w0BAQsFAAOCAQEAitj7jfG160G7ahKzkhFGksDyU3EBsPIaUAZmPu3n
+
+      1XBTitL7Nfz4rTVIIMOlE5mloIYLVNk/nA5Z8WZV5aPdu2piIcFo/wPMJC6yIuHf
+
+      0NXFtyQQfoOd+usdVIZWkNo4S7S9eGQln7r2RwtaiE5m82Aj+kw/D2cTTXOKhLuu
+
+      TThA02RGUvA/Lj6v5V4kbPiQT3bnUzT96wUKRp59wo7e5/PWmaTWF0j2lctmd1W1
+
+      UICgqFLpzO40gwDDV2kXbU76N7QmjWc/FVJoHOiUEQ4Js/eYL8Zinb9dG2QU4trb
+
+      Deu7JSPw7J8LJeOxaxUKmwG2ikTbRlRftRj1dYmTxD9U5w==
+
+      -----END CERTIFICATE-----
+
+      '
+    tlsClientCert: '-----BEGIN CERTIFICATE-----
+
+      MIIC9jCCAd6gAwIBAgIBATANBgkqhkiG9w0BAQsFADA0MTIwMAYDVQQDDCljY2Zn
+
+      LWRhdGFzb3VyY2VzLXR5cGUtcGFyY2EtdGxzY2xpZW50Y2VydDAeFw0yNjAxMDEw
+
+      MDAwMDBaFw0zNjAxMDEwMDAwMDBaMDQxMjAwBgNVBAMMKWNjZmctZGF0YXNvdXJj
+
+      ZXMtdHlwZS1wYXJjYS10bHNjbGllbnRjZXJ0MIIBIjANBgkqhkiG9w0BAQEFAAOC
+
+      AQ8AMIIBCgKCAQEAoGZ9JjROAbzhmY+JbyLlhF8r6MIWvtBARRbGybcIEoB6FIRx
+
+      E7kDFmw37tsLECy03MB43osyn/dBoquLJYD2RgmhEbsKYMy0dFie8PyiiriGBxji
+
+      5ov5hperyviwCdnmbNJw9Wm9fx5q78boE2i5yKgonehAvji8XRYzPZTRPXwdxORu
+
+      KtiAODOeVwTD95xNhvjaRfjhN6Cyu9ybK/2WYgMx13cmJCg5EgvVsIZehng6gWWA
+
+      J1we7giN+YyirFoDiytO4Kfwnw8Lkfdt27t3HH4hqUYHxQ2/LbtV/ZW+LP9BKO/y
+
+      Clm4fbtCQbJtIx9pXfLnIqzxY3KSsvIvJc1qswIDAQABoxMwETAPBgNVHRMBAf8E
+
+      BTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBAQCVL42CW/s7bG0yNsclXRMbAirULulA
+
+      8TdNhuY8+feFYi4t788PKqjZfuVVErFESAd2yPIr9FwN4CBxKJtlk2HzZBolKxWn
+
+      HWWk5dpROzpfeaP0kQT9R6/NzisH+bsj/HwhTTED/5nOnhoQ8CDRg8zlabcSwm/a
+
+      xO1bwit5lQyYp0TwUlTxJGse2xvn77o1bR24YbVeAeLNpRAxMIkqARJDPhJ5MM9x
+
+      7BchB4MPpR1O5mFY894fQ9yYO8i2cswwY6RNuJS0/+/DC7rlEc0sN3NL2XZssOWD
+
+      cgL/wyvBBNgm5Me6d0Znga4mZXuZDHY8fTswex8cPhl3mJvyUceLhMbR
+
+      -----END CERTIFICATE-----
+
+      '
+    tlsClientKey: '-----BEGIN PRIVATE KEY-----
+
+      MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQCgZn0mNE4BvOGZ
+
+      j4lvIuWEXyvowha+0EBFFsbJtwgSgHoUhHETuQMWbDfu2wsQLLTcwHjeizKf90Gi
+
+      q4slgPZGCaERuwpgzLR0WJ7w/KKKuIYHGOLmi/mGl6vK+LAJ2eZs0nD1ab1/Hmrv
+
+      xugTaLnIqCid6EC+OLxdFjM9lNE9fB3E5G4q2IA4M55XBMP3nE2G+NpF+OE3oLK7
+
+      3Jsr/ZZiAzHXdyYkKDkSC9Wwhl6GeDqBZYAnXB7uCI35jKKsWgOLK07gp/CfDwuR
+
+      923bu3ccfiGpRgfFDb8tu1X9lb4s/0Eo7/IKWbh9u0JBsm0jH2ld8ucirPFjcpKy
+
+      8i8lzWqzAgMBAAECggEAEraiVzi2+SDuORoz8JFjsaPg3ZD3Ul+9f9H+cz41ZOM0
+
+      WvxwrNpi79TEWcuYaNSubSrPbzdSOrOAJthYrZF0KgupjQYDWfPIAeLs+DShSgnp
+
+      KR7QKhGelQNQ+ac18pBHf961awxhHVmRJFRScyE+u5hS1Mlp9EduQnX6mG6qUr/e
+
+      1l8WWlmsSnvVN+kH3M9WsyGkHGz+6oDNMzIYbzgDpGc/7ytnMC4lArOnAJJ3ZUXC
+
+      ELzo/0hIAiVvpghBBkc9EEWLKhhxd2fF7dF4pJ+fzxoLYLMUXku1wNrU9ODUk5Pe
+
+      T4Vbdhybm3Thn9HQxQDWMpwcN01QpBPB7WPMB6GTgQKBgQC77o0/sDT4/GEsoDni
+
+      cx+B/IbjAuMxRbYywptMtF7v/85A2WVwWb0+vtYt+NesNVXxwOcFd+rQHcT0pNF/
+
+      6HDTiwmHy5mFE/qn9kplpXEuAinshddKpVuEZPGk783e2tH8nt8ZjaRumzTKJTkY
+
+      axj+69/XZvFne86rM4Fo59HEIQKBgQDafyg3VkbllFfYPkAkFY5sPI4/6jAGnK5x
+
+      pMVv56JN2Cp73CQc7YdltJ5lNzKuk2OHR2RfW6ECZPDW40x6M4eTyr30XITke9Zn
+
+      TgTOJuE0uMTBq0kR2mMCt6AuSNlvWFKR5vRrn3Wu3PNy7n0x8AT4KHjAM2lPVRyS
+
+      WWoqGnBUUwKBgHaGdFUnl7E000Cm6Pr16ng7wQKpjopD0i5faDzPQVUSO43QzlY2
+
+      ctGA4GnsGHHGzaaEJ+/d+p05OT+mN275NTdl6CPZ97/jouGNxswmtKP0v2Yp32d3
+
+      tKliVLjWeTvFPEycEk72cy9C+d9H7KOG4CPetbUPes7uWaDGAicclcKhAoGAZfSR
+
+      2oiK2pQHDaO2oF/iroTvR8nKkTtJd0QQ0TAAH1zwLg3CWDFKTd4jT02be7TQ644X
+
+      uxtxnUFm1I8J37ft2rvvOXh2lntmx5uzSFMCIWzaexinJwqFyv3OY+qgc4F+PhDM
+
+      GvA0pNz7SLUafFPorbeM6PrUeC1aALxyeqUNp3sCgYEApMzgpI/5oU0xoqziBU6/
+
+      Zlg6Eu09J7SMSLdr8fTDd+YDWXM5wMX4B1n+dJtf7AvQvXgKoJNot5cyRzMVXvgK
+
+      sWWcG95Ql9cDDnaEfLxG1Y6zTq9Q3BZQNXcsd9p2f0lj0h/ybxK0S5Elr0O2gL96
+
+      HuVjGMeMKUgGvSs2dm0xfRw=
+
+      -----END PRIVATE KEY-----
+
+      '
+- name: ccfg-datasources-type-grafana-pyroscope-datasource-name
+  type: grafana-pyroscope-datasource
+  access: proxy
+  orgId: 1
+  uid: ccfg-ds-grafanapyroscopedatasource
+  url: http://127.0.0.1:1/ccfg-datasources-type-grafana-pyroscope-datasource-url
+  user: ccfg-datasources-type-grafana-pyroscope-datasource-user
+  database: ccfg-datasources-type-grafana-pyroscope-datasource-database
+  basicAuth: true
+  basicAuthUser: ccfg-datasources-type-grafana-pyroscope-datasource-basicauthuser
+  withCredentials: true
+  isDefault: false
+  version: 1
+  editable: true
+  jsonData:
+    access: proxy
+    basicAuthUser: ccfg-datasources-type-grafana-pyroscope-datasource-jsondata-basicauthuser
+    serverName: ccfg-datasources-type-grafana-pyroscope-datasource-jsondata-servername
+    sigV4Region: ccfg-datasources-type-grafana-pyroscope-datasource-jsondata-sigv4region
+    sigV4AssumeRoleArn: ccfg-datasources-type-grafana-pyroscope-datasource-jsondata-sigv4assumerolearn
+    sigV4AuthType: keys
+    sigV4ExternalId: ccfg-datasources-type-grafana-pyroscope-datasource-jsondata-sigv4externalid
+    sigV4Profile: ccfg-datasources-type-grafana-pyroscope-datasource-jsondata-sigv4profile
+    httpHeaderName1: ccfg-datasources-type-grafana-pyroscope-datasource-jsondata-httpheadername1
+    timeout: 2236
+    dialTimeout: 2733
+    httpKeepAlive: 5111
+    httpTLSHandshakeTimeout: 2804
+    httpExpectContinueTimeout: 5065
+    httpMaxConnsPerHost: 8169
+    httpMaxIdleConns: 7919
+    httpMaxIdleConnsPerHost: 1256
+    httpIdleConnTimeout: 3955
+    url: http://127.0.0.1:1/ccfg-datasources-type-grafana-pyroscope-datasource-jsondata-url
+    basicAuth: true
+    sigV4Auth: false
+    tlsAuth: true
+    tlsAuthWithCACert: true
+    tlsSkipVerify: true
+    keepCookies:
+    - ccfg-datasources-type-grafana-pyroscope-datasource-jsondata-keepcookies
+    minStep: 23s
+  secureJsonData:
+    basicAuthPassword: ccfg-datasources-type-grafana-pyroscope-datasource-securejsondata-basicauthpassword
+    password: ccfg-datasources-type-grafana-pyroscope-datasource-securejsondata-password
+    sigV4AccessKey: ccfg-datasources-type-grafana-pyroscope-datasource-securejsondata-sigv4accesskey
+    sigV4SecretKey: ccfg-datasources-type-grafana-pyroscope-datasource-securejsondata-sigv4secretkey
+    sigV4SessionToken: ccfg-datasources-type-grafana-pyroscope-datasource-securejsondata-sigv4sessiontoken
+    httpHeaderValue1: ccfg-datasources-type-grafana-pyroscope-datasource-securejsondata-httpheadervalue1
+    secureSocksProxyPassword: ccfg-datasources-type-grafana-pyroscope-datasource-securejsondata-securesocksproxypassword
+    tlsCACert: '-----BEGIN CERTIFICATE-----
+
+      MIIDHDCCAgSgAwIBAgIBATANBgkqhkiG9w0BAQsFADBHMUUwQwYDVQQDDDxjY2Zn
+
+      LWRhdGFzb3VyY2VzLXR5cGUtZ3JhZmFuYS1weXJvc2NvcGUtZGF0YXNvdXJjZS10
+
+      bHNjYWNlcnQwHhcNMjYwMTAxMDAwMDAwWhcNMzYwMTAxMDAwMDAwWjBHMUUwQwYD
+
+      VQQDDDxjY2ZnLWRhdGFzb3VyY2VzLXR5cGUtZ3JhZmFuYS1weXJvc2NvcGUtZGF0
+
+      YXNvdXJjZS10bHNjYWNlcnQwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIB
+
+      AQCmd1owdoLwYRSkTDU70p2orLNkrmXVCT9L5e7XACHJeLZa+EMjn9mVbawv6FHf
+
+      Aby1bs5pfXP/laWP6zHW5NHbVayQL8YQqSuxUAbgzLG5iP9XPChz4EW9ffKLvuHg
+
+      18M+gKOwAZj3MUuXnde9Ac1AsHgPs1C+uOpHbuXgUZEAapy4QaGK0jO/F2GANSn+
+
+      LPm0f7cksSAkVG13UI+GX5xKLPmxHl9su3Z95JX1aD+1v5rXWr8NcmfAHfCxOmFU
+
+      GC5DOdZ9Ntm45bqK8+EYq8uJBo/ZHv1fWo0zrj0FPiM75ci5pUn60e2eczgZo3Ui
+
+      iavqQfYYTu/JD/GBGTtfmgOBAgMBAAGjEzARMA8GA1UdEwEB/wQFMAMBAf8wDQYJ
+
+      KoZIhvcNAQELBQADggEBABdbRf22SXlOPWHA7NDosuwyZUQsOp1/V3SOH2wb/0yY
+
+      BouSqvn0M4zzm7x1bR+v6kKZE2iRIBK9HVqCg0rCc+icYfO/xgjbXmk9k42HO7Bq
+
+      b1W6bUUHsPatvdCQkBaT6FyyCwvWAmeLA0u3Ql4yr3MvgVq+VStrjXQtsy79A2Bn
+
+      I2KP3VlNsX6Sl0gKVNI0OH4fvNV0JjeI5HqMoVp1+NVRgxrB7/GnPzyC5jQ3VKni
+
+      +EoXGYx8eU6wPdrZ7Lz5w9cUTuXGoXsROvBHUmv8jQUQqSLyjayumCQJd0seuLXc
+
+      bvfmGqw7gtXewXLvZU69XR1C47eGv/ZkZzFk3gN1KwM=
+
+      -----END CERTIFICATE-----
+
+      '
+    tlsClientCert: '-----BEGIN CERTIFICATE-----
+
+      MIIDJDCCAgygAwIBAgIBATANBgkqhkiG9w0BAQsFADBLMUkwRwYDVQQDDEBjY2Zn
+
+      LWRhdGFzb3VyY2VzLXR5cGUtZ3JhZmFuYS1weXJvc2NvcGUtZGF0YXNvdXJjZS10
+
+      bHNjbGllbnRjZXJ0MB4XDTI2MDEwMTAwMDAwMFoXDTM2MDEwMTAwMDAwMFowSzFJ
+
+      MEcGA1UEAwxAY2NmZy1kYXRhc291cmNlcy10eXBlLWdyYWZhbmEtcHlyb3Njb3Bl
+
+      LWRhdGFzb3VyY2UtdGxzY2xpZW50Y2VydDCCASIwDQYJKoZIhvcNAQEBBQADggEP
+
+      ADCCAQoCggEBAOND31r/dcHSNxPjV+53WVLND/8taeZi9pJwiYPIgxwsDmTmaQgB
+
+      vyfpytLnxRWAdXXytqnBh2GUUgh82826AJlHf/tKy5bNpIJPc4hwcLgX8ZhCWSNu
+
+      r0NgXx0cZWX5Jli46U2URoXKHgw2nkE8+Oq/7WQaXs0Z7Cw+wQw2l9yHTm4Jf2Rz
+
+      ypmfylJ34WJk7ph2fJ8uyAjRavjcApdLJHnuc+h6mRMhCt7xds+nv/Tn2BYz8Omx
+
+      H7bHdZlIq3/BASI1yCBoRadlBl4rSvpnl2HZTl4D9abElVhcYLdgHvcCV1FtK2Eu
+
+      9I1BbqR31dwEyJMp7W1ayi6QQphe3Bno9zsCAwEAAaMTMBEwDwYDVR0TAQH/BAUw
+
+      AwEB/zANBgkqhkiG9w0BAQsFAAOCAQEAjRpEHcQlgm0uTXOr9CBT2NnYOztCXIjw
+
+      qfU2MeIzWlfIgM3QOjdI9yIgoniV+P9wU3thFi3x3qTIxL6gtRrNCiA1aoJLu+Ms
+
+      cmzf8kYzJ3gevGaSDSE6fQizHr5YY0Rse/m+j0oNefw7kQHorePr4IAQrn4z13Vg
+
+      iYJ+yzJodSiLxcwOat5HOEZxCPQ9VFq+9Bd5d95wzSC22WzX/bZVUtGq3F0u4f+W
+
+      OI4+27lWfqqMr2Y2UH90Y0a5M2HKJ3n4CpqGRCXdSW0bHV6USlQXI1AnBxqtFhk3
+
+      p2S8WupCcfA5f4B7ZWv7MGCBPAcBxtP/VXARwhZCwcNYMmM8eOknlg==
+
+      -----END CERTIFICATE-----
+
+      '
+    tlsClientKey: '-----BEGIN PRIVATE KEY-----
+
+      MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDjQ99a/3XB0jcT
+
+      41fud1lSzQ//LWnmYvaScImDyIMcLA5k5mkIAb8n6crS58UVgHV18rapwYdhlFII
+
+      fNvNugCZR3/7SsuWzaSCT3OIcHC4F/GYQlkjbq9DYF8dHGVl+SZYuOlNlEaFyh4M
+
+      Np5BPPjqv+1kGl7NGewsPsEMNpfch05uCX9kc8qZn8pSd+FiZO6YdnyfLsgI0Wr4
+
+      3AKXSyR57nPoepkTIQre8XbPp7/059gWM/DpsR+2x3WZSKt/wQEiNcggaEWnZQZe
+
+      K0r6Z5dh2U5eA/WmxJVYXGC3YB73AldRbSthLvSNQW6kd9XcBMiTKe1tWsoukEKY
+
+      XtwZ6Pc7AgMBAAECggEAWMqayE3Irzo3ZKDNKREeJ/iQSG1w059UoLAxOfisKOSZ
+
+      lxhibstn6Osx4CbHXHg87CEw9q/y+c/eIQzPP9htBXXm7cIyOrALlxH9nI/5qiNI
+
+      s+kwNGS5OwS7BH+kqiumrMFJ/ZJx3zGxfaoVOH3e7rCfyh13boCzQjIecGwf9vt1
+
+      yjjG4/8R2JXMVao/1NJlY1Gfke659hMYkVS6nvQW3cUaf/hvZa66T/VUXZKTEhuT
+
+      4/7g6BgA14yLrPJPoSDnDc8V51eFO8K7d+6ZgnLAyHT/iXqFmgFeL6u5EYOxR6I7
+
+      ZaQeCoD1y337GiftP5SodgKjNM5HfIf4ukcl6k4vUQKBgQDtBEfya6Elpvu9glH2
+
+      FV27+Wq2vjO6HcvH4epXjW3FCBW137/6sRXBgW7F6Tpnbzyj8XlYfyxh5/oo/35D
+
+      8j+W3quMx327SwNZu2vG6wl4IQd5KRO2ClpOjV/WkiLJM6vp2DvyHzobQ1CDtmUt
+
+      gzRwdrYuV/v1SN870FaAkedvIwKBgQD1d6XOEk7pYL4s/f5Ku0Y5LD+QX6xH44NO
+
+      XKW+UWTHN0ImJyx2eDfwGxjZNAXHktmGT8r0Ait4MiYPRI6zTbZxYqR6xUpvnP/P
+
+      qYk99pcCN35hEx/eTgLBPRXJjPtR6RhZdWXbR6AVFSdUxJc3uU5RtKlS4+KfesSP
+
+      YdgGadIlCQKBgFzsVsDGTbGTXBMaasPN8Kfny1zGCUWotOIywkt9GVIsL0bU6FGC
+
+      6AKrmiBhphIzXFTyMR7vDRl9d2hncrt02FVwC1XwSG0Lpc6iWkjskRPV7zYjUqUG
+
+      Pg2aA77+IEE9zuKpcick8wUJSSG6esRzMjX9dMOKny+1WD/9GEzj5xZ9AoGAG52L
+
+      VMSwhgbxPkSQ8D1jaBk3SXnJ+wh4hD9eEiw8B0GLOpmbofRibqvNvtngcJRvznF5
+
+      prv7wfj6WStgVoG+rcDoOjup5SanjOhI3WS5lnFB0ZACPNNP8gd6RQOMXqm3qJDR
+
+      lbrYIqcPlrTLQmShkAWgKwgiPcjlBjB+yjHrh2kCgYEAgb5chiUvUzedt1dUn7z2
+
+      W3h+3BCOVh216pMVAFQr3L4Ey2dKD5dTmcdz5tQOVd750Kp++WlnBGqUerG+/tD1
+
+      K3k2syuzloHUuUInbHeFY7oXlzqhE94RXOmu5zTNcXiGL+11X0eEtHLoRRue9Nt+
+
+      a3tDszdBZWNw0m1u/Ki3xao=
+
+      -----END PRIVATE KEY-----
+
+      '
+- name: ccfg-datasources-type-cloudwatch-name
+  type: cloudwatch
+  access: proxy
+  orgId: 1
+  uid: ccfg-ds-cloudwatch
+  url: http://127.0.0.1:1/ccfg-datasources-type-cloudwatch-url
+  user: ccfg-datasources-type-cloudwatch-user
+  database: ccfg-datasources-type-cloudwatch-database
+  basicAuth: true
+  basicAuthUser: ccfg-datasources-type-cloudwatch-basicauthuser
+  withCredentials: true
+  isDefault: false
+  version: 1
+  editable: true
+  jsonData:
+    access: proxy
+    basicAuthUser: ccfg-datasources-type-cloudwatch-jsondata-basicauthuser
+    serverName: ccfg-datasources-type-cloudwatch-jsondata-servername
+    sigV4Region: ccfg-datasources-type-cloudwatch-jsondata-sigv4region
+    sigV4AssumeRoleArn: ccfg-datasources-type-cloudwatch-jsondata-sigv4assumerolearn
+    sigV4AuthType: keys
+    sigV4ExternalId: ccfg-datasources-type-cloudwatch-jsondata-sigv4externalid
+    sigV4Profile: ccfg-datasources-type-cloudwatch-jsondata-sigv4profile
+    httpHeaderName1: ccfg-datasources-type-cloudwatch-jsondata-httpheadername1
+    timeout: 1246
+    dialTimeout: 8899
+    httpKeepAlive: 7062
+    httpTLSHandshakeTimeout: 7285
+    httpExpectContinueTimeout: 4136
+    httpMaxConnsPerHost: 4293
+    httpMaxIdleConns: 2121
+    httpMaxIdleConnsPerHost: 3310
+    httpIdleConnTimeout: 7918
+    url: http://127.0.0.1:1/ccfg-datasources-type-cloudwatch-jsondata-url
+    basicAuth: true
+    sigV4Auth: false
+    tlsAuth: true
+    tlsAuthWithCACert: true
+    tlsSkipVerify: true
+    keepCookies:
+    - ccfg-datasources-type-cloudwatch-jsondata-keepcookies
+    authType: keys
+    defaultRegion: ccfg-region-1
+    endpoint: http://127.0.0.1:1/ccfg-datasources-type-cloudwatch-jsondata-endpoint
+    customMetricsNamespaces: ccfg-datasources-type-cloudwatch-jsondata-custommetricsnamespaces
+    profile: ccfg-datasources-type-cloudwatch-jsondata-profile
+    proxyType: url
+    proxyUrl: http://127.0.0.1:1/ccfg-datasources-type-cloudwatch-jsondata-proxyurl
+    proxyUsername: ccfg-datasources-type-cloudwatch-jsondata-proxyusername
+    region: ccfg-datasources-type-cloudwatch-jsondata-region
+  secureJsonData:
+    basicAuthPassword: ccfg-datasources-type-cloudwatch-securejsondata-basicauthpassword
+    password: ccfg-datasources-type-cloudwatch-securejsondata-password
+    sigV4AccessKey: ccfg-datasources-type-cloudwatch-securejsondata-sigv4accesskey
+    sigV4SecretKey: ccfg-datasources-type-cloudwatch-securejsondata-sigv4secretkey
+    sigV4SessionToken: ccfg-datasources-type-cloudwatch-securejsondata-sigv4sessiontoken
+    httpHeaderValue1: ccfg-datasources-type-cloudwatch-securejsondata-httpheadervalue1
+    secureSocksProxyPassword: ccfg-datasources-type-cloudwatch-securejsondata-securesocksproxypassword
+    tlsCACert: '-----BEGIN CERTIFICATE-----
+
+      MIIC+DCCAeCgAwIBAgIBATANBgkqhkiG9w0BAQsFADA1MTMwMQYDVQQDDCpjY2Zn
+
+      LWRhdGFzb3VyY2VzLXR5cGUtY2xvdWR3YXRjaC10bHNjYWNlcnQwHhcNMjYwMTAx
+
+      MDAwMDAwWhcNMzYwMTAxMDAwMDAwWjA1MTMwMQYDVQQDDCpjY2ZnLWRhdGFzb3Vy
+
+      Y2VzLXR5cGUtY2xvdWR3YXRjaC10bHNjYWNlcnQwggEiMA0GCSqGSIb3DQEBAQUA
+
+      A4IBDwAwggEKAoIBAQCit+gkoTPdn4zA0Ea9V3L+oGKQF8btkwHz6yZp648nuSkn
+
+      +YEDBuky2cGUC/WRF+GzEl7krxksNg3nBojqeGBYHTYkp7ojIrMX0jyLWIRAreAD
+
+      BAceHK0nzqhtLYgyeQCQfME8NohYuiRPmNaWYmOBcsYOqJ4723b9Rr8JGXq9hDsG
+
+      BwZxaOnoyOzZCma0uGcGFaykRmEnnTA0wQNLFa7x3Yl5PCkjswnWk7uEUxrT9eTf
+
+      l1iyB1eMdpouitaxwhS8p4YuWgBXSCi/yg38mBNoSkb1JavdtaO+8UOmFSFRH7Fv
+
+      KNMZo4/QTHzFN6oA3TG+PBy93AAjpl+uyP5a8nK/AgMBAAGjEzARMA8GA1UdEwEB
+
+      /wQFMAMBAf8wDQYJKoZIhvcNAQELBQADggEBAFowayfqkRIQHD/V5SRX55pnGfjb
+
+      EMxml9Gkag36ToYy1K0gxsznIdpQc6bfjZN4c9z4RILy869U6QMEcb6sOSqzMtgQ
+
+      B0tMOKewI2H6Uzi/xAbfGNTRn5JVmIieaDzlwFn/De3DihSwgrIcl4epj98K5OH1
+
+      8kxtKinppN4Q89DxFf0Zytdu/RR0FomDTJswVVWiDimxm88uvzSDs99muzq9zrvt
+
+      sKWlCPXYjqaG2bks8hZk7RII0jGgKxdR5Ydq0tmQLGlcZlIFRupuW2YrCrYl58HJ
+
+      j1haRm6904R75gpaKqmKkTIxLAptKK/K+U3nLGqixi36S+3vPWaNzmbKnFc=
+
+      -----END CERTIFICATE-----
+
+      '
+    tlsClientCert: '-----BEGIN CERTIFICATE-----
+
+      MIIDADCCAeigAwIBAgIBATANBgkqhkiG9w0BAQsFADA5MTcwNQYDVQQDDC5jY2Zn
+
+      LWRhdGFzb3VyY2VzLXR5cGUtY2xvdWR3YXRjaC10bHNjbGllbnRjZXJ0MB4XDTI2
+
+      MDEwMTAwMDAwMFoXDTM2MDEwMTAwMDAwMFowOTE3MDUGA1UEAwwuY2NmZy1kYXRh
+
+      c291cmNlcy10eXBlLWNsb3Vkd2F0Y2gtdGxzY2xpZW50Y2VydDCCASIwDQYJKoZI
+
+      hvcNAQEBBQADggEPADCCAQoCggEBAJoLZ/IPG5pnDdV85WJw6TZewHSL4l+ZboVf
+
+      m9e4L+cml+mm7gDWHlbj6r53FJwMceyi3dAuxbjdgxP2sG1JEComB6sKeFkPm0md
+
+      ACxaLYsnGtbYsyLOZOPetAKPdui0HjLm49a7lWJOiErDwQhPhg0Hod6hnMfcHjDF
+
+      hlEe+Y0JGIyzZyKQ3I1I5UX7DB+mxEWNKbFRfAqIdeJFJ8OixNA4UGFq4IBmdaxR
+
+      xiRRWsgC+D6IxHkUVWC95Ha7Pm8hWEz2R8JFsb8Oq4wdMu0VpD5fb6vHbkbY3o+Z
+
+      ssuq6YQivpyZYS/dCcEQMCabHuf8rIOPbHXhCBrxt/oLmSzHPbECAwEAAaMTMBEw
+
+      DwYDVR0TAQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAQEALiu/kGUBa8lZOYT4
+
+      yVpqb1dYOa2NFKUFdw+PfXGXR37emQX/4Us9gvM2dYHoVNZ3qKoUA6fe8D5YEIKd
+
+      s3o9NOn/vs+5g+aHiuXMAtFEAONWt5SNKhMwGBwqKhhOQ0jLNylzMagK6uS1oWIY
+
+      ZzRJFul/60psHKCx3VYdzTklHqDdbNPaqNdjSmL6Wnaz/kaDE/xb3oXbDc8fSbLJ
+
+      BWDl30txpQILj/PUXwjnTiiOKWJ01uyd+8KogLLCubx3mvsX/l55/U8XABprBcJh
+
+      0UJYvsTCvO9O731sRdkmkEq89D3PZWvoElffZ1qmIyJ/tSlbNQaR1qlL9Y2h6GPH
+
+      RM3dyg==
+
+      -----END CERTIFICATE-----
+
+      '
+    tlsClientKey: '-----BEGIN PRIVATE KEY-----
+
+      MIIEvAIBADANBgkqhkiG9w0BAQEFAASCBKYwggSiAgEAAoIBAQCaC2fyDxuaZw3V
+
+      fOVicOk2XsB0i+JfmW6FX5vXuC/nJpfppu4A1h5W4+q+dxScDHHsot3QLsW43YMT
+
+      9rBtSRAqJgerCnhZD5tJnQAsWi2LJxrW2LMizmTj3rQCj3botB4y5uPWu5ViTohK
+
+      w8EIT4YNB6HeoZzH3B4wxYZRHvmNCRiMs2cikNyNSOVF+wwfpsRFjSmxUXwKiHXi
+
+      RSfDosTQOFBhauCAZnWsUcYkUVrIAvg+iMR5FFVgveR2uz5vIVhM9kfCRbG/DquM
+
+      HTLtFaQ+X2+rx25G2N6PmbLLqumEIr6cmWEv3QnBEDAmmx7n/KyDj2x14Qga8bf6
+
+      C5ksxz2xAgMBAAECggEABulhGhLEdcqO69fFQQP46sgYkYIfP5PWSiSujODGQXRR
+
+      V5n2TtJMnTBvvWkBYzkJuYjbM/aNR4ykz3X/l3+yOnnnWSzIlpJlMMnbEqJfLcGs
+
+      6hvh+btR+olpAT5nouxF+Jm0elODUdxdMCGVXSaYSKhhgmg07SC6uAx8yNH/d2zx
+
+      uzY5hNYywBMeUllClnjCLBMnAzMWw7Zu/yjH6JFHeFQg+KQQzPO7jySmRbb4kRjg
+
+      WI2CYfPg/RGb9N5WrUQv8AYZPk2rJzdJIEXM8h43k+5ce5AIh8wAQ+SKgk+PLJde
+
+      Ok+iBHy56WvliDvZkaSXaFYd3QhYoSbMFV+ijP6eIwKBgQDELfS+YpBB5lf+D64j
+
+      /08ooyYX0QDu9mRVs+P0uFdUI27OzjbuSI1Jg/+hjZlYu5A/Seb7m0HZnGF4vrml
+
+      JzazkJvBh7611oNJ25Rb9GtqZx6DzBumeNLM8m7pe9sycm1OjOS7KvO6NdSGVOyu
+
+      WLxcLWvwKXSWZzAdQN/Qzt7UTwKBgQDJBFY16ZkgLa2HGcf4vA/9Ea472h/jPeml
+
+      jI3xPWzH5lNApfYNNImC95e2E+72Pv3OSp3JFmNxisMmPy9NI0axFHSIMi1cCF7G
+
+      73EYy7pQoz2Tu2i8dU6KdmYVMo2jSx8DhoLdd0l6MMA3XghNhL8cwnuSqPM+E2Xo
+
+      42tuHipN/wKBgFtR9SqmoPY8LluymuJg101YXMQbY27ZPS1z1ro1EVm2QL992K4l
+
+      EbfV/SoLywU2EliTozUeOZH9rJXTWoGZdmox938oHEty9pxr3WzMoy/dnqPFYF2m
+
+      wqHqfFytbgTWpTE6fsLtpJTat/psD9y8q7nQ3vzln0Lf99K2PzlpAusbAoGAfqrV
+
+      7FkL3aQK8dQEF6/h31VR1nNHnrk3ztL36qkLMBfqJBWwK3gMotOD7P84mEDvTBvm
+
+      u3z5IuYOvL4Z/2CYPiOmnuAHhzPbDT56pOZTvFZxCfORNxgwar3a68aUS+6dV2pe
+
+      clGlonKv3PPLBZX9m5DNr4f45wfwMsWDv7sQa18CgYAcjQ6pudRaCpowhWvDFsfa
+
+      L9GdGwAkYbaTkwTY40BH1LRxPBEKYxF6n2sA7VXu9WF1zIjA3XjtF18SxiM42jYx
+
+      Q30inSY5WpTiROB4ZktMQE8qSrr+9SMZe7cOI+BSndoX7dj4LDxQwOh+9NHkl81K
+
+      qMddxLcFTnXievSDIcg0IQ==
+
+      -----END PRIVATE KEY-----
+
+      '
+    accessKey: ccfg-datasources-type-cloudwatch-securejsondata-accesskey
+    secretKey: ccfg-datasources-type-cloudwatch-securejsondata-secretkey
+    sessionToken: ccfg-datasources-type-cloudwatch-securejsondata-sessiontoken
+    proxyPassword: ccfg-datasources-type-cloudwatch-securejsondata-proxypassword
+- name: ccfg-datasources-type-stackdriver-name
+  type: stackdriver
+  access: proxy
+  orgId: 1
+  uid: ccfg-ds-stackdriver
+  url: http://127.0.0.1:1/ccfg-datasources-type-stackdriver-url
+  user: ccfg-datasources-type-stackdriver-user
+  database: ccfg-datasources-type-stackdriver-database
+  basicAuth: true
+  basicAuthUser: ccfg-datasources-type-stackdriver-basicauthuser
+  withCredentials: true
+  isDefault: false
+  version: 1
+  editable: true
+  jsonData:
+    access: proxy
+    basicAuthUser: ccfg-datasources-type-stackdriver-jsondata-basicauthuser
+    serverName: ccfg-datasources-type-stackdriver-jsondata-servername
+    sigV4Region: ccfg-datasources-type-stackdriver-jsondata-sigv4region
+    sigV4AssumeRoleArn: ccfg-datasources-type-stackdriver-jsondata-sigv4assumerolearn
+    sigV4AuthType: keys
+    sigV4ExternalId: ccfg-datasources-type-stackdriver-jsondata-sigv4externalid
+    sigV4Profile: ccfg-datasources-type-stackdriver-jsondata-sigv4profile
+    httpHeaderName1: ccfg-datasources-type-stackdriver-jsondata-httpheadername1
+    timeout: 2667
+    dialTimeout: 8326
+    httpKeepAlive: 5217
+    httpTLSHandshakeTimeout: 8411
+    httpExpectContinueTimeout: 4220
+    httpMaxConnsPerHost: 6853
+    httpMaxIdleConns: 6132
+    httpMaxIdleConnsPerHost: 6742
+    httpIdleConnTimeout: 7849
+    url: http://127.0.0.1:1/ccfg-datasources-type-stackdriver-jsondata-url
+    basicAuth: true
+    sigV4Auth: false
+    tlsAuth: true
+    tlsAuthWithCACert: true
+    tlsSkipVerify: true
+    keepCookies:
+    - ccfg-datasources-type-stackdriver-jsondata-keepcookies
+    authenticationType: jwt
+    clientEmail: ccfg-datasources-type-stackdriver-jsondata-clientemail@ccfg.invalid
+    defaultProject: ccfg-datasources-type-stackdriver-jsondata-defaultproject
+    tokenUri: http://127.0.0.1:1/ccfg-datasources-type-stackdriver-jsondata-tokenuri
+    universeDomain: ccfg-datasources-type-stackdriver-jsondata-universedomain.invalid
+    serviceAccountToImpersonate: ccfg-datasources-type-stackdriver-jsondata-serviceaccounttoimpersonate@ccfg.invalid
+  secureJsonData:
+    basicAuthPassword: ccfg-datasources-type-stackdriver-securejsondata-basicauthpassword
+    password: ccfg-datasources-type-stackdriver-securejsondata-password
+    sigV4AccessKey: ccfg-datasources-type-stackdriver-securejsondata-sigv4accesskey
+    sigV4SecretKey: ccfg-datasources-type-stackdriver-securejsondata-sigv4secretkey
+    sigV4SessionToken: ccfg-datasources-type-stackdriver-securejsondata-sigv4sessiontoken
+    httpHeaderValue1: ccfg-datasources-type-stackdriver-securejsondata-httpheadervalue1
+    secureSocksProxyPassword: ccfg-datasources-type-stackdriver-securejsondata-securesocksproxypassword
+    tlsCACert: '-----BEGIN CERTIFICATE-----
+
+      MIIC+jCCAeKgAwIBAgIBATANBgkqhkiG9w0BAQsFADA2MTQwMgYDVQQDDCtjY2Zn
+
+      LWRhdGFzb3VyY2VzLXR5cGUtc3RhY2tkcml2ZXItdGxzY2FjZXJ0MB4XDTI2MDEw
+
+      MTAwMDAwMFoXDTM2MDEwMTAwMDAwMFowNjE0MDIGA1UEAwwrY2NmZy1kYXRhc291
+
+      cmNlcy10eXBlLXN0YWNrZHJpdmVyLXRsc2NhY2VydDCCASIwDQYJKoZIhvcNAQEB
+
+      BQADggEPADCCAQoCggEBALfff4nieMmDGPoVs+6bLavlQqh3PNJBRPORz3SH8IP5
+
+      ZR6iWiGOGbJaKSaITt/R8+lxwB4iJ7AibwpzajUiSlSh/WK1wLVKmmtmbKKL8h3c
+
+      j3zAK+3QHDGeHbrRscEKaLcQsLrNRlIbM8+3AN+1pDxnEjvrx2KCKPQPCR3IBnjd
+
+      yVH0rsZ2JuKWZIUdaSBolJJONx3+BhVW98IDJRk6Uda8kVR7Fw3/bX09uuHE0rUI
+
+      wAl1k9aYuqP88xQJCbnsSrIkxQR1Cpplbom7ss3XMqsFHsyr/DpPiPleswBphuxJ
+
+      seO2YuTLtW3vf1DC0dTORMCI/Olld6ZPlPlfaMRxaw8CAwEAAaMTMBEwDwYDVR0T
+
+      AQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAQEApPQmJVWcbs4iLVi9JUtIk5Xv
+
+      47L9+Mi0khE0GmouDFJ2kh3IzAMvnuILQ7k5Sfko72ocB+2e3dicbFa+CuqZfuV3
+
+      D8MKMfS8xnBdiC6uLYyRfIfBp8nEBxtaYsemqeCYMwtrtG3aUtyUlHZVGu8/l+fh
+
+      j24MsWFqJdFsIgVth+CDDR5pOIckSuQXpQYK7HTduPuKaT6CKrY76wNJF6rE3WhH
+
+      x4O36C84t+Zrck2NdxbRJy/a7q1Uo5riXEToiOuudgJ1GAOPqSCICBmEHEo5CLpU
+
+      vBgfsoKz61x5Wc10pvNBzZtB+kcQfxdA9EbCqX0+7i+d5+EVgdCPVNJjXZGjiw==
+
+      -----END CERTIFICATE-----
+
+      '
+    tlsClientCert: '-----BEGIN CERTIFICATE-----
+
+      MIIDAjCCAeqgAwIBAgIBATANBgkqhkiG9w0BAQsFADA6MTgwNgYDVQQDDC9jY2Zn
+
+      LWRhdGFzb3VyY2VzLXR5cGUtc3RhY2tkcml2ZXItdGxzY2xpZW50Y2VydDAeFw0y
+
+      NjAxMDEwMDAwMDBaFw0zNjAxMDEwMDAwMDBaMDoxODA2BgNVBAMML2NjZmctZGF0
+
+      YXNvdXJjZXMtdHlwZS1zdGFja2RyaXZlci10bHNjbGllbnRjZXJ0MIIBIjANBgkq
+
+      hkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvt61OHpywuXdAxOAXsCGqpmpGKPS5k78
+
+      QptXJddWGy7s/qxsV9odFfV7TTjBQ7YHjYHbgTYOttLH6LICmxI9blB2jCYTgkLF
+
+      /XxVdl+mVlLozQ959b9Tkr2WeAuw19e+myz8ZdPAmuS34YiOv918WPDHmAXRBwT7
+
+      3ZP0AzuQgJt4MlOeli1PsicHf4IeVnlG5SZQN4Yg02afXnIiwWfzdFTQjZH9LcsT
+
+      rHW5AGKY9nzzp9mihtFunxlRKrc7KVrb6j0HE+zXJERw0FgbNtybrV+vySGXHZmI
+
+      xXcmE1ckeWoSPfOJg6ggy3bj7xNOjcSFFggI5NuKAHzl9US2bSuyYwIDAQABoxMw
+
+      ETAPBgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBAQCNJR8Pa2skb85Y
+
+      ve/UWlndd1cmkho4Ll3XTUvuvZcQATvd8yYZXGuX3S3BTmeUUMfL31dnR8FFjm5/
+
+      as9uyjEMMw4kt2CwFy5jEVVTlzbKGyzwxPxqK8P1RkiKP/5elEK4eVRtGrz+hczt
+
+      B15Ri052zwd5Hl26wCqmf6+FACpjbo84VF+ScMXm0+AcqCJswfnozKA7O9lIUzN1
+
+      b6Yb+JKmM5zpPdUU1OhNMKnwVHHkj2r3sOBB+hDY4gOfYmcl3+VT2ovgd0rjcixu
+
+      iyEUuLliTIZTZaVv76rF6pKNISPbS3ZYGb1nuSK4sZNA4ahlb1wxNreWay22nBXz
+
+      0ESUi1zc
+
+      -----END CERTIFICATE-----
+
+      '
+    tlsClientKey: '-----BEGIN PRIVATE KEY-----
+
+      MIIEvwIBADANBgkqhkiG9w0BAQEFAASCBKkwggSlAgEAAoIBAQC+3rU4enLC5d0D
+
+      E4BewIaqmakYo9LmTvxCm1cl11YbLuz+rGxX2h0V9XtNOMFDtgeNgduBNg620sfo
+
+      sgKbEj1uUHaMJhOCQsX9fFV2X6ZWUujND3n1v1OSvZZ4C7DX176bLPxl08Ca5Lfh
+
+      iI6/3XxY8MeYBdEHBPvdk/QDO5CAm3gyU56WLU+yJwd/gh5WeUblJlA3hiDTZp9e
+
+      ciLBZ/N0VNCNkf0tyxOsdbkAYpj2fPOn2aKG0W6fGVEqtzspWtvqPQcT7NckRHDQ
+
+      WBs23JutX6/JIZcdmYjFdyYTVyR5ahI984mDqCDLduPvE06NxIUWCAjk24oAfOX1
+
+      RLZtK7JjAgMBAAECggEACenvZ7uUcmMWE67ToBhH5lyM1+bKcYPwvlTrNd/1bPwG
+
+      +0NhbT66/AUAHoawIyA1TDhOemugYAaas49razqLTkuHnMftg3qMZhorJjbZoOo1
+
+      hVEkeIszgA+w3RNeYBeoos63XWKeQm1Wz7QUFgsfBk+bTl4e+Upc+qlQp0pUuxlA
+
+      /U6Zkwxb2QhgyO1A5Nk7KmLckt+mXpyUXjdv8yDUqqirvpEbPkxLNzVJAMgv+Glp
+
+      PcmOe6i0WXg3mukByRKZmLInpBIBP7cvJIH4kYwdg0+jx9HWatNeOZaAo7sPVCK4
+
+      0Pabch2DXnrtDOvYebH+2k4/W2aiu85nALBx0/OCgQKBgQDBQTpAe2WsacgkDJ+/
+
+      PmP9S4Lzc5orPPkTx5S6HGwF4oesCPnelD95z+Pux5zdmSCViN4jEtYJBJ9J7T6A
+
+      k/rAbDEpVIcWR5hEGLzpoqS9MWarHqrK3tpGhN2pyexzh2JuyjGdGG4/y93RREKS
+
+      0ipKQ5/UGIJvc1LHZnjAbv3w8QKBgQD810JdFAQvqYT0zGBHeMnHrG//+0GZqql8
+
+      VoDksPVTSTPX3ZLekcI8pOEw8pdZQGDBc+efjLXn/zWpJfYemdvYdj5hCi2zfxWM
+
+      Zubrhgc03Q093OFr7pgSpoYQuaVsHhi2un6CLJU3osWhRMTlbmfzgRorDEX9yiVl
+
+      UcV0Tv/YkwKBgQCIo1bNerHjmpNQscBNFo7Z64b2HLlXcu/lBUrp3+icrJMiluIc
+
+      dpL+zHcrP+VwZLE+KRxujgXZMHRzb5Ouk3JKlPSZdVNh9FL7asY/Jqj1v7UIrlEx
+
+      ySlpjM2xG7zb3lBBZyJ3IWvqHXmDWZD8gC44feHGs2Gd7VsM8y3TWWag8QKBgQCC
+
+      eiNJHTc70WNHYOCegXq/jAEQPH0R67wi6hEB8z/mhvQ2BaXxLY7q9LsxIz9vU4Wa
+
+      z1FMSLTm0BDFBU4JZKTLA9oVAcerxX09Qy0Phc7aPOjEb+P0auAXX8/3eZYgQTfH
+
+      tF3sl005tMn/+xkQvPTv+EOky2SjH1pE+vnGl633+QKBgQCo1DKA6M6/y1zisPiY
+
+      S+un05O9NeVNNo+txp/K5HjkHX0GDxk9bYvcH0FlMfVYmt/v2NGqJyYXKjNP+1Cv
+
+      /n0yS0c2MiQrKPj9pt+FBhFEdFet7n5f/VumuMmjuioA1zsV9Trs1lvSvyrFwwWm
+
+      gwamfHRXmY95GRC1+9LJELXpLg==
+
+      -----END PRIVATE KEY-----
+
+      '
+    privateKey: '-----BEGIN PRIVATE KEY-----
+
+      MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDdnc80pX8Lc0lT
+
+      oZVHMoiL2FRLRMGaHuD6jxPxliDPhL7vDCxdzl+YhCIzbJXLji5D1Rxx9e+GqLnv
+
+      b2nTAXGDuq/WHwx233cSgZjLhHgkpu6wHIypN/BPdKR5xf6wHXARZaFYWX3gm/ts
+
+      F3VnQEvSBw6nAVkz3LINGR5Ae9o8/CtzCz6Xw/Z4UZxfoXJ5YLLhiaypcqWQiKr5
+
+      SOxkQb00TKm07oWxtzJ4TUt8U5/mWQypquuSlv6jiY6OL9oqa5uO5ipQnR+H+2OQ
+
+      vBvd416X+FLM03v22wSzHvc5HPf+SbFXzQCWwpecDjSzUm7pG+EmVEhbFLSKfflg
+
+      3nrQhzvLAgMBAAECggEAWZNTMLLh9oVbMpgBp/z3bxr5+1Bntn1brzrMs13cljRQ
+
+      Hnw7pJDpV9K0pjdyFow6DAXkEPX4omOpf+t3CSgwsy9uqivzlEq/rLXARiadjycA
+
+      HCP2AOHQ2rTJVEUgrBvB8+4xuG23sOUrSyXyONEmtFZQ6FTlss42E5A/B45oCDSe
+
+      WJed4Vd4VEqWcap+1Zhc+sut/4Hmy9tx+KBR3RH/pfgHmwo1XqVS+snbza9Ik6ih
+
+      Upg+4TcXqrXHdUWJsRYZLhwWKsOWd/x1bvMfJYjiPuiaSIIppHUaOAjiW5CAQR/w
+
+      tjGUd4FuvYd7xkjM/RnG4LANewrX0FQM63ft3I6E1QKBgQDoPhAaew+VAakLi1I5
+
+      7gimr2TmgA7Re4L29pj2pAhnmNn99d1CgjdfVxyWMRuQFrcpeUL+UICv6cevEjI/
+
+      8qSbH6evIr0bgZ6EdEoF86p2DE/SXPTnlwX1MbLrlnrwRTpmb168XYVm3oT6Fm9i
+
+      M811O4tyKqk0fHGUVjb684qBxQKBgQD0SXltqDpr7qF3ESL1dFsP6QSUaw8oSyO2
+
+      Uc4uFuTWj9bpgncJfdwSvQW3UC+AZ4rC3W7qDM3GIjVltIa6avYFM6qe95puYjFZ
+
+      fCoMNKpW3BDdFi+msk8fZGZB9BWQC4NLLV9S9yuvpq7QoLLe9XWoj3QfmjS+hI/Y
+
+      RwXxzydwTwKBgQDHxnNlxAwQWmBG3O67hEYO1HuQSAH3My7iMBg+ubW9H+ANNMzC
+
+      5G6rZaziiZWzKccfNv9o8mjwacJql9V/6sKr6dv9rH1Nxv9L4xi16/frGgYj5/CH
+
+      swLd+4V0YHqaaoKlERJGKJCTf8CVvGzN5c/ME4+NgqMQ0ieFuXAMCSlRHQKBgFw5
+
+      mPRDPLseviqbd50/LlnVWPtHZ9OIepUMUVCpJ/+xEivaK2KT94/DePL5/NT3QjXL
+
+      L2KBLvaMV6hr/SlH1FWmadXWGKFvxL3J2H3/LAfa0SsGgzrlumVZnBluMu3MyuaI
+
+      3KIP2phXz0vIP39ZH/BhKC/+IceDeGLofWALGxKVAoGARgTTPamP7eUSzhCXMFqQ
+
+      2bimzF8DtlniJqEu5i82Zpjhq8XLB8J0G5v5IWMNbgYM3+zQwavVy39KR9u556OI
+
+      Z0lZQnR60K2PHPzV3rAO4reVTbkRKiH/x4awzCW59E9dluzzXyQOkVw0uHFiKeSV
+
+      gCDuTm3GChceRpjwqEB6Jzo=
+
+      -----END PRIVATE KEY-----
+
+      '
+- name: ccfg-datasources-type-alertmanager-name
+  type: alertmanager
+  access: proxy
+  orgId: 1
+  uid: ccfg-ds-alertmanager
+  url: http://127.0.0.1:1/ccfg-datasources-type-alertmanager-url
+  user: ccfg-datasources-type-alertmanager-user
+  database: ccfg-datasources-type-alertmanager-database
+  basicAuth: true
+  basicAuthUser: ccfg-datasources-type-alertmanager-basicauthuser
+  withCredentials: true
+  isDefault: false
+  version: 1
+  editable: true
+  jsonData:
+    secureSocksProxyUsername: ccfg-datasources-type-alertmanager-jsondata-securesocksproxyusername
+    serverName: ccfg-datasources-type-alertmanager-jsondata-servername
+    sigV4Region: ccfg-datasources-type-alertmanager-jsondata-sigv4region
+    sigV4AssumeRoleArn: ccfg-datasources-type-alertmanager-jsondata-sigv4assumerolearn
+    sigV4ExternalId: ccfg-datasources-type-alertmanager-jsondata-sigv4externalid
+    sigV4Profile: ccfg-datasources-type-alertmanager-jsondata-sigv4profile
+    httpHeaderName1: ccfg-datasources-type-alertmanager-jsondata-httpheadername1
+    sigV4AuthType: keys
+    timeout: 6086
+    keepAlive: 5300
+    implementation: prometheus
+    handleGrafanaManagedAlerts: true
+    sigV4Auth: false
+    tlsAuth: true
+    tlsAuthWithCACert: true
+    tlsSkipVerify: true
+    keepCookies:
+    - ccfg-datasources-type-alertmanager-jsondata-keepcookies
+  secureJsonData:
+    basicAuthPassword: ccfg-datasources-type-alertmanager-securejsondata-basicauthpassword
+    password: ccfg-datasources-type-alertmanager-securejsondata-password
+    secureSocksProxyPassword: ccfg-datasources-type-alertmanager-securejsondata-securesocksproxypassword
+    sigV4AccessKey: ccfg-datasources-type-alertmanager-securejsondata-sigv4accesskey
+    sigV4SecretKey: ccfg-datasources-type-alertmanager-securejsondata-sigv4secretkey
+    httpHeaderValue1: ccfg-datasources-type-alertmanager-securejsondata-httpheadervalue1
+    tlsCACert: '-----BEGIN CERTIFICATE-----
+
+      MIIC/DCCAeSgAwIBAgIBATANBgkqhkiG9w0BAQsFADA3MTUwMwYDVQQDDCxjY2Zn
+
+      LWRhdGFzb3VyY2VzLXR5cGUtYWxlcnRtYW5hZ2VyLXRsc2NhY2VydDAeFw0yNjAx
+
+      MDEwMDAwMDBaFw0zNjAxMDEwMDAwMDBaMDcxNTAzBgNVBAMMLGNjZmctZGF0YXNv
+
+      dXJjZXMtdHlwZS1hbGVydG1hbmFnZXItdGxzY2FjZXJ0MIIBIjANBgkqhkiG9w0B
+
+      AQEFAAOCAQ8AMIIBCgKCAQEAojxWX9LkzQYujkBJw0bdCNOzvf539P65Md6Tzyir
+
+      r6MmXKb+H9+sY9uhk5KrwnU0jdNih9lsTFvppvC1RBUHfHgmuOeYVf8fEZKZvMd2
+
+      fyUg4atiD7EaAVyBSYYIJCpBbdexTtVLg7q8IdAR7hWABuToySwvaXP5X0x3Fa4T
+
+      lrl38ujPcLf+ZtVO9Asa77beUvt/8fV7ZVn4wjFK3x/dl1Ci4E4o/Im1YeBe8Dg/
+
+      1CK2GD9qewLTs1ZuO/kpz+X+O5XKZ8SQZZFke5enu/7FndYQkYktWd0h2tJD6MY6
+
+      GKJXi172TnC4keKWA/iCx/7N+5kHgmx+YGlcmUyEFdGpgQIDAQABoxMwETAPBgNV
+
+      HRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBAQAa5lJE6XwHR1a0JaiQp2/m
+
+      ky5ovfYOfosjLs2S6g5lpkGe49hYvIRHVc2hB4ySIUGL3FPOG0y0g0u6fP/+dHpx
+
+      GDYym3w+eu69CpA+5Udfdynj6x5jDaHwrY+7P4t5Hp2TZ4Be5P0ETobJUYP5blBZ
+
+      YC7rBq1zG5GklwUubH9JuWMbKbZTgfW53O1YAgfxP7aReThq8sqEw6U+Y9ykPxIy
+
+      2+ggXA8d8XQVxuC3GZMEpCGZgAM97GZ8/L232nViDNpnhoLkQL4fO1QfQbfhXFT/
+
+      TSHpotpf5YQ41wyF6Sgj7Vp+2llu1tLhYV9nGqGSCYV3yaGeD+XUAAwWywjFUlEI
+
+      -----END CERTIFICATE-----
+
+      '
+    tlsClientCert: '-----BEGIN CERTIFICATE-----
+
+      MIIDBDCCAeygAwIBAgIBATANBgkqhkiG9w0BAQsFADA7MTkwNwYDVQQDDDBjY2Zn
+
+      LWRhdGFzb3VyY2VzLXR5cGUtYWxlcnRtYW5hZ2VyLXRsc2NsaWVudGNlcnQwHhcN
+
+      MjYwMTAxMDAwMDAwWhcNMzYwMTAxMDAwMDAwWjA7MTkwNwYDVQQDDDBjY2ZnLWRh
+
+      dGFzb3VyY2VzLXR5cGUtYWxlcnRtYW5hZ2VyLXRsc2NsaWVudGNlcnQwggEiMA0G
+
+      CSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCyj4dC+V4cohzltZGvhOy+YqsmrZ9J
+
+      Zufs4DcPZMhCyrPKJzKyeLYDj+ee4KZbnd4gMEktrlPdWSAOjvJwcyKxvUI+f91x
+
+      JJRALFd6QwNi7jooCrdtaNPgEDZMyzum2UwXKmmR6bY4yYOSgr9CGV+9acsUrF3C
+
+      +LXweWrVnK937BF93R8jCZRxDv6zY851+cLF+2Gzqj2ueIZHU935++vq6C5P3+TU
+
+      hEiHhMzKc+JRN1Y3rSwvc6d82/y4cCpS/M6gM4tt5UtJ8H/pY1WsvHRj9507yrgb
+
+      n0fDfnF4uWTaYhD9hwqr1io6CFnwCPP2Sg93UDrq/e+sAwBZDEkWyQhvAgMBAAGj
+
+      EzARMA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQELBQADggEBAK5Un5SfGLun
+
+      Xnrgdv+ivpHeRdQTMhOUkGw6uupu0dHMCR79KCvgL5O7FglCEAAhU+WyqqznNWFI
+
+      tKNgglLeemWVkYk6rb2KL4fZOzdBLP0A1bUxTdD/b1uvBNFqlTpyRc4dBASbi3rP
+
+      UOlHjNJyHYwi5CP8Vasnwc/LWo58cKfbc8HlbrSpfZKHflPSS8oZAtrr23cOU/Wb
+
+      ENOX6r3GUVQACLdvc8xVfDuPrhAoFakyBNDfGPkWw3kMn9XY+mYrQcWt6qR89C8k
+
+      y1oldG97C+ByA3fSJFJByC9j5AQIaiZeHlIGdWwVNkvlTbgVSdEa+Zj80M635VI/
+
+      ivV3hUZXPLw=
+
+      -----END CERTIFICATE-----
+
+      '
+    tlsClientKey: '-----BEGIN PRIVATE KEY-----
+
+      MIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQCyj4dC+V4cohzl
+
+      tZGvhOy+YqsmrZ9JZufs4DcPZMhCyrPKJzKyeLYDj+ee4KZbnd4gMEktrlPdWSAO
+
+      jvJwcyKxvUI+f91xJJRALFd6QwNi7jooCrdtaNPgEDZMyzum2UwXKmmR6bY4yYOS
+
+      gr9CGV+9acsUrF3C+LXweWrVnK937BF93R8jCZRxDv6zY851+cLF+2Gzqj2ueIZH
+
+      U935++vq6C5P3+TUhEiHhMzKc+JRN1Y3rSwvc6d82/y4cCpS/M6gM4tt5UtJ8H/p
+
+      Y1WsvHRj9507yrgbn0fDfnF4uWTaYhD9hwqr1io6CFnwCPP2Sg93UDrq/e+sAwBZ
+
+      DEkWyQhvAgMBAAECggEASszxfs7z687FiDz9oKdwfXjb9cH53kfrlEGBD0PK2KAN
+
+      nPu6syT6KpfYEahOSEbjzFwt66MBotI5KaAcU5sHx6le3Mu3ujP2nsN0idUU0Ba3
+
+      6hpDKOQnDc/8z0K75HNW+sVboDJlkXhpU7DN6iSzBKgS2MA0Lv79SJW0eXO/1d4t
+
+      fFp7BGbQN9brKFE3sRvt61zB1w4+umt8+yM8x3KX2k/gKogAgE944PjrLT5uRO5c
+
+      1UI5bdLAzUadNAxXgFWOPAojVTpxfxytobGUow3XPgd5R+QgVSkYxiepyojHpUs9
+
+      f7bSVJ2cb/vK3+W5PZubUmq5QcfwKMLwgjJFuxir4QKBgQDVr0ybDYKpmDLXObHg
+
+      HhnMgTMCzfUStQdzXpXWMPwTZ9IA+v1Vg/BsWvpKUjvhDDU9PeuhkF5xHR+jIecc
+
+      xY3XSlyUx/20i2MgdUKSAzNjHVVkvymMVe9V75qV6QYn4U6HVaY0T6Dwx8EiualZ
+
+      rpl6cstl8KDVoWECvbOnGtQXWQKBgQDV657c+jnVbnksM2bsU3olPALc0dOf0z7p
+
+      odqe5QkHG8DCKyCiTAI8EJ/0fYmZu/KyBBPyWUuRyv5mzeQVsimycsLr1luZkIYh
+
+      RewTpLzygXJ3TcmxqamfhC21rr78UJu1RIx3ltxZrSIrhao+2S8vHgMcI6kxFeyO
+
+      w1K9f3ftBwKBgQCoYGZzszSnYGeHUk4INI/NpmzEo/ed0wnY7coRqi2nOOKwpRWk
+
+      Ib/8EcAxehT240C8TiNy/qh8Zx970wYilMSMxWqoTeJrNn5YoC1hkqYWTpHwPfWG
+
+      QFzEEXZ089ZG7HGNkH7Tr384254jN7rrEPqdEwGVBQQm8e/YUhTS8v/2mQKBgQCu
+
+      6t8XqbOohZCnR9Cc5RU3ZP6iOSBly4Hh3+q3imf7XAIdws4IZ0ZcfuuMKypcfoZQ
+
+      cW0t+T4FlIq43Rnnc6sMszIXTUvRIY/LnTUQSuAFGzvRudV2ZFjCin4l1SFthywK
+
+      6GZDUyQSX7NVCxLOGSCv0kaQt8gczuSDR8tcD+Kr+QKBgFt9slkBZnQ0vaYZnmJe
+
+      Hf2DIwsGMq2ueHEp9ADfppJKJBRO/I7JOuuxdGs9QOhZA2GLSZQ4FuZBKBaXm1t3
+
+      kbQgXkMSmTdUkCL1HIVe4q0nBg40nJyhMbn/MX3CKwmwy1h/UtFFtK8824HAt7lE
+
+      ZMMDGZ55RdaRaiYxF7mfDJtN
+
+      -----END PRIVATE KEY-----
+
+      '

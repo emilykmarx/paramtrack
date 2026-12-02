@@ -1,0 +1,74 @@
+{
+  "apiVersion": "apiserver.config.k8s.io/v1beta1",
+  "kind": "AuthenticationConfiguration",
+  "jwt": [
+    {
+      "issuer": {
+        "url": "https://ccfg-issuer.example.com",
+        "discoveryURL": "https://ccfg-discovery.example.com:8443/.well-known/openid-configuration",
+        "certificateAuthority": "-----BEGIN CERTIFICATE-----\nMIIBWzCCAQGgAwIBAgIUAbG4rq+l4N70jJGjyumdNJkAJ0EwCgYIKoZIzj0EAwIw\nGzEZMBcGA1UEAwwQY2NmZy1maXh0dXJlcy1jYTAeFw0yNjAxMDEwMDAwMDBaFw0z\nNTEyMzAwMDAwMDBaMBsxGTAXBgNVBAMMEGNjZmctZml4dHVyZXMtY2EwWTATBgcq\nhkjOPQIBBggqhkjOPQMBBwNCAAReMNthkCVhdq1aiIMbv3CluJW1hMSrSt95vD6B\nk/hGiSEF/Ms1wpCLLBQDAVXsmGUFiYlDaXAufX687Fi1NiaUoyMwITAPBgNVHRMB\nAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIBhjAKBggqhkjOPQQDAgNIADBFAiEAqGRO\nnUvUs/OWPerw4H2KKhIYZmKFkpkaKIbjzSO0sCcCIAwjI0pGsidZQ4gtFeWlFRsi\nZ+cQvjct7FjOanA6Zely\n-----END CERTIFICATE-----\n",
+        "audiences": [
+          "ccfg-audience-a",
+          "ccfg-audience-b"
+        ],
+        "audienceMatchPolicy": "MatchAny"
+      },
+      "claimValidationRules": [
+        {
+          "claim": "ccfg_required_claim",
+          "requiredValue": "ccfg-required-value"
+        },
+        {
+          "expression": "claims.ccfg_expr_claim == 'ccfg-expr-value'",
+          "message": "ccfg-claim-rule-message"
+        }
+      ],
+      "claimMappings": {
+        "username": {
+          "claim": "ccfg_username_claim",
+          "prefix": "ccfg-username-prefix:"
+        },
+        "groups": {
+          "claim": "ccfg_groups_claim",
+          "prefix": "ccfg-groups-prefix:"
+        },
+        "uid": {
+          "claim": "ccfg_uid_claim"
+        },
+        "extra": [
+          {
+            "key": "example.com/ccfg-extra-key",
+            "valueExpression": "claims.ccfg_extra_claim"
+          }
+        ]
+      },
+      "userValidationRules": [
+        {
+          "expression": "!user.username.contains('ccfg-forbidden-')",
+          "message": "ccfg-user-rule-message"
+        }
+      ]
+    },
+    {
+      "issuer": {
+        "url": "https://ccfg-issuer2.example.com",
+        "discoveryURL": "https://ccfg-discovery.example.com:8443/issuer2/.well-known/openid-configuration",
+        "certificateAuthority": "-----BEGIN CERTIFICATE-----\nMIIBWzCCAQGgAwIBAgIUAbG4rq+l4N70jJGjyumdNJkAJ0EwCgYIKoZIzj0EAwIw\nGzEZMBcGA1UEAwwQY2NmZy1maXh0dXJlcy1jYTAeFw0yNjAxMDEwMDAwMDBaFw0z\nNTEyMzAwMDAwMDBaMBsxGTAXBgNVBAMMEGNjZmctZml4dHVyZXMtY2EwWTATBgcq\nhkjOPQIBBggqhkjOPQMBBwNCAAReMNthkCVhdq1aiIMbv3CluJW1hMSrSt95vD6B\nk/hGiSEF/Ms1wpCLLBQDAVXsmGUFiYlDaXAufX687Fi1NiaUoyMwITAPBgNVHRMB\nAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIBhjAKBggqhkjOPQQDAgNIADBFAiEAqGRO\nnUvUs/OWPerw4H2KKhIYZmKFkpkaKIbjzSO0sCcCIAwjI0pGsidZQ4gtFeWlFRsi\nZ+cQvjct7FjOanA6Zely\n-----END CERTIFICATE-----\n",
+        "audiences": [
+          "ccfg-audience-c"
+        ]
+      },
+      "claimMappings": {
+        "username": {
+          "expression": "'ccfg-expr-user:' + claims.ccfg_expr_username"
+        },
+        "groups": {
+          "expression": "claims.ccfg_expr_groups"
+        },
+        "uid": {
+          "expression": "claims.ccfg_expr_uid"
+        }
+      }
+    }
+  ]
+}

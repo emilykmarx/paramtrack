@@ -1,0 +1,35 @@
+{
+  "apiVersion": "apiserver.config.k8s.io/v1beta1",
+  "kind": "AuthorizationConfiguration",
+  "authorizers": [
+    {
+      "type": "Node",
+      "name": "node"
+    },
+    {
+      "type": "Webhook",
+      "name": "ccfg-webhook-authorizer",
+      "webhook": {
+        "authorizedTTL": "37s",
+        "unauthorizedTTL": "13s",
+        "timeout": "3s",
+        "subjectAccessReviewVersion": "v1",
+        "matchConditionSubjectAccessReviewVersion": "v1",
+        "failurePolicy": "NoOpinion",
+        "connectionInfo": {
+          "type": "KubeConfigFile",
+          "kubeConfigFile": "/argmatch-out/kube-apiserver/files/authorization/authz-webhook.kubeconfig"
+        },
+        "matchConditions": [
+          {
+            "expression": "'ccfg-groups-prefix:ccfg-jwt-group' in request.groups"
+          }
+        ]
+      }
+    },
+    {
+      "type": "RBAC",
+      "name": "rbac"
+    }
+  ]
+}

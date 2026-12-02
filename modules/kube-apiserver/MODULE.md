@@ -9,7 +9,7 @@ module.py has the paramtrack settings. Its config is described in two places:
   at the same path locally and on the prombench VM. The staging modules (`k8s.io/apiserver`, ...) are under
   `staging/src/k8s.io/`.
 - **Config sources:** module.py has seven. The six config-file roots already have hand-written configs in
-  `results/k8s_apiserver/handwritten-fixtures-2026-11-15/`, which the full runs use.
+  `concreteconfig/kube-apiserver/<root>/` (from `results/k8s_apiserver/handwritten-fixtures-2026-11-15/`), which the full runs use.
   - **A skill run sets `flags`,** the command-line flags, unless its prompt says otherwise. Score and check it
     together with the six files' configs (`--config <root>=<file>` for each, and `--config-files
     authorization=<dir>/files-authorization`), as the full run will use them: some flags interact with the files (the

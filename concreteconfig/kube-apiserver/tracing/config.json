@@ -1,0 +1,6 @@
+{
+  "apiVersion": "apiserver.config.k8s.io/v1beta1",
+  "kind": "TracingConfiguration",
+  "endpoint": "ccfg-otlp-collector.example.com:4317",
+  "samplingRatePerMillion": 123457
+}

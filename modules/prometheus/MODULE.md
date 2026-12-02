@@ -21,7 +21,7 @@ In the checkout, and in prometheus/common at the version it uses (`go list -m -f
 - Earlier configs for this testbed, as examples only. Don't copy their choices without examining whether they are optimal. But, it is ok to reuse their code (if so, copy it into your own directory), and to learn from their choices (if so, include them in the reason you output):
   - `prom-test-infra/prombench/fuzzed_prometheus.yaml`: the user's hand-fuzzed config, which extends the shipped
     config with many more keys, each with a value meant to be distinctive and inert;
-  - Earlier runs of this skill, in `results/prom/`: `concreteconfig-2026-11-08/` (the config paramtrack's runs use;
+  - Earlier runs of this skill, in `results/prom/`: `concreteconfig-2026-11-08/` (whose config paramtrack's runs use, now in `concreteconfig/prometheus/config/`;
     its `diff.md` records each key it set or skipped and why, e.g. which keys fail at runtime, where Prometheus can
     write files, which credentials the testbed's endpoints check, and `work/gen.py` writes its config and files from
     the shipped config) and `concreteconfig-upstream-base/` (2026-11-05, with its scorecard and label comparison).

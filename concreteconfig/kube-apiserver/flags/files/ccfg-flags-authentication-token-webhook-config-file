@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Config
+clusters:
+- name: ccfg-authn-webhook
+  cluster:
+    server: https://ccfg-flags-authentication-token-webhook-config-file-server.invalid/authenticate
+users:
+- name: ccfg-authn-webhook-user
+  user: {}
+contexts:
+- name: ccfg-authn-webhook
+  context:
+    cluster: ccfg-authn-webhook
+    user: ccfg-authn-webhook-user
+current-context: ccfg-authn-webhook
