@@ -619,15 +619,17 @@ def confidence(path, out, chart, ignore, meta=()):
         evidence=("evidence", lambda e: (e == "True").any()), eligible=("eligible", "first"),
         confidence_all=("confidence_all", "first"), confidence_eligible=("confidence_eligible", "first")).reset_index()
     inf = m[~m.evidence].copy()
-    for c in ("confidence_all", "confidence_eligible"):
-        inf[c] = inf[c].astype(float)
+    for c in ("confidence_all", "confidence_eligible"):  # (blank, so NaN, for a section with no such keys)
+        inf[c] = pd.to_numeric(inf[c].replace("", None), errors="raise")
     out.p(f"- Mappings (message, full key, section): {len(m)}; evidence (confidence 1): {m.evidence.sum()}; "
           f"inferred: {len(inf)}, of them eligible (could have been evidence): {(inf.eligible == 'True').sum()}; "
           f"messages: {m[['message_kind', 'message_label']].drop_duplicates().shape[0]}")
     for c in ("confidence_all", "confidence_eligible"):
+        blank = inf[c].isna().sum()
         out.p(f"- Inferred `{c}`: median {inf[c].median():.2f}, mean {inf[c].mean():.2f}; exactly 1: "
-              f"{pct((inf[c] >= 1).sum(), len(inf))}")
-    dist = pd.DataFrame({c: inf[c].map(conf_bin).value_counts().reindex(CONF_BINS, fill_value=0)
+              f"{pct((inf[c] >= 1).sum(), inf[c].notna().sum())}"
+              + (f"; blank (the section has none of these keys), left out: {blank}" if blank else ""))
+    dist = pd.DataFrame({c: inf[c].dropna().map(conf_bin).value_counts().reindex(CONF_BINS, fill_value=0)
                          for c in ("confidence_all", "confidence_eligible")}).rename_axis("confidence")
     n_ev = int(m.evidence.sum())
     table = dist.copy()
