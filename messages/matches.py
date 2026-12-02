@@ -100,9 +100,11 @@ def message_key(event, label):
     return event["kind"], chains.message_label(label)
 
 
-def joined_calls(run, key=message_key, kinds=chains.KINDS):
+def joined_calls(run, key=message_key, kinds=chains.KINDS, depth=False):
     """key(event, label) => the argmatch calls the events with that key join with, as join.py joins them (its
-    main(), keeping the call IDs), for the message events of the given kinds (the sent ones by default)"""
+    main(), keeping the call IDs), for the message events of the given kinds (the sent ones by default). With depth,
+    (call, i) instead: i is the index in the event's join.chain of the call's function's frame (the call's chain is
+    the event's from there on, but for that frame's offset)"""
     calls = list(csv.DictReader(open(f"{layout.step_dir(run, '5-matches')}/matches.calls.csv", newline="")))
     events = read_events(f"{layout.step_dir(run, '5-matches')}/events.jsonl")
     labels = join.message_labels(events)
@@ -125,7 +127,7 @@ def joined_calls(run, key=message_key, kinds=chains.KINDS):
                 continue
             older = frames_key(ch[i + 1:])
             for fn in set(names):
-                out[msg].update(index.get((gid, fn, older), []))
+                out[msg].update((c, i) if depth else c for c in index.get((gid, fn, older), []))
     return out
 
 

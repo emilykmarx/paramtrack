@@ -1,7 +1,7 @@
 #!/bin/bash
 # A finished paramtrack run's derived outputs (as results/runs/RUNS.md's full runs have them), in the run directory:
 # - argmatch_stats/: stats/argmatch/argmatch_stats.py, comparing the run with --compare's runs, if any;
-# - matrices/: pmtool/evidence_matrix.py per module (sent, and --received), messages/param_receive.py;
+# - matrices/: pmtool/evidence_matrix.py per module (sent, with --extra-info, and --received), messages/param_receive.py;
 # - paths/: comptool/message_paths.py, stats/messages/{path_stats,sample_paths (--influence),stream_edges}.py;
 # - unmatched/: stats/messages/unmatched_messages.py.
 # Each script's log is next to its outputs (<name>.log or .err); a failed one is reported and the rest still run.
@@ -34,7 +34,8 @@ fi
 if want matrices; then
   for d in $R/*/5-matches; do
     m=$(basename $(dirname $d)); [ $m = testbed ] && continue
-    run $R/matrices/$m.log "${UV[@]}" pmtool/evidence_matrix.py --run $R/$m --out $R/matrices/$m-evidence-matrix
+    run $R/matrices/$m.log "${UV[@]}" pmtool/evidence_matrix.py --run $R/$m --out $R/matrices/$m-evidence-matrix \
+      --extra-info
     run $R/matrices/$m-received.log "${UV[@]}" pmtool/evidence_matrix.py --run $R/$m \
       --out $R/matrices/$m-evidence-matrix --received
     run $R/matrices/$m-param_receive.log "${UV[@]}" messages/param_receive.py --module-dir $R/$m \

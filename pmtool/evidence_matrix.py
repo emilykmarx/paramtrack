@@ -25,7 +25,7 @@ Labels are normalized and, on the HTML pages, collapsed:
   of anchored cells keep one row per message.
 
 Usage: uv run --with pandas --with tabulate --with matplotlib --with pyyaml --with numpy python evidence_matrix.py
---run <a module's directory, <out>/<module>, or one root's, <out>/<module>/<root>> --out <prefix>
+--run <a module's directory, <out>/<module>, or one root's, <out>/<module>/<root>> --out <prefix> [--extra-info]
 With a module's directory, every matrix covers all its config sources (roots with 8-stats): one param x message
 matrix whose rows are all the roots' sections, named <root>/<section> (matrix.load), e.g. for kube-apiserver
 audit_policy/..., authentication/..., authorization/...; the received-message matrices are the module's anyway.
@@ -43,13 +43,18 @@ requests then responses; a cell is colored if the two messages' events share a c
 
 import argparse
 import collections
+import csv
 import os
+import re
+import sqlite3
 import sys
 
 import pandas as pd
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../messages"))
 import matrix  # noqa: E402  (paramtrack's messages/: the matrices' data and pages)
+import matches  # noqa: E402  (paramtrack's messages/: step 6's join, keeping the calls)
+join = matrix.chains.join  # (argmatch-labels' join.py: its chains)
 from matrix import LEGEND, PAGES, RECEIVED, legend  # noqa: E402
 
 
@@ -82,6 +87,160 @@ def write_md(df, d, run, path):
     open(path, "w").write("\n".join(L))
 
 
+def show_chain(stack, ancestry):
+    """A stack and ancestry as extra_message_info.csv shows them: join.chain's entries (so numbered as its indexes),
+    one per line, "<index> <function> <file:line>" (no arguments or PC offsets; a frame's inlined functions in
+    parentheses; module paths shortened: short_file), with a "[goroutine N]" line where the goroutine changes"""
+    out = []
+    first, *frames = stack.split("\n")
+    _frames(frames, int(first.split()[1]), out)
+    sections = re.split(r"^\[originating from goroutine (\d+)\]:\n", ancestry, flags=re.M)
+    _frames([ln for ln in sections[0].split("\n")[1:] if ln], int(first.split()[1]), out)
+    for i in range(1, len(sections), 2):
+        _frames([ln for ln in sections[i + 1].split("\n") if ln], int(sections[i]), out)
+    assert len(out) == len(join.chain(stack, ancestry)), (len(out), stack[:200])
+    lines, gid = [], None
+    for i, (g, text) in enumerate(out):
+        if g != gid:
+            lines.append(f"[goroutine {g}]")
+            gid = g
+        lines.append(f"{i} {text}")
+    return lines
+
+
+def _frames(lines, gid, out):
+    """join.parse_frames' entries, as (gid, text) (show_chain)"""
+    names, i = [], 0
+    while i < len(lines):
+        fn, offset, where = lines[i], "", ""
+        if i + 1 < len(lines) and (m := join.FILE_LINE.match(lines[i + 1])):
+            offset, where = m.group(1) or "", short_file(lines[i + 1].strip().split(" ")[0])
+            i += 1
+        i += 1
+        if fn.startswith("created by "):
+            creator = re.sub(r" in goroutine \d+$", "", fn[len("created by "):])
+            out.append((gid, f"created by {creator} {where}"))
+        elif fn.startswith("..."):
+            out.append((gid, fn))
+        else:
+            names.append(fn[:fn.rindex("(")] if "(" in fn else fn)
+            if offset:
+                inl = f" (inlined: {', '.join(names[:-1])})" if len(names) > 1 else ""
+                out.append((gid, f"{names[-1]}{inl} {where}"))
+                names = []
+
+
+def short_file(path):
+    """A frame's file:line without the Go module cache, GOROOT or /src/ prefix"""
+    return re.sub(r"^.*/pkg/mod/|^/usr/local/go/src/|^/src/", "", path)
+
+
+SCHEMA = """
+-- The evidence cells (as the matrix: eligible evidence keys) and their matched values
+CREATE TABLE cells (kind TEXT, message TEXT, section TEXT, full_key TEXT, needle_id INTEGER);
+-- The distinct (stack, ancestry) of the evidence cells' messages' events, as show_chain shows them
+CREATE TABLE stacks (id INTEGER PRIMARY KEY, chain TEXT);
+CREATE TABLE stack_messages (stack_id INTEGER, kind TEXT, message TEXT);
+-- The calls a stack's events join with (as step 6 joins them) that give one of its messages evidence; idx: the index
+-- in the stack's chain of the call's function's frame
+CREATE TABLE stack_calls (stack_id INTEGER, call INTEGER, idx INTEGER);
+-- A call's chain is stack at_stack's from at_idx on, but for line (its function's frame's file:line)
+CREATE TABLE calls (call INTEGER PRIMARY KEY, function TEXT, at_stack INTEGER, at_idx INTEGER, line TEXT);
+CREATE TABLE needles (id INTEGER PRIMARY KEY, needle TEXT);
+CREATE TABLE types (id INTEGER PRIMARY KEY, types TEXT);  -- a match's types, outermost first, joined by " > "
+CREATE TABLE paths (id INTEGER PRIMARY KEY, expression TEXT, types_id INTEGER);
+-- A call's matches (matches.csv) of the evidence values of its messages' cells
+CREATE TABLE matches (call INTEGER, needle_id INTEGER, path_id INTEGER);
+"""
+INDEXES = """
+CREATE INDEX cells_msg ON cells (kind, message, section);
+CREATE INDEX stack_messages_msg ON stack_messages (kind, message);
+CREATE INDEX stack_calls_stack ON stack_calls (stack_id);
+CREATE INDEX matches_call ON matches (call, needle_id);
+"""
+
+
+def write_extra(df, d, root, path):
+    """--extra-info: what the matrix leaves out about its evidence cells (cells with an eligible evidence key), in an
+    SQLite database at path, each fact once (SCHEMA; pmtool/extra_info_lookup.py looks a cell up in it): the matches'
+    expressions and types (matches.csv), the calls' and events' stacks and ancestry (a call's as a part of an event's:
+    step 6 joins them where the call's chain is the event's from the call's function's frame on). Returns the
+    number of stacks, calls and matches."""
+    ev_cells = df[df.cell.str.endswith("evidence") & (df.evidence_keys > 0)]
+    needle_ids = {}
+
+    def nid(n):
+        return needle_ids.setdefault(n, len(needle_ids) + 1)
+    cells, msg_needles = [], collections.defaultdict(set)  # (message => its evidence cells' matched values)
+    for r in ev_cells.itertuples():
+        k = (r.kind_msg, r.message)
+        for fk in sorted(d["evidence"][k].get(r.section, set()) & d["eligible"].get(r.section, set())):
+            for n in sorted(d["via"][(k, r.section)].get(fk, ())):
+                cells.append((k[0], r.shown, r.section, fk, nid(n)))
+                msg_needles[k].add(n)
+    step5 = matrix.layout.step_dir(root, "5-matches")
+    # (message, event stack, event ancestry) => {(call, index)}
+    by_stack = matches.joined_calls(root, key=lambda e, label: (matches.message_key(e, label), e["stack"],
+                                                                e["ancestry"]), kinds=tuple(PAGES), depth=True)
+    by_stack = {k: cs for k, cs in by_stack.items() if k[0] in msg_needles}
+    wanted_calls = {str(c) for cs in by_stack.values() for c, _ in cs}
+
+    # call => needle => {path ID}, from matches.csv (its rows have more fields than its header: the types); the
+    # distinct types and (expression, types) paths numbered as they come
+    found = collections.defaultdict(lambda: collections.defaultdict(set))
+    type_ids, path_ids = {}, {}
+    with matrix.stats.common.open_text(f"{step5}/matches.csv", newline="") as f:
+        r = csv.reader(f)
+        h = next(r)
+        ni, ei, ci, ti = h.index("needle"), h.index("expression"), h.index("call"), h.index("types")
+        for row in r:
+            if len(row) > ci and row[ci] in wanted_calls and row[ni] in needle_ids:
+                t = type_ids.setdefault(" > ".join(row[ti:]), len(type_ids) + 1)
+                found[row[ci]][row[ni]].add(path_ids.setdefault((row[ei], t), len(path_ids) + 1))
+
+    # Each stack's messages, and the calls that give one of them evidence, with the values they match
+    stacks = collections.defaultdict(lambda: ([], {}))  # (stack, ancestry) => ([message], {call: index})
+    call_needles = collections.defaultdict(set)
+    for (k, st, an), cs in sorted(by_stack.items(), key=lambda x: x[0][0]):
+        ms, ci = stacks[(st, an)]
+        ms.append(k)
+        for c, i in cs:
+            ns = msg_needles[k] & found[c].keys()
+            if ns:
+                call_needles[c] |= ns
+                ci[c] = i
+    stacks = {sa: v for sa, v in stacks.items() if v[1]}
+
+    if os.path.exists(path):
+        os.remove(path)
+    db = sqlite3.connect(path)
+    db.executescript(SCHEMA)
+    db.executemany("INSERT INTO cells VALUES (?, ?, ?, ?, ?)", cells)
+    at = {}
+    for sid, ((st, an), (ms, ci)) in enumerate(sorted(stacks.items(), key=lambda x: sorted(x[1][0])), 1):
+        db.execute("INSERT INTO stacks VALUES (?, ?)", (sid, "\n".join(show_chain(st, an))))
+        db.executemany("INSERT INTO stack_messages VALUES (?, ?, ?)",
+                       [(sid, k[0], matrix.chains.show_label(k[1])) for k in ms])
+        db.executemany("INSERT INTO stack_calls VALUES (?, ?, ?)", [(sid, int(c), i) for c, i in ci.items()])
+        for c, i in ci.items():
+            at.setdefault(c, (sid, i))
+    n_matches = 0
+    for c in csv.DictReader(open(f"{step5}/matches.calls.csv", newline="")):
+        if c["call"] in call_needles:
+            line = show_chain(c["stack"], c["ancestry"])[1].split(" ")[-1]
+            db.execute("INSERT INTO calls VALUES (?, ?, ?, ?, ?)", (int(c["call"]), c["function"], *at[c["call"]], line))
+            rows = [(int(c["call"]), needle_ids[n], p) for n in call_needles[c["call"]] for p in found[c["call"]][n]]
+            db.executemany("INSERT INTO matches VALUES (?, ?, ?)", rows)
+            n_matches += len(rows)
+    db.executemany("INSERT INTO needles VALUES (?, ?)", [(i, n) for n, i in needle_ids.items()])
+    db.executemany("INSERT INTO types VALUES (?, ?)", [(i, t) for t, i in type_ids.items()])
+    db.executemany("INSERT INTO paths VALUES (?, ?, ?)", [(i, e, t) for (e, t), i in path_ids.items()])
+    db.executescript(INDEXES)
+    db.commit()
+    db.close()
+    return len(stacks), len(call_needles), n_matches
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--run", required=True, help="a module's directory in a paramtrack run, <out>/<module> (all its "
@@ -94,6 +253,10 @@ def main():
     ap.add_argument("--received", action="store_true",
                     help="instead, the received-message matrices (received messages x sent messages, cells not "
                          "filled in yet), in receive_influence/ (see Usage above)")
+    ap.add_argument("--extra-info", action="store_true",
+                    help="also write what the matrix leaves out about its evidence cells (the matches' expressions "
+                         "and types, the calls' and messages' stacks and ancestry) to <prefix>-extra_info.sqlite in "
+                         "param_influence/ (write_extra; pmtool/extra_info_lookup.py looks a cell up in it)")
     a = ap.parse_args()
     roots = matrix.roots_of(a.run)
     if a.received:
@@ -115,7 +278,10 @@ def main():
         matrix.write_html(df, d, a.run, paths[-1], kind)
     print("wrote " + ", ".join(paths))
     print(df.cell.value_counts().to_string())
-
+    if a.extra_info:
+        path = matrix.out_path(a.out, "param_influence", "-extra_info.sqlite")
+        n_s, n_c, n_m = write_extra(df, d, roots[0], path)
+        print(f"wrote {path}: {n_s} stacks, {n_c} calls, {n_m} matches")
 
 if __name__ == "__main__":
     main()
