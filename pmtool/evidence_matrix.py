@@ -138,7 +138,8 @@ def short_file(path):
 SCHEMA = """
 -- The evidence cells (as the matrix: eligible evidence keys) and their matched values
 CREATE TABLE cells (kind TEXT, message TEXT, section TEXT, full_key TEXT, needle_id INTEGER);
--- The distinct (stack, ancestry) of the evidence cells' messages' events, as show_chain shows them
+-- The distinct (stack, ancestry) of the matrix's messages' events, as show_chain shows them (every message's, for
+-- cells without evidence too)
 CREATE TABLE stacks (id INTEGER PRIMARY KEY, chain TEXT);
 CREATE TABLE stack_messages (stack_id INTEGER, kind TEXT, message TEXT);
 -- The calls a stack's events join with (as step 6 joins them) that give one of its messages evidence; idx: the index
@@ -148,24 +149,52 @@ CREATE TABLE stack_calls (stack_id INTEGER, call INTEGER, idx INTEGER);
 CREATE TABLE calls (call INTEGER PRIMARY KEY, function TEXT, at_stack INTEGER, at_idx INTEGER, line TEXT);
 CREATE TABLE needles (id INTEGER PRIMARY KEY, needle TEXT);
 CREATE TABLE types (id INTEGER PRIMARY KEY, types TEXT);  -- a match's types, outermost first, joined by " > "
-CREATE TABLE paths (id INTEGER PRIMARY KEY, expression TEXT, types_id INTEGER);
+CREATE TABLE paths (id INTEGER PRIMARY KEY, expression TEXT, types_id INTEGER);  -- (numbered shortest first)
 -- A call's matches (matches.csv) of the evidence values of its messages' cells
 CREATE TABLE matches (call INTEGER, needle_id INTEGER, path_id INTEGER);
+-- The same for evidence the matrix leaves out: through ambiguous keys (stats/TERMINOLOGY.md; ambiguous_evidence)
+CREATE TABLE ambiguous_cells (kind TEXT, message TEXT, section TEXT, full_key TEXT, needle_id INTEGER);
+CREATE TABLE ambiguous_matches (call INTEGER, needle_id INTEGER, path_id INTEGER);
+-- The matrix's sections (rows), as it names them
+CREATE TABLE sections (name TEXT);
 """
 INDEXES = """
 CREATE INDEX cells_msg ON cells (kind, message, section);
 CREATE INDEX stack_messages_msg ON stack_messages (kind, message);
 CREATE INDEX stack_calls_stack ON stack_calls (stack_id);
-CREATE INDEX matches_call ON matches (call, needle_id);
+CREATE INDEX matches_call ON matches (call, needle_id, path_id);
+CREATE INDEX ambiguous_cells_msg ON ambiguous_cells (kind, message, section);
+CREATE INDEX ambiguous_matches_call ON ambiguous_matches (call, needle_id, path_id);
 """
 
 
-def write_extra(df, d, root, path):
+def ambiguous_evidence(roots):
+    """The evidence the matrix leaves out (matrix.load_evidence keeps unambiguous keys only): (kind, message) =>
+    section (named as the matrix names it) => in-scope full key that isn't unambiguous (matches.unambiguous_keys) =>
+    its matched values, from step 6's joined.csv and step 7's evidence rows (matches.needle_full_keys)"""
+    out = collections.defaultdict(lambda: collections.defaultdict(lambda: collections.defaultdict(set)))
+    for root in roots:
+        unamb, _, _, section_of = matches.unambiguous_keys(root)
+        needle_fks = matches.needle_full_keys(root)
+        for r in csv.DictReader(open(f"{matrix.layout.step_dir(root, '6-label-values')}/joined.csv", newline="")):
+            if r["message_kind"] not in PAGES:
+                continue
+            k = (r["message_kind"], matrix.chains.message_label(r["message_label"]))
+            for fk in needle_fks.get(r["needle"], ()):
+                if fk in section_of and fk not in unamb:
+                    out[k][matrix.section_name(root, section_of[fk], len(roots) > 1)][fk].add(r["needle"])
+    return out
+
+
+def write_extra(df, d, roots, path):
     """--extra-info: what the matrix leaves out about its evidence cells (cells with an eligible evidence key), in an
-    SQLite database at path, each fact once (SCHEMA; pmtool/extra_info_lookup.py looks a cell up in it): the matches'
+    SQLite database at path, each fact once (SCHEMA; pmtool/query_evidence.py looks a cell up in it): the matches'
     expressions and types (matches.csv), the calls' and events' stacks and ancestry (a call's as a part of an event's:
-    step 6 joins them where the call's chain is the event's from the call's function's frame on). Returns the
-    number of stacks, calls and matches."""
+    step 6 joins them where the call's chain is the event's from the call's function's frame on); and, in tables of
+    their own (ambiguous_cells, ambiguous_matches), the same for the evidence the matrix leaves out, through ambiguous
+    keys (ambiguous_evidence); and every message's stacks and the sections, for the cells without evidence. Returns
+    the number of stacks, calls, matches and ambiguous matches."""
+    root = roots[0]  # (the module's messages and matches: any root's)
     ev_cells = df[df.cell.str.endswith("evidence") & (df.evidence_keys > 0)]
     needle_ids = {}
 
@@ -178,12 +207,19 @@ def write_extra(df, d, root, path):
             for n in sorted(d["via"][(k, r.section)].get(fk, ())):
                 cells.append((k[0], r.shown, r.section, fk, nid(n)))
                 msg_needles[k].add(n)
+    amb_cells, amb_needles = [], collections.defaultdict(set)  # (the same for ambiguous evidence)
+    for k, secs in ambiguous_evidence(roots).items():
+        for sec, fks in sorted(secs.items()):
+            for fk, ns in sorted(fks.items()):
+                for n in sorted(ns):
+                    amb_cells.append((k[0], matrix.chains.show_label(k[1]), sec, fk, nid(n)))
+                    amb_needles[k].add(n)
     step5 = matrix.layout.step_dir(root, "5-matches")
     # (message, event stack, event ancestry) => {(call, index)}
     by_stack = matches.joined_calls(root, key=lambda e, label: (matches.message_key(e, label), e["stack"],
                                                                 e["ancestry"]), kinds=tuple(PAGES), depth=True)
-    by_stack = {k: cs for k, cs in by_stack.items() if k[0] in msg_needles}
-    wanted_calls = {str(c) for cs in by_stack.values() for c, _ in cs}
+    # (calls: only those of messages with evidence; every message's stacks are kept, for cells without evidence)
+    wanted_calls = {str(c) for k, cs in by_stack.items() if k[0] in msg_needles or k[0] in amb_needles for c, _ in cs}
 
     # call => needle => {path ID}, from matches.csv (its rows have more fields than its header: the types); the
     # distinct types and (expression, types) paths numbered as they come
@@ -201,21 +237,29 @@ def write_extra(df, d, root, path):
     # Each stack's messages, and the calls that give one of them evidence, with the values they match
     stacks = collections.defaultdict(lambda: ([], {}))  # (stack, ancestry) => ([message], {call: index})
     call_needles = collections.defaultdict(set)
+    call_amb = collections.defaultdict(set)  # (the same for ambiguous evidence)
     for (k, st, an), cs in sorted(by_stack.items(), key=lambda x: x[0][0]):
         ms, ci = stacks[(st, an)]
         ms.append(k)
+        if k not in msg_needles and k not in amb_needles:
+            continue
         for c, i in cs:
-            ns = msg_needles[k] & found[c].keys()
-            if ns:
+            ns, na = msg_needles[k] & found[c].keys(), amb_needles[k] & found[c].keys()
+            if ns or na:
                 call_needles[c] |= ns
+                call_amb[c] |= na
                 ci[c] = i
-    stacks = {sa: v for sa, v in stacks.items() if v[1]}
+    # Paths renumbered shortest expression first, so that a call's shortest matches of a value are the first in
+    # matches' (call, needle_id, path_id) index (query_evidence.py fetches only those by default)
+    renum = {i: n for n, (_, i) in enumerate(sorted(path_ids.items(), key=lambda x: (len(x[0][0]), x[0][0])), 1)}
 
     if os.path.exists(path):
         os.remove(path)
     db = sqlite3.connect(path)
     db.executescript(SCHEMA)
     db.executemany("INSERT INTO cells VALUES (?, ?, ?, ?, ?)", cells)
+    db.executemany("INSERT INTO ambiguous_cells VALUES (?, ?, ?, ?, ?)", amb_cells)
+    db.executemany("INSERT INTO sections VALUES (?)", [(s,) for s in d["sections"]])
     at = {}
     for sid, ((st, an), (ms, ci)) in enumerate(sorted(stacks.items(), key=lambda x: sorted(x[1][0])), 1):
         db.execute("INSERT INTO stacks VALUES (?, ?)", (sid, "\n".join(show_chain(st, an))))
@@ -224,21 +268,83 @@ def write_extra(df, d, root, path):
         db.executemany("INSERT INTO stack_calls VALUES (?, ?, ?)", [(sid, int(c), i) for c, i in ci.items()])
         for c, i in ci.items():
             at.setdefault(c, (sid, i))
-    n_matches = 0
+    n_matches = n_amb = 0
     for c in csv.DictReader(open(f"{step5}/matches.calls.csv", newline="")):
-        if c["call"] in call_needles:
+        if c["call"] in at:
             line = show_chain(c["stack"], c["ancestry"])[1].split(" ")[-1]
             db.execute("INSERT INTO calls VALUES (?, ?, ?, ?, ?)", (int(c["call"]), c["function"], *at[c["call"]], line))
-            rows = [(int(c["call"]), needle_ids[n], p) for n in call_needles[c["call"]] for p in found[c["call"]][n]]
-            db.executemany("INSERT INTO matches VALUES (?, ?, ?)", rows)
-            n_matches += len(rows)
+            for table, needles in (("matches", call_needles), ("ambiguous_matches", call_amb)):
+                rows = [(int(c["call"]), needle_ids[n], renum[p]) for n in needles[c["call"]]
+                        for p in found[c["call"]][n]]
+                db.executemany(f"INSERT INTO {table} VALUES (?, ?, ?)", rows)
+                if table == "matches":
+                    n_matches += len(rows)
+                else:
+                    n_amb += len(rows)
     db.executemany("INSERT INTO needles VALUES (?, ?)", [(i, n) for n, i in needle_ids.items()])
     db.executemany("INSERT INTO types VALUES (?, ?)", [(i, t) for t, i in type_ids.items()])
-    db.executemany("INSERT INTO paths VALUES (?, ?, ?)", [(i, e, t) for (e, t), i in path_ids.items()])
+    db.executemany("INSERT INTO paths VALUES (?, ?, ?)", [(renum[i], e, t) for (e, t), i in path_ids.items()])
     db.executescript(INDEXES)
     db.commit()
     db.close()
-    return len(stacks), len(call_needles), n_matches
+    return len(stacks), len(at), n_matches, n_amb
+
+
+def section_paths(root):
+    """section => its Unmarshaler path (root type => ... => the section's Unmarshaler), and (section, full key) => the
+    rest of the key's Unmarshaler Path after the section's Unmarshaler (often none), from step 2's
+    configkeys_graph.csv (a key with several Unmarshalers has a section and a path for each, joined by "; " there)"""
+    out, rest = {}, {}
+    for r in csv.DictReader(open(f"{matrix.layout.step_dir(root, '2-full-keys')}/configkeys_graph.csv", newline="")):
+        for sec, path in zip(r["section"].split("; "), r["Unmarshaler Path"].split("; ")):
+            u, p = sec.partition(" @ ")[2], path.split(" => ")
+            i = len(p) - p[::-1].index(u) if u in p else len(p)
+            out.setdefault(sec, " => ".join(p[:i]))
+            rest[(sec, r["full key"])] = p[i:]
+    return out, rest
+
+
+def write_key_info(d, roots, path):
+    """--extra-info's key file: one row per section (as the matrix names it), with its key prefix (as the config
+    file's keys start, without the matrix's "<config file>/"), its Unmarshaler path (section_paths), and its in-scope
+    keys: eligible and ineligible (stats/TERMINOLOGY.md's Eligible, as step 8's full_keys.csv has it: in_config and
+    searchable_kind; not the matrix's eligible keys, which must also be unambiguous), and, overlapping the eligible
+    ones, the ambiguous ones (set with a value searched for, but not unambiguous: evidence only through them is
+    query_evidence.py --ambiguous's). A key whose own Unmarshaler path goes past the section's is followed by the
+    rest of it, e.g. "<key> (... => <Unmarshaler>)". Returns the row count."""
+    secs = {}  # section => (its key prefix, its path, its set-and-searched keys that aren't unambiguous, its keys'
+    # rest of their Unmarshaler paths)
+    for root in roots:
+        unamb, covered_by, config, _ = matches.unambiguous_keys(root)
+        searched = set(open(f"{matrix.layout.step_dir(root, '4-configkeys')}/param_values.txt").read().splitlines())
+        paths, rest = section_paths(root)
+        sections_of = collections.defaultdict(set)  # in-scope full key => its sections (several Unmarshalers: several)
+        keys_of = collections.defaultdict(set)  # (and section => its keys)
+        eligible = set()  # (stats/TERMINOLOGY.md's: concrete, of a kind argmatch searches for)
+        for r in csv.DictReader(open(f"{matrix.layout.step_dir(root, '8-stats')}/full_keys.csv", newline="")):
+            sections_of[r["key"]].add(r["section"])
+            keys_of[r["section"]].add(r["key"])
+            if r["in_config"] == "True" and r["searchable_kind"] == "True":
+                eligible.add(r["key"])
+        amb = collections.defaultdict(set)
+        for fk in covered_by:
+            if fk not in unamb and any(v in searched for v in matrix.stats.key_values(fk, covered_by, config)):
+                for sec in sections_of[fk]:
+                    amb[sec].add(fk)
+        for sec in set().union(*sections_of.values()):
+            secs[matrix.section_name(root, sec, len(roots) > 1)] = (sec.partition(" @ ")[0], paths.get(sec, ""), amb[sec],
+                                                                   {fk: rest.get((sec, fk), []) for fk in keys_of[sec]},
+                                                                   keys_of[sec] & eligible)
+    with open(path, "w", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["section", "key_prefix", "unmarshaler_path", "eligible_keys", "ineligible_keys", "ambiguous_keys"])
+        for sec in d["sections"]:
+            prefix, upath, amb, rests, el = secs[sec]
+
+            def show(ks):  # (each key with the rest of its Unmarshaler path, if any)
+                return "; ".join(k + (f" (... => {' => '.join(rests[k])})" if rests.get(k) else "") for k in sorted(ks))
+            w.writerow([sec, prefix, upath, show(el), show(k for k in d["section_keys"][sec] if k not in el), show(amb)])
+    return len(d["sections"])
 
 
 def main():
@@ -256,7 +362,9 @@ def main():
     ap.add_argument("--extra-info", action="store_true",
                     help="also write what the matrix leaves out about its evidence cells (the matches' expressions "
                          "and types, the calls' and messages' stacks and ancestry) to <prefix>-extra_info.sqlite in "
-                         "param_influence/ (write_extra; pmtool/extra_info_lookup.py looks a cell up in it)")
+                         "param_influence/ (write_extra; pmtool/query_evidence.py looks a cell up in it), and about "
+                         "its rows (each section's Unmarshaler path and which keys are eligible) to "
+                         "<prefix>-extra_key_info.csv (write_key_info)")
     a = ap.parse_args()
     roots = matrix.roots_of(a.run)
     if a.received:
@@ -280,8 +388,10 @@ def main():
     print(df.cell.value_counts().to_string())
     if a.extra_info:
         path = matrix.out_path(a.out, "param_influence", "-extra_info.sqlite")
-        n_s, n_c, n_m = write_extra(df, d, roots[0], path)
-        print(f"wrote {path}: {n_s} stacks, {n_c} calls, {n_m} matches")
+        n_s, n_c, n_m, n_a = write_extra(df, d, roots, path)
+        print(f"wrote {path}: {n_s} stacks, {n_c} calls, {n_m} matches, {n_a} ambiguous matches")
+        path = matrix.out_path(a.out, "param_influence", "-extra_key_info.csv")
+        print(f"wrote {path}: {write_key_info(d, roots, path)} sections")
 
 if __name__ == "__main__":
     main()
