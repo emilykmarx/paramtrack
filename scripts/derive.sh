@@ -1,7 +1,7 @@
 #!/bin/bash
 # A finished paramtrack run's derived outputs (as results/runs/RUNS.md's full runs have them), in the run directory:
-# - argmatch_stats/: stats/argmatch/argmatch_stats.py, comparing the run with --compare's runs, if any;
 # - matrices/: pmtool/evidence_matrix.py per module (sent, with --extra-info, and --received), messages/param_receive.py;
+# - argmatch_stats/: stats/argmatch/argmatch_stats.py, comparing the run with --compare's runs, if any (with matrices/' --extra-info counts);
 # - paths/: comptool/message_paths.py, stats/messages/{path_stats,sample_paths (--influence),stream_edges}.py;
 # - unmatched/: stats/messages/unmatched_messages.py.
 # Each script's log is next to its outputs (<name>.log or .err); a failed one is reported and the rest still run.
@@ -27,10 +27,6 @@ fail=0
 run() { local log=$1; shift; timeout 14400 "$@" > $log 2>&1 || { echo "FAILED ($?): $* (log $log)"; fail=1; }; }
 out() { local o=$1 e=$2; shift 2; timeout 3600 "$@" > $o 2> $e || { echo "FAILED ($?): $* (log $e)"; fail=1; }; }
 want() { [[ $skip != *" $1 "* ]] && mkdir -p $R/$1; }
-if want argmatch_stats; then
-  run $R/argmatch_stats/run.log "${UV[@]}" stats/argmatch/argmatch_stats.py --run $R "${compare[@]}" \
-    --out $R/argmatch_stats/argmatch_stats
-fi
 if want matrices; then
   for d in $R/*/5-matches; do
     m=$(basename $(dirname $d)); [ $m = testbed ] && continue
@@ -41,6 +37,11 @@ if want matrices; then
     run $R/matrices/$m-param_receive.log "${UV[@]}" messages/param_receive.py --module-dir $R/$m \
       --out $R/matrices/param_receive
   done
+fi
+# (after matrices/: argmatch_stats reads its --extra-info files)
+if want argmatch_stats; then
+  run $R/argmatch_stats/run.log "${UV[@]}" stats/argmatch/argmatch_stats.py --run $R "${compare[@]}" \
+    --out $R/argmatch_stats/argmatch_stats
 fi
 if want paths; then
   out $R/paths/message_paths.txt $R/paths/message_paths.err "${UV[@]}" comptool/message_paths.py --run $R

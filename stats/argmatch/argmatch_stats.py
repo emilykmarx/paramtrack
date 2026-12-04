@@ -53,6 +53,8 @@ Definitions (one module at a time; argmatch's settings are per module, in testbe
 - At risk: the evidence pairs all of whose producing functions had capped checks (capped per function: argmatch's
   stop lines don't name the call). More capping, or a cap that hits earlier, could lose them; also, values those
   checks didn't reach may be missing pairs (possible false negatives).
+- Extra info: what pmtool/evidence_matrix.py --extra-info wrote for the run's matrices (scripts/derive.sh's matrices
+  step; EXTRA_INTRO says what each column counts), when it has.
 - Lost labels: run 1's labels (3-chains) that run 2 (5-matches) doesn't have, apart from the module's known
   timing-dependent and state-dependent ones (the concreteconfig skill's check_labels.lost_labels, as paramtrack's
   lost_labels.txt): run 2
@@ -76,6 +78,7 @@ import glob
 import json
 import os
 import re
+import sqlite3
 import statistics
 import sys
 
@@ -435,6 +438,42 @@ def time_row(m, s, a):
             f"{s['max'] * 1e3:.1f} ms", f"{s['search_s']:.0f}", f"{s['longest']:.1f}"] + row
 
 
+EXTRA_INTRO = (
+    "What pmtool/evidence_matrix.py --extra-info wrote for each module (in <run>/matrices/param_influence/; "
+    "pmtool/query_evidence.py and query_key.py look things up in it), when scripts/derive.sh's matrices step has run. "
+    "Evidence cells: the matrix's cells with evidence (unambiguous keys only), and with evidence only the matrix "
+    "leaves out (through ambiguous keys: query_evidence.py --ambiguous). Message ancestries: the distinct (stack, ancestry) "
+    "of the matrix's messages' events (step 5's events.jsonl; every message's, for cells without evidence too): the "
+    "messages' stacks, not argmatch's. Calls: those argmatch calls (5-matches/matches.calls.csv; a call's own stack is "
+    "part of a message's). Matches: those calls' matches (matches.csv rows) of the cells' evidence values, and of the "
+    "ambiguous ones. Sections: the key file's rows, the matrix's rows (the in-scope sections, as stats/TERMINOLOGY.md "
+    "defines a section).")
+EXTRA_HEADER = ["module", "database (MB)", "evidence cells (ambiguous)", "message ancestries", "calls",
+                "matches (ambiguous)", "sections"]
+
+
+def extra_rows(run, modules):
+    """EXTRA_HEADER's rows for the modules whose --extra-info files are in the run, or []"""
+    rows = []
+    for m in modules:
+        db_path = f"{run}/matrices/param_influence/{m}-evidence-matrix-extra_info.sqlite"
+        key_path = f"{run}/matrices/param_influence/{m}-evidence-matrix-extra_key_info.csv"
+        if not os.path.exists(db_path):
+            continue
+        db = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+
+        def n(sql):
+            return db.execute(sql).fetchone()[0]
+        cells = "SELECT COUNT(*) FROM (SELECT DISTINCT kind, message, section FROM {})"
+        rows.append([m, round(os.path.getsize(db_path) / 1e6), f"{n(cells.format('cells'))} "
+                     f"({n(cells.format('ambiguous_cells'))})", n("SELECT COUNT(*) FROM stacks"),
+                     n("SELECT COUNT(*) FROM calls"), f"{n('SELECT COUNT(*) FROM matches')} "
+                     f"({n('SELECT COUNT(*) FROM ambiguous_matches')})",
+                     sum(1 for _ in open(key_path)) - 1 if os.path.exists(key_path) else "-"])
+        db.close()
+    return rows
+
+
 def compare(out, runs, a):
     """Writes <out>.md, the runs (label, (run, analyze's data)) side by side per module (e.g. one module run with
     several caps), and <out>.functions.csv, every run's functions with a run column"""
@@ -460,6 +499,10 @@ def compare(out, runs, a):
           "own tables.)", ""]
     L += table(["run"] + SPREAD_HEADER, [r for m in modules for label, (_, (pm, _, _)) in runs
                                          if m in pm and pm[m]["matches"] for r in spread_rows(m, pm[m], label)])
+    extra = [[label] + r for label, (run, _) in runs for r in extra_rows(run, modules)]
+    if extra:
+        L += ["", "## Extra info (evidence_matrix.py --extra-info)", "", EXTRA_INTRO, ""]
+        L += table(["run"] + EXTRA_HEADER, sorted(extra, key=lambda r: (r[1], r[0])))
     open(f"{out}.md", "w").write("\n".join(L) + "\n")
     print(f"wrote {out}.md, {out}.functions.csv")
 
@@ -637,6 +680,10 @@ def report(out, run, data, a):
     for m, s in per_module.items():
         if s["matches"]:
             L += spread_histograms(m, s)
+    extra = extra_rows(run, per_module)
+    if extra:
+        L += ["", "## Extra info (evidence_matrix.py --extra-info)", "", EXTRA_INTRO, ""]
+        L += table(EXTRA_HEADER, extra) + [""]
     L += ["", "## Types holding much of the config", "",
           f"The types through which one call matched (needles standing for) at least {a.holders_min_share:.0%} of "
           "the module's matched keys (matched in all calls; type rows left out), largest share first: a value holding (nearly) the whole config "
