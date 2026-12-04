@@ -80,8 +80,8 @@ message labels and the module code only. Run it after the full run, in another f
   keys), a newline then: `- The module has several config sources, so each key starts with its source's name and a
   slash: <source>/<key>, e.g. <a key from keys.txt>.` For kube-apiserver, add: `The flags/ keys are its command-line
   flags, each named without its dashes (e.g. flags/audit-log-path).`
-- `{budget}`: `<N> tool calls (the number of tool calls another agent needed for this task with more inputs)`, N
-  being the full run's tool-call count (`scripts/token_usage.py` on its transcript).
+- `{budget}`: `<N> tool calls and <M> characters of tool output (what another agent needed for this task with
+  more inputs)`, N and M being the full run's (`scripts/token_usage.py` on its transcript prints both).
 - `{out}`: `<run>/refine_matches/<module>-baseline/`; `{module}`, `{checkout}`, `{commit}` as above.
 
 Then compare: `scripts/compare_runs.py <full out> <baseline out> --pages <run>/matrices/param_influence --module

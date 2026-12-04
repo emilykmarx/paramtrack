@@ -58,5 +58,6 @@ cost = (tot["input_tokens"] * 4 + tot["cache_read_input_tokens"] * 0.2 + tot["ca
 print(f"requests {len(usage)}; input {tot['input_tokens']:,}; cache reads {tot['cache_read_input_tokens']:,}; "
       f"cache writes {tot['cache_creation_input_tokens']:,}; output {tot['output_tokens']:,}; ~${cost:.2f}")
 T = sum(out.values()) or 1
+print(f"tool calls {sum(calls.values())}; tool output {sum(out.values()):,} characters (a baseline budget's two numbers)")
 for k, v in out.most_common():
     print(f"  {k:45s} {calls[k]:4d} calls  ~{v / 4000:6.1f}k tokens ({100 * v / T:4.1f}%)")
