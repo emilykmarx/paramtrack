@@ -356,6 +356,7 @@ TIERS = [
     "searched",  # a value searched by step (1), but not matched by argmatch
     "matched",  # a value matched by argmatch
 ]
+# (searched and matched go by value, not by key: see write_visuals)
 NO_KEYS = "no full keys"  # reachable from the root (--root), but no full key ends at the node
 OTHER_ROOT = "not under the root"
 
@@ -496,6 +497,9 @@ def write_visuals(fkdf, fkdf_all, config, covered_by, searched, matched, custom,
         return {v.replace("\n", "\\n") for k in covered_by.get(fk, ()) for v in config[k]["values"]}
 
     for f in (fkdf, fkdf_all):
+        # By value, not by key: a key is searched (matched) if one of its values was searched for (matched), even
+        # under another key with the same value, e.g. Grafana's providers.options.* (interface, a kind argmatch
+        # doesn't search for) = "false", as providers.disableDeletion
         f["searched"] = f.key.map(lambda fk: bool(values_of(fk) & searched))
         f["matched"] = f.key.map(lambda fk: bool(values_of(fk) & matched))
         f["tier"] = [TIERS[key_tier(r)] for r in f.itertuples()]
