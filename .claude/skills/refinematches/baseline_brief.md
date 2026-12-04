@@ -7,7 +7,7 @@ To do so, you will use the module's code, plus two lists: the module's keys, and
 ## Keys
 {keys_file} lists the module's configuration keys, one per line.
 - Each **key** identifies a configuration parameter, and can take many values.
-- Read the "Full key" header in [TERMINOLOGY.md](/home/emily/projects/config_tracing/paramtrack/stats/TERMINOLOGY.md) for how keys are named (e.g. how list entries and map values appear in a key).
+- Read the "Full key" header in [TERMINOLOGY.md](/home/emily/projects/config_tracing/paramtrack/stats/TERMINOLOGY.md) for how keys are named (e.g. how list entries and map values appear in a key).{keys_note}
 
 ## Message labels
 {labels_file} lists the labels of the messages the module sent during a run of a testbed, one per line: first the requests it sent, then the responses it sent.
@@ -17,7 +17,7 @@ To do so, you will use the module's code, plus two lists: the module's keys, and
 
 ## Module source code
 The module is {module}, whose code is in this checkout: {checkout} (at commit {commit}, the version the run used; read-only: don't modify it)
-You may only read go files in the checkout, not any markdown or other file types.
+You may only read go files (and go.mod files), not any markdown or other file types: those in the checkout, and those of the module's dependencies, at the versions the module uses (in the Go module cache, /home/emily/go/pkg/mod, or where the go.mod's `replace` directives point).
 
 You may read the module's tests, but not run them.
 
@@ -38,6 +38,7 @@ Specifically:
 - The method Receiver in the ancestry contains the key or a copy, i.e. some expression starting with `receiver_name` leads to the key's value or a copy of it.
 - Access to keys by other means (e.g. via non-Receiver arguments/globals/channels, or outside the ancestry) is out of scope - don't look for it.
 - This includes a copy held in a process-wide shared object that the Receiver merely points to, such as a global metrics registry that every component registers with (e.g. a metric label copied from a key). It does not count as access, even though an expression starting at the Receiver reaches it.
+- A cache or list the Receiver looks its own entry up in (e.g. a cache of every datasource, where each message uses one) is access, to every entry it holds. Entries a message doesn't use are a question for Q2 (no influence).
 
 Your answer should apply for any possible value of the key.
 
@@ -50,6 +51,9 @@ Specifically:
 - Examples:
   - A Receiver may have access to keys related to database access as well as to alerting, but the alerting-related keys only influence alerting-related messages.
 - Influence through stored data: a key's data can also reach a message by a path outside the message's ancestry. One component copies it into data the module itself stores in-process (e.g. its own database, write-ahead log, queue or cache), and another component of the same process reads that data back and puts it in the message. Data that leaves the process (e.g. sent to, or stored by, another module or service) and comes back does not count. E.g. a component that copies a key into a label of every record it stores, and another that later reads the records and sends them, label included. This counts as influence (Q2), even though no Receiver in the message's ancestry has access to the key (Q1): don't add Q1 access for the reading component; record the path instead (`via_store` in "Q2 Answer").
+- Influence through another module's response does not count: if a key shapes a message the module sends, and the reply it gets (from another module or service) then decides what a later message contains, or whether it is sent, the key influences only the first message. E.g. a service-discovery config's keys (both which objects to look up and the discovery client's own settings) influence the discovery requests, but not the messages later sent to the discovered targets. That chain of messages is analysed separately.
+- Influence through a digest or validity check of the whole config does not count: e.g. a hash of the whole config served as a metric, or a response status that changes only if the config fails to load. Every key would influence such a message in the same way, so it says nothing about any one key.
+- Settings that apply to every message the module sends or serves (e.g. its TLS, HTTP/2, connection or request-limit settings) influence a message only where they change its content (e.g. a header they set) or its status code (e.g. a request limit that can reject it with a 429). Settings that only shape the connection or transport below the HTTP message (e.g. TLS ciphers and certificates, HTTP/2 stream limits) don't count.
 
 A key can appear in a list or map: the same key stands for all list entries or map values. It still has different values at each index in the list/map, which may influence different messages.
 
@@ -59,7 +63,7 @@ A key can appear in a list or map: the same key stands for all list entries or m
 3. For the accessible keys, work out which influence which messages (Q2).
 
 ### Details
-- When you need to choose between giving a possible false-positive answer and a false negative, choose the false positive, within reason (e.g. you should not find that every key influences every message). For instance, if it's possible for the answers to Q1 and Q2 to differ depending on circumstances, output all possible answers within reason.
+- When you need to choose between giving a possible false-positive answer and a false negative, choose the false positive, within reason (e.g. you should not find that every key influences every message). For instance, if it's possible for the answers to Q1 and Q2 to differ depending on circumstances, output all possible answers within reason. This is for when you're unsure whether a pair meets the definitions above; it doesn't apply to pairs the definitions exclude (e.g. influence through another module's response, or through a digest of the whole config): answer "no" for those, not "yes" at a low weight.
   - E.g. For Q1, a receiver may have access to different keys at different times, or for Q2, an accessible key may only influence a given message at a certain time.
 - You may ask questions about the inputs, but not the module code.
 - Asking questions: you run as a background agent, so you can't wait for an answer mid-turn. To ask, first write your progress log, then end your turn with a final message that starts with `QUESTION:` and lists your question(s). You will be resumed with the answers.
@@ -68,7 +72,7 @@ A key can appear in a list or map: the same key stands for all list entries or m
 ## Constraint: Budget
 You have a budget of about {budget}. Plan your work to finish your outputs within it: cover every key and every message label at least coarsely before refining any part. If you run out, write your outputs as they stand and say in your final message what you didn't get to.
 
-Read module code only with the Read tool, never with shell commands (`cat`, `sed`, `head`, ...), and search it with the Grep tool or, if you have none, with `grep -rn` in a shell command of its own that names the checkout's path, so that your code reading can be measured. You will be required to report how much and what you read ("Outputs").
+Read module code only with the Read tool, never with shell commands (`cat`, `sed`, `head`, ...), and search it with the Grep tool or, if you have none, with `grep -rn` in a shell command of its own that names the path of the checkout (or dependency) it searches, so that your code reading can be measured. You will be required to report how much and what you read ("Outputs").
 
 
 
@@ -87,7 +91,7 @@ A csv containing all (key, message label) pairs where you answer "yes" to Q2, wi
   - `key`: A key from {keys_file}, exactly as listed there.
   - `message_label`: A label from {labels_file}, exactly as listed there.
   - `receivers`: The receiver(s) in this row's message's ancestries that have access to the key (Q1). If there are multiple such receivers, separate them with a `;` and order them by where they appear in the ancestry. Each must have a row in the Q1 Summary that covers the key. Empty if the influence is only through stored data (`via_store`).
-  - `via_store`: Empty unless the key influences the message through stored data (see Q2): then `<writer> > <stored data> > <reader>`, where `<writer>` is the Receiver that has access to the key and writes the data (it must have a Q1 Summary row covering the key, for the messages in its own ancestries), `<stored data>` names what holds the key's data, and `<reader>` is the Receiver in this row's message's ancestries that reads it back. If the key also influences the message through a Receiver with access, fill in both columns.
+  - `via_store`: Empty unless the key influences the message through stored data (see Q2): then `<writer> > <stored data> > <reader>`, where `<writer>` is the component (a type or function) that writes the key's data into the store (it need not be in any message's ancestry, nor have a Q1 Summary row), `<stored data>` names what holds the key's data, and `<reader>` is the Receiver in this row's message's ancestries that reads it back. If the key also influences the message through a Receiver with access, fill in both columns.
   - `weight`: Optional weight, described above
 
 ## Module code search

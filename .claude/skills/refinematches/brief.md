@@ -16,7 +16,7 @@ Each row and column has a header you can hover over for more information. (Non-i
 - Each **section** is identified by an **Unmarshaler** and a key prefix.
   - The Unmarshaler is a type in the module code containing keys
   - Its prefix is a concatenation of key segments along an **Unmarshaler path**: a path from a root type (containing all the keys of one of the module's configuration sources), to the Unmarshaler, via other types in the code.
-- Read the "Full key" and "Section" headers in [TERMINOLOGY.md](/home/emily/projects/config_tracing/paramtrack/stats/TERMINOLOGY.md) for more detail.
+- Read the "Full key" and "Section" headers in [TERMINOLOGY.md](/home/emily/projects/config_tracing/paramtrack/stats/TERMINOLOGY.md) for more detail.{source_notes}
 
 ### Columns
 - Each message label corresponds to one or more **Ancestries**. This is the output of calling `runtime.Stack()` with `GODEBUG=tracebackancestors`, when the message send is logged (which takes place in the http standard library). That is, the Ancestry has the stack of the goroutine that logged the message, followed by where the logging goroutine was created, and its ancestors' stacks when they created their children.
@@ -38,7 +38,7 @@ Two scripts written by an earlier run of this task (on Prometheus); use them ins
 
 ## Module source code
 The module is {module}, whose code is in this checkout: {checkout} (at commit {commit}, the version the inputs were generated from; read-only: don't modify it)
-You may only read go files in the checkout, not any markdown or other file types.
+You may only read go files (and go.mod files), not any markdown or other file types: those in the checkout, and those of the module's dependencies, at the versions the module uses (in the Go module cache, /home/emily/go/pkg/mod, or where the go.mod's `replace` directives point).
 
 As described below, you should limit your use of this input, by using the other inputs above.
 
@@ -61,6 +61,7 @@ Specifically:
 - The method Receiver in the ancestry contains the key or a copy, i.e. some expression starting with `receiver_name` leads to an Unmarshaler's key or a copy of it.
 - Access to keys by other means (e.g. via non-Receiver arguments/globals/channels, or outside the ancestry) is out of scope - don't look for it.
 - This includes a copy held in a process-wide shared object that the Receiver merely points to, such as a global metrics registry that every component registers with (e.g. `m.registerer.collectorsByID[*].labelPairs[*].Value`, a metric label copied from a key). It does not count as access, even though the expression starts at the Receiver: mark evidence that rests only on such matches as a false positive.
+- A cache or list the Receiver looks its own entry up in (e.g. a cache of every datasource, where each message uses one) is access, to every entry it holds. Entries a message doesn't use are a question for Q2 (no influence), not false positives.
 
 ### Partial answer: Evidence
 A cell is colored blue in the matrix if there is "evidence" that the key(s) in the cell's section (row) are accessible in the ancestry corresponding to the cell's message (column).
@@ -91,6 +92,9 @@ Specifically:
 - Examples:
   - A Receiver may have access to keys related to database access as well as to alerting, but the alerting-related keys only influence alerting-related messages.
 - Influence through stored data: a key's data can also reach a message by a path outside the message's ancestry. One component copies it into data the module itself stores in-process (e.g. its own database, write-ahead log, queue or cache), and another component of the same process reads that data back and puts it in the message. Data that leaves the process (e.g. sent to, or stored by, another module or service) and comes back does not count. E.g. a scrape config's job name becomes a label of every series scraped for that job; the series are stored, and remote write later reads them and sends them, label included. This counts as influence (Q2), even though no Receiver in the message's ancestry has access to the key (Q1): don't add Q1 access for the reading component; record the path instead (`via_store` in "Q2 Answer").
+- Influence through another module's response does not count: if a key shapes a message the module sends, and the reply it gets (from another module or service) then decides what a later message contains, or whether it is sent, the key influences only the first message. E.g. a service-discovery config's keys (both which objects to look up and the discovery client's own settings) influence the discovery requests, but not the messages later sent to the discovered targets. That chain of messages is analysed separately.
+- Influence through a digest or validity check of the whole config does not count: e.g. a hash of the whole config served as a metric, or a response status that changes only if the config fails to load. Every key would influence such a message in the same way, so it says nothing about any one key.
+- Settings that apply to every message the module sends or serves (e.g. its TLS, HTTP/2, connection or request-limit settings) influence a message only where they change its content (e.g. a header they set) or its status code (e.g. a request limit that can reject it with a 429). Settings that only shape the connection or transport below the HTTP message (e.g. TLS ciphers and certificates, HTTP/2 stream limits) don't count.
 
 ### Partial answer: Anchors
 A cell is outlined orange in the request-sent matrix if it has an "anchor", indicating the key(s) in the cell's section (row) influence the cell's message (column).
@@ -116,7 +120,7 @@ Another cause of false positives is the definition of a "key" (see "Rows" above)
 In general, use the matrix to get a high-level view, then the query scripts for details. Read code only when that's not enough, and use the matrix and query results to choose which code to read.
 
 ### Details
-- When you need to choose between giving a possible false-positive answer and a false negative, choose the false positive, within reason (e.g. you should not find that every key influences every message). For instance, if it's possible for the answers to Q1 and Q2 to differ depending on circumstances, output all possible answers within reason.
+- When you need to choose between giving a possible false-positive answer and a false negative, choose the false positive, within reason (e.g. you should not find that every key influences every message). For instance, if it's possible for the answers to Q1 and Q2 to differ depending on circumstances, output all possible answers within reason. This is for when you're unsure whether a pair meets the definitions above; it doesn't apply to pairs the definitions exclude (e.g. influence through another module's response, or through a digest of the whole config): answer "no" for those, not "yes" at a low weight.
   - E.g. For Q1, a receiver may have access to different keys at different times, or for Q2, an accessible key may only influence a given message at a certain time.
 - The inputs were generated from dynamic info, which may help you resolve aliasing questions that would otherwise cause false positives/negatives, e.g. whether a field in a Receiver aliases some other data.
 - You may ask questions about the inputs, but not the module code.
@@ -124,7 +128,7 @@ In general, use the matrix to get a high-level view, then the query scripts for 
 - Write a progress log as you go. Start each entry with the time (`date +%H:%M`) and the phase it belongs to: `inputs` (understanding the inputs), `false positives`, `Q1`, `Q2` or `outputs`.
 
 ## Constraint: Limit code reading
-Your main constraint is limiting the amount of module code you read (reading the code that produces the inputs is fine). You will be required to report how much and what you read ("Outputs"). Read module code only with the Read tool, never with shell commands (`cat`, `sed`, `head`, ...), and search it with the Grep tool or, if you have none, with `grep -rn` in a shell command of its own that names the checkout's path, so that your code reading can be measured.
+Your main constraint is limiting the amount of module code you read (reading the code that produces the inputs is fine). You will be required to report how much and what you read ("Outputs"). Read module code only with the Read tool, never with shell commands (`cat`, `sed`, `head`, ...), and search it with the Grep tool or, if you have none, with `grep -rn` in a shell command of its own that names the path of the checkout (or dependency) it searches, so that your code reading can be measured.
 
 To do so, follow these two pieces of advice:
 1) Use the partial answers to build your understanding of the module's code patterns without reading much of its code. Similarly, extrapolate from previous decisions. For instance, you might identify code paths that propagate influence from Unmarshalers to receivers (via e.g. goroutine spawns, function calls, and creating instances of certain types). You are free to define "patterns" as you wish.
@@ -178,7 +182,7 @@ A csv containing all (key, message label) pairs in each matrix where you answer 
   - `message_label`:
     - "Message label" is defined in the matrix legend ("Columns") - hover over all the matrix column headers to see all the message labels. (Non-interactive "hover": the column headers' `title` attributes, above, which list every label of a collapsed column.)
   - `receivers`: The receiver(s) in this row's message's ancestries that have access to the key (Q1). If there are multiple such receivers, separate them with a `;` and order them by where they appear in the ancestry. Each (receiver, this row's key's section) must have a row in the Q1 Summary. Empty if the influence is only through stored data (`via_store`).
-  - `via_store`: Empty unless the key influences the message through stored data (see Q2): then `<writer> > <stored data> > <reader>`, where `<writer>` is the Receiver that has access to the key and writes the data (it must have a Q1 Summary row for the key's section, for the messages in its own ancestries), `<stored data>` names what holds the key's data (e.g. `TSDB/WAL series labels`), and `<reader>` is the Receiver in this row's message's ancestries that reads it back, e.g. `scrape.(*scrapeLoop) > TSDB/WAL series labels > remote.(*QueueManager)`. If the key also influences the message through a Receiver with access, fill in both columns.
+  - `via_store`: Empty unless the key influences the message through stored data (see Q2): then `<writer> > <stored data> > <reader>`, where `<writer>` is the component (a type or function) that writes the key's data into the store (it need not be in any message's ancestry, nor have a Q1 Summary row), `<stored data>` names what holds the key's data (e.g. `TSDB/WAL series labels`), and `<reader>` is the Receiver in this row's message's ancestries that reads it back, e.g. `scrape.(*scrapeLoop) > TSDB/WAL series labels > remote.(*QueueManager)`. If the key also influences the message through a Receiver with access, fill in both columns.
   - `weight`: Optional weight, described above
 
 ## False positives

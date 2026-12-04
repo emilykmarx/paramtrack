@@ -22,6 +22,17 @@ none of this session's context.
 - **Checkout and commit:** `{checkout}` is `modules/<module>/module.py`'s `MODULE_DIR`; `{commit}` is the module's
   commit in the run's `testbed/5-matches/VM_build_versions.json` (`"module <module>"`). Check the checkout is at that
   commit and has no modified or untracked `.go` files (`git status --short`); if not, ask the user before going on.
+  For a module whose `MODULE_DIR` is a subdirectory of its repository (etcd's `server/`), use the repository's root,
+  since its go.mod's `replace` directives point at sibling directories. (The brief also lets the agent read the
+  dependencies' code in the Go module cache, e.g. Caddy's `github.com/caddyserver/caddy/v2`, which holds its config.)
+- **Config sources** `{source_notes}`: empty, except for a module with a command-line flags source (kube-apiserver),
+  where it's a newline followed by the bullet below. (Sections of other sources need no note: the legend says each
+  is named `<config source>/<section>`.)
+  > - One of the module's config sources is its command-line flags (sections `flags/...`). A flag's key is its name,
+  >   without the dashes (e.g. `audit-log-path`), with no prefix. Its section is named by where the struct holding
+  >   the flag's field sits in the options struct, and that struct's type (e.g. `flags/Options.Audit.LogOptions @
+  >   k8s.io/apiserver/pkg/server/options.AuditLogOptions`). A flag bound to a package variable instead of a field
+  >   has its flag set's section, with no Unmarshaler type (e.g. `flags/ @ logs flags`).
 - **False-positive patterns** `{fp_patterns}`: for any module but Prometheus, a space followed by the sentence
   below; for Prometheus, empty, since the patterns came from its own first run and would hand a rerun its answers.
   > Patterns an earlier run of this task found in Prometheus: a Kubernetes informer cache (`cacheStorage`,
@@ -47,8 +58,24 @@ running and where its outputs and progress log go; then wait for the completion 
 - **Done:** spot-check before relaying:
   - the output files exist, are valid CSV with the brief's columns, and are non-empty where expected;
   - every `key` is a key in `{key_file}` and every `message_label` is a label on the pages (column `title`s);
-  - every Q2 row's receivers, and the writer of its `via_store` path if any, have a Q1 Summary row for the key's section;
+  - every Q2 row's receivers have a Q1 Summary row for the key's section (a `via_store` writer needs none);
   - the checkout is unmodified (`git status`);
   - a sample of its false positives: check one or two against `query_evidence.py` yourself.
   Then relay: the counts (Q1 rows by basis, Q2 pairs, false positives), how much code it read, what it flagged, its
   questions or caveats, and anything the spot-checks found.
+
+## Baseline (the baseline-vs-full experiment)
+[baseline_brief.md](baseline_brief.md) is the control: the same questions from the keys, the message labels and the
+module code only. Run it after the full run, in another fresh background agent, the same way:
+- `{keys_file}`, `{labels_file}`: `scripts/baseline_inputs.py <run>/matrices/param_influence <module> <out>/inputs`
+  (its docstring says what they hold).
+- `{keys_note}`: empty for a single-source module. For a multi-source one (baseline_inputs.py says it prefixed the
+  keys), a newline then: `- The module has several config sources, so each key starts with its source's name and a
+  slash: <source>/<key>, e.g. <a key from keys.txt>.` For kube-apiserver, add: `The flags/ keys are its command-line
+  flags, each named without its dashes (e.g. flags/audit-log-path).`
+- `{budget}`: `<N> tool calls (the number of tool calls another agent needed for this task with more inputs)`, N
+  being the full run's tool-call count (`scripts/token_usage.py` on its transcript).
+- `{out}`: `<run>/refine_matches/<module>-baseline/`; `{module}`, `{checkout}`, `{commit}` as above.
+
+Then compare: `scripts/compare_runs.py <full out> <baseline out> --pages <run>/matrices/param_influence --module
+<module> --samples N`, and check a sample of each disagreement by hand.

@@ -2,16 +2,19 @@
 """A refinematches agent's token use and API-price estimate, from its transcript (a subagent .jsonl under
 ~/.claude/projects/<project>/<session>/subagents/), with the tool output it read broken down by source.
 
-Usage: token_usage.py <agent transcript.jsonl> [--checkout <module checkout path>]
+Usage: token_usage.py <agent transcript.jsonl> [--checkout <module checkout path>]...
 Prices: Claude Opus 5.5 API list prices ($4/M input, $20/M output, $0.20/M cache reads, cache writes at 1.25x input).
 Each API request's usage is counted once (a request's content blocks repeat it). Tool output is measured in
-characters / 4 (approximate tokens). Module code = Read of a file under --checkout, or a Bash/Grep search naming it."""
+characters / 4 (approximate tokens). Module code = Read of a file under a --checkout (default: the Prometheus checkout, plus the Go module cache, where the
+module's dependencies are), or a Bash/Grep search naming one."""
 import argparse, collections, json, re
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("transcript")
-ap.add_argument("--checkout", default="/home/emily/projects/config_tracing/prometheus")
+ap.add_argument("--checkout", action="append")
 a = ap.parse_args()
+checkouts = [c.rstrip("/") for c in a.checkout or ["/home/emily/projects/config_tracing/prometheus"]] + \
+    ["/home/emily/go/pkg/mod"]
 usage, cat_of, out, calls = {}, {}, collections.Counter(), collections.Counter()
 for line in open(a.transcript):
     try:
@@ -27,7 +30,7 @@ for line in open(a.transcript):
                 continue
             i, name = b.get("input", {}), b["name"]
             s = " ".join(str(v) for v in i.values())
-            if a.checkout + "/" in s or s.rstrip("/").endswith(a.checkout):
+            if any(c + "/" in s or s.rstrip("/").endswith(c) for c in checkouts):
                 cat = "module code: Read" if name == "Read" else "module code: search"
             elif "query_evidence" in s:
                 cat = "query_evidence.py"
