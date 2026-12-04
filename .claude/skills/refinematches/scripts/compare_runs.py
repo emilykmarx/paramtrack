@@ -11,7 +11,9 @@ Both runs' q1_summary.csv are expanded to (receiver, key, label) triples:
 Q2 is compared as (key, label) pairs, split into through a receiver and only via_store. Anchors (the request-sent
 page's outlined cells, less run A's anchor false positives) are a partial check: an anchored (section, label) counts
 as matched by a run if the run has a Q2 pair for some key of that section and that label. With --samples, prints N
-random pairs of each disagreement kind, to check by hand."""
+random pairs of each disagreement kind, to check by hand. If both runs wrote reply_chains.csv (brief.md, "Reply chains"),
+also compares their reply links and (key, later message) pairs, and how many of each run's links paramtrack also found
+(from reply_links.py's reply_links.csv in the run's directory, if written)."""
 import argparse, collections, csv, html, json, random, re
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -134,10 +136,42 @@ true_anchors = anchors - A[3] - B[3]
 for i, run in enumerate((A, B)):
     hit = sum(1 for s, l in true_anchors if any((k, l) in run[1] for k in section_keys.get(s, [])))
     print(f"anchors matched by {name[i]}'s Q2: {hit} of {len(true_anchors)}")
+def chains(d):
+    """A run's reply chains (brief.md, "Reply chains"): its (reply, later message) links and (key, later message)
+    pairs; and the links paramtrack also has, if reply_links.py has written reply_links.csv; None if it has none"""
+    try:
+        rows = list(csv.DictReader(open(f"{d}/reply_chains.csv", newline="")))
+    except FileNotFoundError:
+        return None
+    links = {(r["reply_label"].strip(), r["message_label"].strip()) for r in rows}
+    pairs = {(unprefix(r["key"].strip()), r["message_label"].strip()) for r in rows}
+    pt = None
+    try:
+        pt = {(r["received"].split(": ", 1)[1], r["sent"].split(": ", 1)[1])
+              for r in csv.DictReader(open(f"{d}/reply_links.csv", newline="")) if r["source"] in ("paramtrack", "both")}
+    except FileNotFoundError:
+        pass
+    return links, pairs, pt
+
+
+CA, CB = chains(a.a), chains(a.b)
+if CA is None or CB is None:
+    print("reply chains: " + ", ".join(f"{name[i]} has no reply_chains.csv" for i, c in enumerate((CA, CB)) if c is None))
+else:
+    rla, rlb = compare("Reply links (reply, later message)", CA[0], CB[0])
+    compare("Reply-chain (key, later message)", CA[1], CB[1])
+    for i, c in enumerate((CA, CB)):
+        if c[2] is not None:
+            print(f"  {name[i]}'s reply links paramtrack also found: {len(c[0] & c[2])} of {len(c[0])} "
+                  f"(paramtrack has {len(c[2])})")
+
 if a.samples:
     rnd = random.Random(0)
-    for what, s in ((f"Q2 only in {name[0]}", q2a), (f"Q2 only in {name[1]}", q2b),
-                    (f"Q1 only in {name[0]}", q1a), (f"Q1 only in {name[1]}", q1b)):
+    kinds = [(f"Q2 only in {name[0]}", q2a), (f"Q2 only in {name[1]}", q2b),
+             (f"Q1 only in {name[0]}", q1a), (f"Q1 only in {name[1]}", q1b)]
+    if CA is not None and CB is not None:
+        kinds += [(f"Reply links only in {name[0]}", rla), (f"Reply links only in {name[1]}", rlb)]
+    for what, s in kinds:
         print(f"\n{what} (sample):")
         for p in rnd.sample(sorted(s), min(a.samples, len(s))):
             print("  ", *p)

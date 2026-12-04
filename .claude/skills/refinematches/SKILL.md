@@ -33,18 +33,19 @@ none of this session's context.
   >   the flag's field sits in the options struct, and that struct's type (e.g. `flags/Options.Audit.LogOptions @
   >   k8s.io/apiserver/pkg/server/options.AuditLogOptions`). A flag bound to a package variable instead of a field
   >   has its flag set's section, with no Unmarshaler type (e.g. `flags/ @ logs flags`).
-- **False-positive patterns** `{fp_patterns}`: for any module but Prometheus, a space followed by the sentence
-  below; for Prometheus, empty, since the patterns came from its own first run and would hand a rerun its answers.
-  > Patterns an earlier run of this task found in Prometheus: a Kubernetes informer cache (`cacheStorage`,
-  > `knownObjects`), an HTTP transport's connection pool (`idleConn`, `connsPerHost`), a response body buffer, and a
-  > metrics registry (`collectorsByID`, `registerer`; see Q1).
 - **Output directory** `{out}`: default `<run>/refine_matches/<module>/`; if it exists and isn't empty, ask the user.
+- **Received labels** `{received_labels_file}`: `<out>/inputs/received_labels.txt`, written by `scripts/make_inputs.py
+  <run>/matrices/param_influence <module> <out>/inputs` (its docstring says what it holds; the other two lists it
+  writes are the baseline's).
 
 Use absolute paths for all of them.
 
 ## 2. Launch
-Fill in brief.md's `{placeholders}` (`{module}` is the module's name) and pass it as the prompt. Tell the user it's
-running and where its outputs and progress log go; then wait for the completion notification (don't poll).
+brief.md holds both the full brief and the baseline's ("Baseline" below), marked by `<<full>>`/`<<baseline>>` blocks.
+Write the full one with `scripts/fill_brief.py full <run>/refine_matches/<module>-brief.md name=value ...` (one
+`name=value` per placeholder above; `{module}` is the module's name), and launch the agent with a prompt that points
+at that file. Tell the user it's running and where its outputs and progress log go; then wait for the completion
+notification (don't poll).
 
 ## 3. Monitor
 - Early check: once the progress log appears in `{out}`, read its start to confirm the agent read the docstrings and
@@ -58,18 +59,24 @@ running and where its outputs and progress log go; then wait for the completion 
 - **Done:** spot-check before relaying:
   - the output files exist, are valid CSV with the brief's columns, and are non-empty where expected;
   - every `key` is a key in `{key_file}` and every `message_label` is a label on the pages (column `title`s);
+  - reply_chains.csv: every `request_label` has a Q2 row for its key, and every `reply_label` is in
+    `{received_labels_file}`;
   - every Q2 row's receivers have a Q1 Summary row for the key's section (a `via_store` writer needs none);
   - the checkout is unmodified (`git status`);
+  - the receivers came from this run: `scripts/check_receivers.py <out> --checkout <checkout> --transcript <agent
+    .jsonl> [--db {db}]` (the counts by basis, and the receivers it never saw or that aren't declared anywhere);
   - a sample of its false positives: check one or two against `query_evidence.py` yourself.
   Then relay: the counts (Q1 rows by basis, Q2 pairs, false positives), how much code it read, what it flagged, its
   questions or caveats, and anything the spot-checks found.
 
 ## Baseline (the baseline-vs-full experiment)
-[baseline_brief.md](baseline_brief.md) is the control: the same questions from the keys, the message labels and the
-module code only. Run it after the full run, in another fresh background agent, the same way:
-- `{keys_file}`, `{labels_file}`: `scripts/baseline_inputs.py <run>/matrices/param_influence <module> <out>/inputs`
+The baseline brief (`scripts/fill_brief.py baseline ...`) is the control: the same questions from the keys, the
+message labels and the module code only. Run it after the full run, in another fresh background agent, the same way
+(written to `<run>/refine_matches/<module>-baseline-brief.md`):
+- `{keys_file}`, `{labels_file}`, `{received_labels_file}`: `scripts/make_inputs.py <run>/matrices/param_influence
+  <module> <out>/inputs`
   (its docstring says what they hold).
-- `{keys_note}`: empty for a single-source module. For a multi-source one (baseline_inputs.py says it prefixed the
+- `{keys_note}`: empty for a single-source module. For a multi-source one (make_inputs.py says it prefixed the
   keys), a newline then: `- The module has several config sources, so each key starts with its source's name and a
   slash: <source>/<key>, e.g. <a key from keys.txt>.` For kube-apiserver, add: `The flags/ keys are its command-line
   flags, each named without its dashes (e.g. flags/audit-log-path).`
@@ -79,3 +86,8 @@ module code only. Run it after the full run, in another fresh background agent, 
 
 Then compare: `scripts/compare_runs.py <full out> <baseline out> --pages <run>/matrices/param_influence --module
 <module> --samples N`, and check a sample of each disagreement by hand.
+
+
+For each run (full and baseline), combine its reply chains with paramtrack's receive -> send links:
+`scripts/reply_links.py <out> --matrices <run>/matrices --module <module>` (writes reply_links.csv and
+reply_joined.csv in the run's out dir; its docstring says what they hold).
