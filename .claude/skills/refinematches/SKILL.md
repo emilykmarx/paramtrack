@@ -22,6 +22,11 @@ none of this session's context.
 - **Checkout and commit:** `{checkout}` is `modules/<module>/module.py`'s `MODULE_DIR`; `{commit}` is the module's
   commit in the run's `testbed/5-matches/VM_build_versions.json` (`"module <module>"`). Check the checkout is at that
   commit and has no modified or untracked `.go` files (`git status --short`); if not, ask the user before going on.
+- **False-positive patterns** `{fp_patterns}`: for any module but Prometheus, a space followed by the sentence
+  below; for Prometheus, empty, since the patterns came from its own first run and would hand a rerun its answers.
+  > Patterns an earlier run of this task found in Prometheus: a Kubernetes informer cache (`cacheStorage`,
+  > `knownObjects`), an HTTP transport's connection pool (`idleConn`, `connsPerHost`), a response body buffer, and a
+  > metrics registry (`collectorsByID`, `registerer`; see Q1).
 - **Output directory** `{out}`: default `<run>/refine_matches/<module>/`; if it exists and isn't empty, ask the user.
 
 Use absolute paths for all of them.

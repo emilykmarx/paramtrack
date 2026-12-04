@@ -31,6 +31,11 @@ These output more information about the rows, columns, and cells of the matrices
 
 Each takes a file containing information about the matrix data. For query_evidence.py, that file is a database: {db}, and for query_key.py it is a csv: {key_file}.
 
+## Helper scripts
+Two scripts written by an earlier run of this task (on Prometheus); use them instead of writing your own (read each one's docstring first):
+- [parse_matrix.py](/home/emily/projects/config_tracing/paramtrack/.claude/skills/refinematches/scripts/parse_matrix.py): dumps a matrix page's columns (every label), rows (section and keys), non-empty cells with their evidence lines, or a compact one-line-per-row grid.
+- [receivers_by_cell.py](/home/emily/projects/config_tracing/paramtrack/.claude/skills/refinematches/scripts/receivers_by_cell.py): aggregates query_evidence.py's database by (section, function, receiver type): the keys and messages each receiver gives evidence for, with the shortest expression. A starting point for the Q1 Summary.
+
 ## Module source code
 The module is {module}, whose code is in this checkout: {checkout} (at commit {commit}, the version the inputs were generated from; read-only: don't modify it)
 You may only read go files in the checkout, not any markdown or other file types.
@@ -116,10 +121,10 @@ In general, use the matrix to get a high-level view, then the query scripts for 
 - The inputs were generated from dynamic info, which may help you resolve aliasing questions that would otherwise cause false positives/negatives, e.g. whether a field in a Receiver aliases some other data.
 - You may ask questions about the inputs, but not the module code.
 - Asking questions: you run as a background agent, so you can't wait for an answer mid-turn. To ask, first write your progress log, then end your turn with a final message that starts with `QUESTION:` and lists your question(s). You will be resumed with the answers.
-- Write a progress log as you go.
+- Write a progress log as you go. Start each entry with the time (`date +%H:%M`) and the phase it belongs to: `inputs` (understanding the inputs), `false positives`, `Q1`, `Q2` or `outputs`.
 
 ## Constraint: Limit code reading
-Your main constraint is limiting the amount of module code you read (reading the code that produces the inputs is fine). You will be required to report how much and what you read ("Outputs").
+Your main constraint is limiting the amount of module code you read (reading the code that produces the inputs is fine). You will be required to report how much and what you read ("Outputs"). Read module code only with the Read tool, never with shell commands (`cat`, `sed`, `head`, ...), and search it with the Grep tool or, if you have none, with `grep -rn` in a shell command of its own that names the checkout's path, so that your code reading can be measured.
 
 To do so, follow these two pieces of advice:
 1) Use the partial answers to build your understanding of the module's code patterns without reading much of its code. Similarly, extrapolate from previous decisions. For instance, you might identify code paths that propagate influence from Unmarshalers to receivers (via e.g. goroutine spawns, function calls, and creating instances of certain types). You are free to define "patterns" as you wish.
@@ -152,7 +157,7 @@ The query_evidence output groups "similar" Ancestries and matches.
 The query_key output groups keys into sections.
 
 ### Types and expressions
-You can often infer the information you need from type names and expressions alone, without reading code. For instance, query_evidence shows the expression and types a match goes through. If the matched value sits inside an object the module received (e.g. an API object, a request or response body, or a cache of either), it is a likely false positive. Being stored in a non-config type alone does not make it one: config values are routinely copied into runtime objects built from the config (e.g. a client or transport), and those are true positives.
+You can often infer the information you need from type names and expressions alone, without reading code. For instance, query_evidence shows the expression and types a match goes through. If the matched value sits inside an object the module received (e.g. an API object, a request or response body, or a cache of either), it is a likely false positive.{fp_patterns} Being stored in a non-config type alone does not make it one: config values are routinely copied into runtime objects built from the config (e.g. a client or transport), and those are true positives.
 
 
 # Outputs
