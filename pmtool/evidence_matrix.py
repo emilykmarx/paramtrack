@@ -383,7 +383,7 @@ def main():
     write_md(df, d, a.run, paths[0])
     for kind in PAGES:
         paths.append(matrix.out_path(a.out, "param_influence", f"-{matrix.kind_name(kind)}.html"))
-        matrix.write_html(df, d, a.run, paths[-1], kind)
+        matrix.write_html(df, d, a.run, paths[-1], kind, report=os.path.basename(paths[0]))
     print("wrote " + ", ".join(paths))
     print(df.cell.value_counts().to_string())
     if a.extra_info:

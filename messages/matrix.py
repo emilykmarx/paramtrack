@@ -17,14 +17,14 @@ import chains  # (next to this file)
 from events import read as read_events  # (paramtrack's, on the path chains puts it on: events cut at the run's cutoff)
 import layout  # (paramtrack's: where a run's step outputs are; chains puts paramtrack on the path)
 import matches  # (next to this file)
-from sections import short_section  # (next to this file: the row labels)
+from sections import evidence_lines, short_section  # (next to this file: the cells' tooltips, the row labels)
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../stats"))
 import stats  # noqa: E402  (stats/stats.py: the concrete keys' values and full keys)
 
 SENT = ["Request sent", "Response sent"]
 RECEIVED = ["Request received", "Response received"]
-ANCHORED = ["Request sent"]  # the kinds whose messages can be anchored (LEGEND's Orange-outlined cell)
+ANCHORED = ["Request sent"]  # the kinds whose messages can be anchored (LEGEND's Cell outline)
 # The evidence matrices' pages: message kind => what the page's columns are
 PAGES = {"Request sent": "requests", "Response sent": "responses", "Request received": "received requests",
          "Response received": "received responses"}
@@ -47,11 +47,10 @@ SHOWN = ("shown as its method, path or route pattern (a received request's; a re
          "and status code, without its api_id, number of paths or field names (see show_label in "
          "messages/chains.py)")
 
-# Both pages' legends (the sent-message and received-message matrices); the rules from join.py itself
-LABELS_NOTE = ("Labels", "Message labels are normalized: parts that differ between runs of the same testbed and config "
-                         "are replaced by placeholders, by these regular expressions (pattern => replacement), in order: "
-                         + "; ".join(f"{rx.pattern} => {sub}" for rx, sub in chains.join.NORMALIZE)
-                         + ". See NORMALIZE and normalize() in argmatch-labels' join.py.")
+# The end of both pages' "Columns" entries (the sent-message and received-message matrices); legend() appends it and
+# the run's examples (normalization_examples; the rules are NORMALIZE in argmatch-labels' join.py)
+LABELS_NOTE = (" Message labels are normalized: Parts that differ between runs of the same testbed and config are "
+               "replaced by placeholders. Examples, one per regex: ")
 
 
 def roots_of(run):
@@ -74,9 +73,9 @@ def section_name(root, section, multi):
 
 @functools.lru_cache
 def normalization_examples(run):
-    """One example per NORMALIZE rule, from the run's messages (chains.STEP's events): the first label (sorted) the
-    rule itself changes (after the rules before it), as the matrix shows it (chains.show_label) before and after
-    normalizing"""
+    """One example per NORMALIZE rule that changes a label in the run's messages (chains.STEP's events): the first
+    label (sorted) the rule itself changes (after the rules before it), as the matrix shows it (chains.show_label),
+    "<before> => <after normalizing>"; rules with no such label are left out"""
     events = read_events(f"{layout.step_dir(roots_of(run)[0], chains.STEP)}/events.jsonl")
     raw = sorted(set(chains.join.message_labels(events, normalized=False).values()))
     rules = chains.join.NORMALIZE
@@ -88,55 +87,51 @@ def normalization_examples(run):
         return label
     for i, (rx, sub) in enumerate(rules):
         label = next((label for label in raw if rx.sub(sub, before(label, i)) != before(label, i)), None)
-        out.append(f"{rx.pattern}: " + (f"{chains.show_label(label)} => {chains.show_label(chains.join.normalize(label))}"
-                                        if label else "no label in this run"))
+        if label:
+            out.append(f"{chains.show_label(label)} => {chains.show_label(chains.join.normalize(label))}")
     return out
 
 
 def legend(entries, run):
-    """A legend's entries, with the normalization examples (normalization_examples) after LABELS_NOTE"""
-    out = []
-    for e in entries:
-        out.append(e)
-        if e is LABELS_NOTE:
-            out.append(("Normalization examples", "; ".join(normalization_examples(run))))
-    return out
+    """A legend's entries, its "Columns" entry followed by LABELS_NOTE and the run's normalization examples
+    (normalization_examples)"""
+    def ex():
+        return "; ".join(normalization_examples(run)) or "none in this run"
+    return [(e[0], e[1] + LABELS_NOTE + ex()) if e[0] == "Columns" else e for e in entries]
 
 
 # The parts of LEGEND's entries about anchors, left out of the pages without anchors (ANCHORED)
-ANCHOR_TEXT = (" A cell is outlined if any of them anchors it.",
-               " (and the keys of anchor values)")
+ANCHOR_TEXT = (" (and the keys of anchor values)",)
 
 LEGEND = [
-    LABELS_NOTE,
-    ("Collapsed columns", "Messages of the same kind and chain group with identical evidence mappings (the same evidence "
-                          "keys in every section) share a column, headed by the first one and the number merged; hover "
-                          "the header for all of them." + ANCHOR_TEXT[0] + " Messages whose mappings differ, and "
-                          "messages with no evidence, keep their own columns. See collapse_columns() in "
-                          "messages/matrix.py."),
-    ("Terms", "as defined in stats/TERMINOLOGY.md. UNAMBIGUOUS matches only: eligible keys and evidence keys"
-              + ANCHOR_TEXT[1] + " count only if they're Unambiguous."),
     ("Rows",
         "Every in-scope section, grouped by top-level key. Horizontal line between top-level keys. Hover for keys. "
-        "For a module with several config sources, the sections of all of them, each named <config source>/<section> "
-        "(e.g. authorization/authorizers.webhook), so the first column is <config source>/<top-level key>."),
+        "For a module with several config sources, each section is named <config source>/<section>."),
     ("Columns",
-        "Observed messages of the page's kind, one per message label, " + SHOWN + ". Ordered by chain "  # noqa: ISC004
-        "group: messages whose chains have exactly the same set of module "
-        "functions. Vertical line between chain groups."),
+        "Observed message labels: Method, path or route pattern (path for client side, pattern for server), and "
+        "response code. (Other parts of formal label such as api_id elided.) One column per message label, except "
+        'messages in the same "chain group" with the same evidence (across all sections) are collapsed into a single '
+        'column. A "chain group" is the messages whose stacks and ancestries share exactly the same set of module '
+        "functions. Column header shows the first message label and the number collapsed; hover the header for all "
+        "of them. Messages with no evidence keep their own columns. Ordered by chain group, largest number of labels "
+        "first. Vertical line between chain groups."),
     ("Cell color",
         "White = The section has eligible keys, but none is evidence for this message. "
         "Blue = The section has evidence for this message; "
         "shade of blue = share of the section's eligible keys that are evidence for this message. "  # noqa: ISC004
-        "Gray = The section has no eligible key (so cannot provide evidence for any message.)"),
-    ("Orange-outlined cell", "Anchors: The message label's path or route pattern contains a config value, or vice versa, "
+        "Gray = The section has no eligible key (so cannot provide evidence for any message). "
+        "Unambiguous matches only: eligible keys and evidence keys" + ANCHOR_TEXT[0] + " count only if they're "
+        "Unambiguous. Hover for details: evidence format is ' <key> = \"<value>\" ', or ' (all keys) = "
+        "<Unmarshaler type>, with prefix from <value matches that determined its prefix> matches '"),
+    ("Cell outline", "Anchors: The message label's path or route pattern contains a config value, or vice versa, "
         "or its method is a config value. "  # noqa: ISC004
         "E.g. a token_url value http://host/ccfg-...-token-url contains the label "
         "/ccfg-...-token-url; a health check's method CCFG6631 is its health_checks.active.method. Hover for details. "
         "Sent requests only: a received message comes from another module, which isn't "
         "expected to contain this module's config values (its sender's own matrix checks it for the sender's "
         "values); and a sent response's label fields (method, path or route pattern) are its request's, so a match "
-        "there means the received request matched a config value, not that the config influenced the response."),
+        "there means the received request matched a config value, not that the config influenced the response. "
+        "For collapsed columns, a cell is outlined if any of the column's messages anchors it."),
 ]
 
 
@@ -183,8 +178,7 @@ td.c:hover{outline:2px solid var(--muted);outline-offset:-2px}
 tr.sep td,tr.sep th{border-top:2px solid var(--text-primary)}  /* a top-level key's first row: a line above */
 #tip{position:fixed;z-index:10;pointer-events:none;background:var(--surface-1);color:var(--text-primary);border:1px solid
 var(--grid);padding:6px 8px;max-width:520px;font-size:12px;line-height:1.4;display:none;box-shadow:0 2px 8px
-rgba(0,0,0,.15)}#tip .v{font-weight:600}#tip .kv{padding-left:12px}#tip .s{color:var(--text-secondary)}
-details{margin-top:12px;color:var(--text-secondary)}"""
+rgba(0,0,0,.15)}#tip .v{font-weight:600}#tip .kv{padding-left:12px}#tip .s{color:var(--text-secondary)}"""
 
 
 def load_evidence(run):
@@ -268,7 +262,7 @@ def load(runs):
         group_of.update(g)
 
     # Anchors: (kind, message) => section => the values that anchor it; sent requests only (ANCHORED; LEGEND's
-    # Orange-outlined cell)
+    # Cell outline)
     anchors = collections.defaultdict(lambda: collections.defaultdict(set))
     for k in (k for k in order if k[0] in ANCHORED):
         p = chains.reduce_label(k[1])  # (its path or route pattern)
@@ -315,10 +309,7 @@ def cells(d):
                          "top": s.split(".")[0].split(" ")[0], "cell": kind, "confidence": conf,
                          "evidence_keys": len(ev & el), "eligible_keys": len(el),
                          "anchor_values": "; ".join(sorted(d["anchors"][k].get(s, ()))),
-                         # one 'key = "value"' per evidence key (its matched values, if several, joined by ", ";
-                         # quoted as JSON strings)
-                         "evidence": [f"{fk} = {', '.join(json.dumps(v) for v in sorted(vs))}"
-                                      for fk, vs in sorted(d["via"].get((k, s), {}).items())]})
+                         "evidence": evidence_lines(d["via"].get((k, s), {}))})
     return pd.DataFrame(rows)
 
 
@@ -340,13 +331,14 @@ def collapse_columns(d, msgs, joined=None):
 JOINED_FILL = "#9a7bd8"
 
 
-def write_html(df, d, run, path, kind, joined=None, legend_extra=()):
+def write_html(df, d, run, path, kind, joined=None, legend_extra=(), report=None):
     """The matrix as a table: each cell's color is its confidence (blue ramp, palette.md's sequential steps), gray if
     the section has no eligible keys, with an outline if anchored; a tooltip per cell. Light and dark modes. Only the
     messages of the given kind (PAGES).
     joined: sent message => section => the received messages it's reached through ([{"r": (kind, label), "text":
     [tooltip lines]}], param_receive.py): such a cell has a purple inner border, and is purple if it has no evidence
-    of its own; its tooltip lists them. legend_extra: (name, text) entries added to the legend."""
+    of its own; its tooltip lists them. legend_extra: (name, text) entries added to the legend. report: the
+    file name of the matrix's report next to the page (evidence_matrix.py's <prefix>.md), named in the legend."""
     joined = joined or {}
     df = df[df.kind_msg == kind]
     msgs = [k for k in d["msgs"] if k[0] == kind]
@@ -371,13 +363,25 @@ def write_html(df, d, run, path, kind, joined=None, legend_extra=()):
            CSS, f"td.c.j{{box-shadow:inset 0 0 0 2px {JOINED_FILL}}}",
            "</style></head><body><div class='viz-root'>",
            f"<h1>Evidence mappings{via}: sections × {what} ({kind})</h1><div class='legend'>Run: {esc(run)}<br>"]
+    cols = collapse_columns(d, msgs, joined)
+    def n(x, word):
+        return f"{x} {word}{'s' if x != 1 else ''}"
+    # (chain groups: the page's distinct group numbers, 0 included; keys: the rows' in-scope full keys)
+    n_groups = len({d["group_of"][k] for k in msgs})
+    n_keys = len({fk for s in d["sections"] for fk in d["section_keys"][s]})
+    out.append(f"{n(len(msgs), 'message label')} ({n(n_groups, 'chain group')}), {n(n_keys, 'key')} "
+               f"({n(len(d['sections']), 'section')}).<br>")
+    if report:
+        out.append(f"See <a href='{esc(report)}'>{esc(report)}</a> (next to this page) for counts, the "
+                   "anchored cells (with each one's evidence; the anchored cells without evidence are possible false "
+                   "negatives), and the sections with eligible keys but no evidence for any message.<br>")
     for name, text in legend(LEGEND, run) + list(legend_extra):
         if kind not in ANCHORED:  # (no anchors on this page)
-            if name == "Orange-outlined cell":
+            if name == "Cell outline":
                 continue
             for t in ANCHOR_TEXT:
                 text = text.replace(t, "")
-        sw = {"Orange-outlined cell": "<span class='swatch' style='outline:2px solid var(--outline)'></span>",
+        sw = {"Cell outline": "<span class='swatch' style='outline:2px solid var(--outline)'></span>",
               "Cell color": "<span class='swatch' style='background:var(--zero)'></span>0 " + "".join(
                   f"<span class='swatch' style='background:{c}'></span>" for c in ramp[::3]) + " 1, "
                   "<span class='swatch' style='background:var(--no-eligible)'></span>gray ",
@@ -385,8 +389,6 @@ def write_html(df, d, run, path, kind, joined=None, legend_extra=()):
                              f"<span class='swatch' style='background:{RAMP[6]};box-shadow:inset 0 0 0 2px "
                              f"{JOINED_FILL}'></span>"}.get(name, "")
         out.append(f"<b>{esc(name)}:</b> {sw}{esc(text)}<br>")
-    cols = collapse_columns(d, msgs, joined)
-    out.append(f"{len(msgs)} messages in {len(cols)} columns.")
     out.append("</div><div class='wrap'><table><thead><tr><th class='top'></th><th class='row'></th>")
     # Columns: the messages (collapsed: collapse_columns), by chain group, with a line before each group's first column
     group_start = {i for i, c in enumerate(cols) if i and d["group_of"][c[0]] != d["group_of"][cols[i - 1][0]]}
@@ -410,7 +412,7 @@ def write_html(df, d, run, path, kind, joined=None, legend_extra=()):
         prev = t
         out.append(f"<tr{sep}>")
         if first:
-            out.append(f"<th class='top' rowspan='{span[t]}'>{esc(t or '(top level)')}</th>")
+            out.append(f"<th class='top' rowspan='{span[t]}'>{esc(t)}</th>")
         # (hover: the section's name, then all its in-scope full keys, one per line)
         title = "\n".join([s, ""] + d["section_keys"][s])
         out.append(f"<th class='row' title='{esc(title)}'>{esc(short_section(s))}</th>")
@@ -423,7 +425,7 @@ def write_html(df, d, run, path, kind, joined=None, legend_extra=()):
             cls = ("c a" if r.cell.startswith("anchored") else "c") + (" g" if i in group_start else "") + \
                 (" j" if js else "")
             conf = "-" if r.confidence is None or pd.isna(r.confidence) else f"{r.confidence:.2f}"
-            m = f"{c[0][0]}: {show(c[0][1])}" + (f" and {len(c) - 1} more with identical evidence mappings (header: all)"
+            m = f"{c[0][0]}: {show(c[0][1])}" + (f" (+{len(c) - 1} collapsed label{'s' if len(c) > 2 else ''} - hover column header)"
                                            if len(c) > 1 else "")
             anchors = [json.dumps(v) + (f" ({show(k[1])})" if len(c) > 1 else "") for k in c
                        for v in sorted(d["anchors"][k].get(s, ()))]
@@ -435,14 +437,6 @@ def write_html(df, d, run, path, kind, joined=None, legend_extra=()):
                        f"data-t='{esc(json.dumps(data))}'></td>")
         out.append("</tr>")
     out.append("</tbody></table></div>")
-    if kind in ANCHORED:  # (else no anchors on this page)
-        out.append("<details><summary>Table view: anchored cells</summary><table>"
-                   "<tr><th>message</th><th>section</th><th>cell</th><th>confidence</th><th>anchor values</th></tr>")
-        for r in df[df.cell.str.startswith("anchored")].itertuples():
-            conf = "-" if r.confidence is None or pd.isna(r.confidence) else f"{r.confidence:.2f}"
-            out.append(f"<tr><td>{esc(r.shown)}</td><td>{esc(r.section)}</td><td>{esc(r.cell)}</td><td>{conf}</td>"
-                       f"<td>{esc(r.anchor_values)}</td></tr>")
-        out.append("</table></details>")
     out.append("<div id='tip'></div></div><script>")
     out.append("""const tip=document.getElementById('tip');
 function show(e,td){const d=JSON.parse(td.dataset.t);tip.replaceChildren();
@@ -464,11 +458,10 @@ td.addEventListener('blur',()=>tip.style.display='none')});""")
 
 # The received-message matrices (--received): received messages x sent messages, linked by context ID
 RECEIVED_LEGEND = [
-    LABELS_NOTE,
-    ("Rows", "Observed receives of this page's kind, one per message label, " + SHOWN + ". Ordered by chain group: messages "
-             "whose chains have exactly the same set of module functions. Horizontal line between chain groups."),
+    ("Rows", "Observed receives of this page's kind, one per message label, " + SHOWN + ". Ordered by chain group, largest number of "
+             "labels first: messages whose chains have exactly the same set of module functions. Horizontal line between chain groups."),
     ("Columns", "Observed sends, requests then responses (a heavier line between the two), one per message label, "
-                "shown as the rows are, ordered by chain group, numbered as in the evidence matrix. Vertical line between "
+                "shown as the rows are, ordered by chain group, largest number of labels first, numbered as in the evidence matrix. Vertical line between "
                 "chain groups."),
     ("Cell color", "Blue = some event of the received message and some event of the sent message have the same "
                    "context ID (contexttrack's context_id: the request's context); shade of blue = share of the "
