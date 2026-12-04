@@ -42,7 +42,7 @@ running and where its outputs and progress log go; then wait for the completion 
 - **Done:** spot-check before relaying:
   - the output files exist, are valid CSV with the brief's columns, and are non-empty where expected;
   - every `key` is a key in `{key_file}` and every `message_label` is a label on the pages (column `title`s);
-  - every Q2 row's receivers have a Q1 Summary row for the key's section;
+  - every Q2 row's receivers, and the writer of its `via_store` path if any, have a Q1 Summary row for the key's section;
   - the checkout is unmodified (`git status`);
   - a sample of its false positives: check one or two against `query_evidence.py` yourself.
   Then relay: the counts (Q1 rows by basis, Q2 pairs, false positives), how much code it read, what it flagged, its

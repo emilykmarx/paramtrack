@@ -55,6 +55,7 @@ You will answer two questions, using the inputs above. For each question, the in
 Specifically:
 - The method Receiver in the ancestry contains the key or a copy, i.e. some expression starting with `receiver_name` leads to an Unmarshaler's key or a copy of it.
 - Access to keys by other means (e.g. via non-Receiver arguments/globals/channels, or outside the ancestry) is out of scope - don't look for it.
+- This includes a copy held in a process-wide shared object that the Receiver merely points to, such as a global metrics registry that every component registers with (e.g. `m.registerer.collectorsByID[*].labelPairs[*].Value`, a metric label copied from a key). It does not count as access, even though the expression starts at the Receiver: mark evidence that rests only on such matches as a false positive.
 
 ### Partial answer: Evidence
 A cell is colored blue in the matrix if there is "evidence" that the key(s) in the cell's section (row) are accessible in the ancestry corresponding to the cell's message (column).
@@ -84,6 +85,7 @@ Specifically:
 - You may apply a weight to the influence, indicating how likely or how direct it is.
 - Examples:
   - A Receiver may have access to keys related to database access as well as to alerting, but the alerting-related keys only influence alerting-related messages.
+- Influence through stored data: a key's data can also reach a message by a path outside the message's ancestry. One component copies it into data the module itself stores in-process (e.g. its own database, write-ahead log, queue or cache), and another component of the same process reads that data back and puts it in the message. Data that leaves the process (e.g. sent to, or stored by, another module or service) and comes back does not count. E.g. a scrape config's job name becomes a label of every series scraped for that job; the series are stored, and remote write later reads them and sends them, label included. This counts as influence (Q2), even though no Receiver in the message's ancestry has access to the key (Q1): don't add Q1 access for the reading component; record the path instead (`via_store` in "Q2 Answer").
 
 ### Partial answer: Anchors
 A cell is outlined orange in the request-sent matrix if it has an "anchor", indicating the key(s) in the cell's section (row) influence the cell's message (column).
@@ -170,7 +172,8 @@ A csv containing all (key, message label) pairs in each matrix where you answer 
     - As defined in "Rows" above - hover over all the matrix rows to see all the keys. (Non-interactive "hover": the rows' `title` attributes, above; or the key file, whose `eligible_keys` and `ineligible_keys` columns together list every key of each section.)
   - `message_label`:
     - "Message label" is defined in the matrix legend ("Columns") - hover over all the matrix column headers to see all the message labels. (Non-interactive "hover": the column headers' `title` attributes, above, which list every label of a collapsed column.)
-  - `receivers`: The receiver(s) in this row's message's ancestries that have access to the key (Q1). If there are multiple such receivers, separate them with a `;` and order them by where they appear in the ancestry. Each (receiver, this row's key's section) must have a row in the Q1 Summary.
+  - `receivers`: The receiver(s) in this row's message's ancestries that have access to the key (Q1). If there are multiple such receivers, separate them with a `;` and order them by where they appear in the ancestry. Each (receiver, this row's key's section) must have a row in the Q1 Summary. Empty if the influence is only through stored data (`via_store`).
+  - `via_store`: Empty unless the key influences the message through stored data (see Q2): then `<writer> > <stored data> > <reader>`, where `<writer>` is the Receiver that has access to the key and writes the data (it must have a Q1 Summary row for the key's section, for the messages in its own ancestries), `<stored data>` names what holds the key's data (e.g. `TSDB/WAL series labels`), and `<reader>` is the Receiver in this row's message's ancestries that reads it back, e.g. `scrape.(*scrapeLoop) > TSDB/WAL series labels > remote.(*QueueManager)`. If the key also influences the message through a Receiver with access, fill in both columns.
   - `weight`: Optional weight, described above
 
 ## False positives
