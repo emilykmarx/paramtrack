@@ -20,12 +20,17 @@ From the run's outputs:
 - false_positives.csv (key, message_label, evidence_or_anchor, reason): an Evidence row takes the key out of the
   message's evidence (even if a Q1/Q2 row names it: the run marked its evidence wrong); an Anchor row takes the
   key's values out of the cell's anchor values.
+- reply_chains.csv (key, request_label, reply_label, message_label, how, weight), if any: on the influence pages, a
+  key that influences the message through a reply it got to an earlier request (brief.md, "Reply chains"; not Q2)
+  marks the cell as write_html's joined cells: a purple inner border, purple fill if the cell has no Q2 evidence of
+  its own, and the chains in its tooltip, by reply.
 
 Differences from evidence_matrix.py's pages (the legend's "Refined" entry says the same):
 - the color's share is of all the section's keys, not only the eligible ones: the run answers for ineligible keys
   too, so no row is gray unless its section has no keys;
-- the tooltip lists the evidence the search found for keys the run kept (as evidence_matrix.py does), then the
-  run's own detail per key: Q2's weight and receivers (or stored-data path), or Q1's basis and receivers.
+- the tooltip has one list, "influence" (or "access"): each key the run kept, with its detail (Q2's weight and
+  receivers or stored-data path, or Q1's basis and receivers), flagged "also found by argmatch" if the search's
+  evidence has it; the legend's "Refined" and "Cell color" entries say so.
 Anchors are the search's, less the run's anchor false positives.
 """
 
@@ -38,22 +43,43 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../messages"))
 import matrix  # noqa: E402  (paramtrack's messages/: the matrices' data and pages)
 import matches  # noqa: E402
-from sections import evidence_lines  # noqa: E402
 
 LEGEND = {
     "influence": "the run's answer to which of the section's keys influence the message (Q2)",
     "access": "the run's answer to which of the section's keys are accessible in the message's ancestries (Q1)"}
 
 
+REPLY_LEGEND = ("Purple", "The section's keys influence the message through a reply chain (the run's reply_chains.csv): "
+                "a key shapes a request the module sent, and the reply it got decides something about this later "
+                "message. Purple inner border; purple fill if the cell has no Q2 evidence of its own. Hover: the "
+                "replies (\"via received messages\"), each with its keys, how, and weight. Not part of the cell's "
+                "share or evidence count.")
+
+
 def refined_legend(mode):
-    return ("Refined", (
-        "This page is refined by a refinematches run (an agent working from the matrix, its query programs and a "
-        f"little module code): a cell's evidence is {LEGEND[mode]}, with the run's false positives taken out. Its "
-        "share is of all the section's keys, not only the eligible ones. Hover: the search's evidence for the keys "
-        "the run kept, then the run's detail for each key"
-        + (" (weight, and receivers or stored-data path)" if mode == "influence" else
-           " (how it found the access: evidence, inferred or code; and the receivers)")
-        + ". Anchors are the search's, less the run's anchor false positives."))
+    if mode == "influence":
+        return ("Refined", "This page is refined by a refinematches skill run, which removes false-positive "
+                "\"evidence\" and \"anchors\" from the argmatch matrices, and adds true-positive influence. Hover: "
+                "each key the skill found influences the message (weight, and receivers or stored-data path), "
+                "flagged if the argmatch search also found it.")
+    return ("Refined", "This page is refined by a refinematches skill run, which removes false-positive \"evidence\" "
+            "and \"anchors\" from the argmatch matrices, and adds true-positive access (Q1: keys accessible in the "
+            "message's ancestries). Hover: each key the skill found accessible (how it found it: evidence, "
+            "inferred or code; and the receivers), flagged if the argmatch search also found it.")
+
+
+CELL_COLOR = {
+    "influence": ("Cell color", "White = The section has keys, but the skill found none that influences this message. "
+                  "Blue = Some of the section's keys influence this message, by the skill's answer; shade of blue = "
+                  "share of all the section's keys (not only the eligible ones) that do. Gray = The section has no "
+                  "keys."),
+    "access": ("Cell color", "White = The section has keys, but the skill found none accessible in this message's "
+               "ancestries. Blue = Some of the section's keys are accessible, by the skill's answer; shade of blue = "
+               "share of all the section's keys (not only the eligible ones) that are. Gray = The section has no "
+               "keys."),
+}
+SHARE = {"influence": "share of the section's keys that influence the message",
+         "access": "share of the section's keys accessible in the message's ancestries"}
 
 
 def read_csv(path):
@@ -107,7 +133,16 @@ def main():
     # The run's answers: mode => (message, section) => key => [detail]
     answers = {m: collections.defaultdict(lambda: collections.defaultdict(list)) for m in ("influence", "access")}
     section_of = {k: s for s, ks in d0["section_keys"].items() for k in ks}
+    # (a module with several config sources: its sections are named <source>/<section>, and the run may write a key
+    # with its source as a prefix, as the brief asks; the matrix's keys have none)
+    sources = {s.split(" @ ")[0].split("/")[0] for s in d0["sections"]} \
+        if all("/" in s.split(" @ ")[0] for s in d0["sections"]) else set()
+
+    def unprefix(k):
+        src, sep, rest = k.strip().partition("/")
+        return rest if sep and src in sources else k.strip()
     for r in read_csv(f"{a.refined}/q2_answer.csv"):
+        r["key"] = unprefix(r["key"])
         s = section_of.get(r["key"])
         if s is None:
             problems[f"Q2 key not in the matrix: {r['key']}"] += 1
@@ -121,7 +156,7 @@ def main():
         for r in read_csv(f"{a.refined}/q1_summary.csv"):
             s = r["section"]
             keys = d0["section_keys"].get(s, []) if r["keys"].strip() == "all" else \
-                [k.strip() for k in r["keys"].split(";") if k.strip()]
+                [unprefix(k) for k in r["keys"].split(";") if k.strip()]
             for m in check(s, keys, r["message_labels"], "Q1"):
                 for k in keys:
                     answers["access"][(m, s)][k].append(f"{r['basis']} via {r['receiver']}")
@@ -129,6 +164,7 @@ def main():
     # False positives
     fp_ev, fp_anchor = set(), collections.defaultdict(set)  # (message, section, key); (message, section) => keys
     for r in read_csv(f"{a.refined}/false_positives.csv"):
+        r["key"] = unprefix(r["key"])
         s = section_of.get(r["key"])
         msgs, unknown = messages(r["message_label"])
         if s is None or unknown:
@@ -140,6 +176,22 @@ def main():
             else:
                 fp_ev.add((m, s, r["key"]))
     _, covered_by, config, _ = matches.unambiguous_keys(roots[0])
+
+    # Reply chains (influence pages): message => section => [{"r": reply, "text": lines}] (write_html's joined)
+    chains = collections.defaultdict(lambda: collections.defaultdict(lambda: collections.defaultdict(list)))
+    path = f"{a.refined}/reply_chains.csv"
+    for r in (read_csv(path) if os.path.exists(path) else []):
+        r["key"] = unprefix(r["key"])
+        s = section_of.get(r["key"])
+        if s is None:
+            problems[f"reply chain key not in the matrix: {r['key']}"] += 1
+            continue
+        for m in check(s, [r["key"].strip()], r["message_label"], "reply chain"):
+            reply = ("Response received", r["reply_label"].strip())
+            chains[m][s][reply].append(f"  {r['key'].strip()}: request {r['request_label'].strip()}; "
+                                       f"{(r.get('how') or '').strip()} ({r.get('weight') or 'unweighted'})")
+    joined = {m: {s: [{"r": rep_, "text": [rep_[1]] + lines} for rep_, lines in by_reply.items()]
+                  for s, by_reply in by_s.items()} for m, by_s in chains.items()}
 
     df0 = matrix.cells(d0)
     before = {(r.kind_msg, r.message, r.section): r.evidence_keys > 0 for r in df0.itertuples()
@@ -164,26 +216,27 @@ def main():
         for (m, s), ks in answer.items():
             kept = {k for k in ks if (m, s, k) not in fp_ev}
             d["evidence"][m][s] = kept
-            found = {k: v for k, v in old_via.get((m, s), {}).items() if k in kept}
-            if mode == "access":
-                # (a type row's "(all keys)" line already covers every key the run found by evidence)
-                has_type = any(matrix.stats.common.type_row(v) for vs in found.values() for v in vs)
-                listed = sorted(k for k in kept - set(found)
-                                if not (has_type and any(x.startswith("evidence") for x in ks[k])))
-            else:
-                listed = sorted(kept)
-            lines[(m, s)] = evidence_lines(found) + [f"{k} (run: " + "; ".join(sorted(set(ks[k]))) + ")"
-                                                     for k in listed]
+            found = {k for k in old_via.get((m, s), {}) if k in kept}  # (keys the argmatch search found too)
+            lines[(m, s)] = [f"{k}: " + "; ".join(sorted(set(ks[k]))) + (" (also found by argmatch)" if k in found
+                                                                          else "") for k in sorted(kept)]
         df = matrix.cells(d)
-        df["evidence"] = [lines.get(((r.kind_msg, r.message), r.section), []) for r in df.itertuples()]
+        df["evidence"] = [[] for _ in range(len(df))]
+        df["extra"] = [lines.get(((r.kind_msg, r.message), r.section), []) for r in df.itertuples()]
         for kind in matrix.SENT:
             paths.append(matrix.out_path(a.out, "", f"-{mode}-{matrix.kind_name(kind)}.html"))
-            matrix.write_html(df, d, a.run, paths[-1], kind, legend_extra=[refined_legend(mode)])
+            matrix.write_html(df, d, a.run, paths[-1], kind, joined=joined if mode == "influence" else None,
+                              legend_extra=[CELL_COLOR[mode], refined_legend(mode)]
+                              + ([REPLY_LEGEND] if joined and mode == "influence" else []),
+                              extra_header=mode, share_text=SHARE[mode])
         after = {(r.kind_msg, r.message, r.section): r.evidence_keys > 0 for r in df.itertuples()
                  if r.kind_msg in matrix.SENT}
         gained = sum(1 for c in after if after[c] and not before.get(c))
         lost = sum(1 for c in after if before.get(c) and not after[c])
         overridden = sum(1 for (m, s, k) in fp_ev if k in answer.get((m, s), {}))
+        if mode == "influence":
+            chain_cells = {(m, s) for m, by_s in joined.items() for s in by_s}
+            report.append(f"- reply chains: {len(chain_cells)} cells, "
+                          f"{sum(1 for m, s in chain_cells if not d['evidence'][m].get(s))} of them without Q2 evidence")
         report.append(f"- {mode} ({'Q2' if mode == 'influence' else 'Q1'}): cells with evidence "
                       f"{sum(before.values())} before, {sum(after.values())} after ({gained} gained, {lost} lost); "
                       f"{overridden} evidence false positives were also in the answer (the false positive wins)")

@@ -331,13 +331,17 @@ def collapse_columns(d, msgs, joined=None):
 JOINED_FILL = "#9a7bd8"
 
 
-def write_html(df, d, run, path, kind, joined=None, legend_extra=(), report=None):
+def write_html(df, d, run, path, kind, joined=None, legend_extra=(), report=None, extra_header=None, share_text=None):
     """The matrix as a table: each cell's color is its confidence (blue ramp, palette.md's sequential steps), gray if
     the section has no eligible keys, with an outline if anchored; a tooltip per cell. Light and dark modes. Only the
     messages of the given kind (PAGES).
     joined: sent message => section => the received messages it's reached through ([{"r": (kind, label), "text":
     [tooltip lines]}], param_receive.py): such a cell has a purple inner border, and is purple if it has no evidence
-    of its own; its tooltip lists them. legend_extra: (name, text) entries added to the legend. report: the
+    of its own; its tooltip lists them. legend_extra: (name, text) entries added to the legend; one named like a
+    LEGEND entry (e.g. "Cell color") replaces it. extra_header: with a df column "extra" (per cell, lines), the
+    tooltip lists them after the evidence under this header (e.g. refined_matrix.py's "influence"). share_text: the
+    tooltip's first line instead of the eligible-keys confidence, e.g. "share of the section's keys that influence
+    the message" (it's followed by the share and the evidence/keys count). report: the
     file name of the matrix's report next to the page (evidence_matrix.py's <prefix>.md), named in the legend."""
     joined = joined or {}
     df = df[df.kind_msg == kind]
@@ -375,7 +379,14 @@ def write_html(df, d, run, path, kind, joined=None, legend_extra=(), report=None
         out.append(f"See <a href='{esc(report)}'>{esc(report)}</a> (next to this page) for counts, the "
                    "anchored cells (with each one's evidence; the anchored cells without evidence are possible false "
                    "negatives), and the sections with eligible keys but no evidence for any message.<br>")
-    for name, text in legend(LEGEND, run) + list(legend_extra):
+    entries = legend(LEGEND, run)
+    for name, text in legend_extra:
+        names = [e[0] for e in entries]
+        if name in names:
+            entries[names.index(name)] = (name, text)
+        else:
+            entries.append((name, text))
+    for name, text in entries:
         if kind not in ANCHORED:  # (no anchors on this page)
             if name == "Cell outline":
                 continue
@@ -432,6 +443,10 @@ def write_html(df, d, run, path, kind, joined=None, legend_extra=(), report=None
             data = {"m": m, "s": s, "k": r.cell, "c": conf, "e": f"{r.evidence_keys}/{r.eligible_keys}",
                     "a": ", ".join(anchors), "v": sorted(set().union(*(x.evidence for x in rs))),
                     "j": [line for j in js for line in j["text"]]}
+            if extra_header and "extra" in df.columns:
+                data["x"], data["xh"] = sorted(set().union(*(x.extra for x in rs))), extra_header
+            if share_text:
+                data["sh"] = share_text
             bg = JOINED_FILL if js and not r.confidence else fill(r.confidence)
             out.append(f"<td class='{cls}' style='background:{bg}' tabindex='0' "
                        f"data-t='{esc(json.dumps(data))}'></td>")
@@ -441,9 +456,10 @@ def write_html(df, d, run, path, kind, joined=None, legend_extra=(), report=None
     out.append("""const tip=document.getElementById('tip');
 function show(e,td){const d=JSON.parse(td.dataset.t);tip.replaceChildren();
 const add=(cls,text)=>{const p=document.createElement('div');if(cls)p.className=cls;p.textContent=text;tip.append(p)};
-add('v',d.c==='-'?'no eligible keys':'confidence_eligible '+d.c+' ('+d.e+' eligible keys are evidence)');
+add('v',d.sh?(d.c==='-'?'no keys':d.sh+': '+d.c+' ('+d.e+')'):d.c==='-'?'no eligible keys':'confidence_eligible '+d.c+' ('+d.e+' eligible keys are evidence)');
 add('',d.m);add('s',d.s);
 if(d.a)add('s','anchored by: '+d.a);if(d.v.length){add('s','evidence:');d.v.forEach(l=>add('kv',l))}
+if(d.x&&d.x.length){add('s',d.xh+':');d.x.forEach(l=>add('kv',l))}
 if(d.j&&d.j.length){add('v','via received messages:');d.j.forEach(l=>add(l.startsWith('  ')?'kv':'s',l.trim()))}
 tip.style.display='block';const r=td.getBoundingClientRect();
 let x=(e&&e.clientX||r.right)+12,y=(e&&e.clientY||r.bottom)+12;

@@ -21,7 +21,14 @@ Edges, X -> Y (between atoms, so between the nodes they're in):
   exchange's request and response), applied to the atoms' events rather than to the matrices' labels;
 - a request and its own response (which the matrices leave out), with the same concrete path: X a request M received
   and Y M's response to it (match_messages' response types name their request's type); or, when the responder is
-  external, X a request M sent and Y the response M received to it.
+  external, X a request M sent and Y the response M received to it;
+- with --agent-links, within a module M, X a reply M received and Y a message M sent later, where a refinematches
+  agent found that the reply decides something about the later message (its reply_chains.csv: reply_label =>
+  message_label; .claude/skills/refinematches/brief.md, "Reply chains"), by the matrices' message labels (an atom's
+  events' labels); with --agent-links-min N, only the links at least N of the module's files have (e.g. 2: both
+  runs'), and with --agent-links-min-weight W, only those weighted at least W; annotated with the agents' weight
+  (read_agent_links). These have no context ID: decision 7 doesn't check them (the agent judged the two related), and a
+  path goes on past one with a fresh stretch.
 
 A path follows edges and, while it stays in one module, stays in one request there: all that module's messages on
 the stretch share a context ID (decision 7: transition); a call out to another module and back, through its
@@ -39,10 +46,12 @@ label without the braces.
 
 Usage: uv run --with pandas --with networkx --with tabulate --with matplotlib --with pyyaml --with numpy
 python message_paths.py --run <paramtrack --out dir> [--api-ids f] [--external f] [--min-length N] [--grep regex]
+[--agent-links <module>=<reply_chains.csv> ...] [--agent-links-min N] [--agent-links-min-weight W]
 """
 
 import argparse
 import collections
+import csv
 import os
 import re
 import sys
@@ -165,7 +174,49 @@ def split(atoms, sig):
     return {a: key[sigs[a]] for a in atoms}
 
 
-def build(run, api_ids=None, external=(), params=False):
+def event_labels(run):
+    """(module, kind, ts, goroutine ID) => the event's label as the matrices show it (chains.show_label of its
+    message label), for every module's step 5 message events: the labels refinematches agents name messages by"""
+    out = {}
+    for module, path in um.module_events(run).items():
+        evs = um.read_events(path)
+        for i, lab in matrix.chains.join.message_labels(evs).items():
+            e = evs[i]
+            out[(module, e["kind"], e.get("ts"), e.get("goroutine_id"))] = \
+                matrix.chains.show_label(matrix.chains.message_label(lab))
+    return out
+
+
+def read_agent_links(specs, min_files=1, min_weight=None):
+    """--agent-links' <module>=<reply_chains.csv> arguments => module => {(reply label, later message label): weight}:
+    the links in at least min_files of a module's files (e.g. 2 of two refinematches runs': the links both found),
+    each with the lowest, over those files, of the highest weight a file gives it (None if no file weights it);
+    with min_weight, only the links whose weight is at least that (an unweighted link is left out)"""
+    per = collections.defaultdict(list)  # module => [{link: the file's highest weight}]
+    for spec in specs:
+        module, _, path = spec.partition("=")
+        links = {}
+        with open(path, newline="") as f:
+            for r in csv.DictReader(f):
+                if r.get("reply_label") and r.get("message_label"):
+                    link = (r["reply_label"].strip(), r["message_label"].strip())
+                    try:
+                        w = float(r.get("weight") or "")
+                    except ValueError:
+                        w = None
+                    links[link] = max((x for x in (links.get(link), w) if x is not None), default=None)
+        per[module].append(links)
+    out = {}
+    for module, files in per.items():
+        n = collections.Counter(link for f in files for link in f)
+        out[module] = {link: min((f[link] for f in files if f.get(link) is not None), default=None)
+                       for link, c in n.items() if c >= min_files}
+        if min_weight is not None:
+            out[module] = {k: w for k, w in out[module].items() if w is not None and w >= min_weight}
+    return out
+
+
+def build(run, api_ids=None, external=(), params=False, agent_links=None):
     """The graph (networkx DiGraph) of a run's messages. A node is a group of atoms: a type row of the matching and
     one concrete (method, path) its events have. params: also compute the parameters that directly influence each
     node (param_cells: needed for GROUPING "edges" anyway). Its graph attributes (g.graph) keep, for path_stats.py:
@@ -174,10 +225,14 @@ def build(run, api_ids=None, external=(), params=False):
     type as the module logged it (match_messages' sides: snd_req, rcv_req, snd_resp, rcv_resp); "nodes_of",
     (side, type) => the nodes it is a side of; and, for paths: "cids", (node, "snd" or "rcv") => the (module, context
     ID)s of its events on that side; "params", node => {"send": {(module, root, section)}, "receive": ...} (with
-    params or GROUPING "edges"); and, to look into the grouping: "refine_log" (refine's splits), "node_of" (atom =>
-    node) and "protos" (the rows, as merge takes them)"""
+    params or GROUPING "edges"); "agent_pairs", the (atom, atom) pairs of the agent edges (agent_links: module =>
+    {(reply label, later message label): weight}, as read_agent_links reads them), and "agent_modules", (node, node) => the
+    modules whose agent links make that edge; and, to look into the grouping: "refine_log" (refine's splits),
+    "node_of" (atom => node) and "protos" (the rows, as merge takes them)"""
     events = []  # (module, side, type, context ID, (method, path), ts)
     labels = collections.defaultdict(set)  # (side, type) => its events' labels (side_labels)
+    shown = event_labels(run) if agent_links else {}  # (module, kind, ts, goroutine) => the matrices' label
+    event_shown = []  # events[i]'s matrices' label, or None
 
     peers = um.Peers(run, external)
 
@@ -187,6 +242,7 @@ def build(run, api_ids=None, external=(), params=False):
         cid = (ev.get("context") or {}).get("context_id")
         m = ev.get("message") or {}
         events.append((module, side, typ, cid, (m.get("req.Method"), m.get("req.URL.Path")), ev.get("ts")))
+        event_shown.append(shown.get((module, SIDE_KIND[side], ev.get("ts"), ev.get("goroutine_id"))))
 
     sides = {}
     rows = um.match(run, api_ids, on_message, sides)
@@ -261,8 +317,11 @@ def build(run, api_ids=None, external=(), params=False):
     via_patterns = collections.defaultdict(set)
     atom_side_paths = collections.defaultdict(set)  # (atom, "snd" or "rcv") => the concrete paths its events have
     key_paths = collections.defaultdict(lambda: collections.defaultdict(set))  # event key => cid => (method, path)s
-    for module, side, typ, cid, mp, ts in events:
+    atom_shown = collections.defaultdict(set)  # (module, kind, the matrices' label) => atoms (agent links)
+    for (module, side, typ, cid, mp, ts), lab in zip(events, event_shown):
         for a, via in atoms_of(side, typ, mp):
+            if lab:
+                atom_shown[(module, SIDE_KIND[side], lab)].add(a)
             via_patterns[(module, side, mp[1])].add(typ[3] if side.endswith("req") else typ[2][3])
             atom_side_paths[(a, side[:3])].add(mp[1])
             if cid:
@@ -285,6 +344,15 @@ def build(run, api_ids=None, external=(), params=False):
                 for cid in kept:
                     edge_paths[(r[1], c[1], module)] |= {(cid, p, q) for p in key_paths[r][cid]
                                                          for q in key_paths[c][cid]}
+    # The agent edges: a reply the module received => a message it sent later, by the matrices' labels
+    agent_pairs = collections.defaultdict(set)  # (atom, atom) => (module, weight)s
+    for module, links in (agent_links or {}).items():
+        for (rlab, slab), weight in links.items():
+            for a in atom_shown.get((module, "Response received", rlab), ()):
+                for b in atom_shown.get((module, "Request sent", slab), set()) | atom_shown.get(
+                        (module, "Response sent", slab), set()):
+                    edges.add((a, b, (module, None, None)))
+                    agent_pairs[(a, b)].add((module, weight))
     # A request and its own response, with the same concrete path: the responder's response types name their
     # request's type as it received it; when the responder is external, the client's name it as it sent it
     request_of = collections.defaultdict(set)  # response atom => its request atoms
@@ -374,6 +442,10 @@ def build(run, api_ids=None, external=(), params=False):
     for a, b, _ in edges:
         g.graph["atom_edges"][(node_of[a], node_of[b])].add((a, b))
     g.graph["atom_requests_of"] = request_of  # response atom => its requests' atoms
+    g.graph["agent_pairs"] = dict(agent_pairs)
+    g.graph["agent_modules"] = collections.defaultdict(set)
+    for (a, b), ms in agent_pairs.items():
+        g.graph["agent_modules"][(node_of[a], node_of[b])] |= ms  # ((module, weight)s)
     g.graph["atoms_of"] = collections.defaultdict(list)  # node => its atoms
     for a, n in node_of.items():
         g.graph["atoms_of"][n].append(a)
@@ -517,6 +589,7 @@ def via_text(g, u, v, pairs=None):
     for the sides that have several paths (show_side); with only one such side, or more than SHOW_PATHS pairs, the
     paths on each side as show_paths shows them (and how many pairs)"""
     by = collections.defaultdict(set)
+    pairs_ = pairs
     if pairs is None:
         via = g.edges[u, v].get("via", ())
     else:  # (only the atom pairs and context IDs a path allows: path_pairs)
@@ -539,6 +612,14 @@ def via_text(g, u, v, pairs=None):
         texts = ([as_text(u, "previous", "rcv") + show_paths(g, m, side_u, rcvd, u.rlabels)] if rcvd else []) + (
             [as_text(v, "next", "snd") + show_paths(g, m, side_v, sent, v.slabels)] if sent else [])
         parts.append(f"{m} " + " and ".join(texts) + (f" ({len(pairs)} pairs)" if rcvd and sent else ""))
+    # (an agent edge: reply_chains.csv's link, no concrete paths; with pairs, only if the path uses an agent pair)
+    agent = g.graph.get("agent_pairs", {})
+    ms = set().union(*(agent[pr] for pr in pairs_ if pr in agent)) if pairs_ is not None else \
+        g.graph.get("agent_modules", {}).get((u, v), set())
+    for m in sorted({m for m, _ in ms}):
+        ws = sorted({w for mm, w in ms if mm == m and w is not None})
+        parts.append(f"{m} agent link (reply => later message" + (f", weight {'/'.join(f'{w:g}' for w in ws)}"
+                                                                    if ws else "") + ")")
     return "; ".join(parts)
 
 
@@ -657,7 +738,7 @@ def transition_nodes(g, u, v, state):
     it, decision 8 lets a path leave through another client's response: the receiver's events under a route pattern
     attach to every client's message of the pattern, and so do their context IDs"""
     sides = stretch_sides(g, u, v) if CONTEXT_PATHS else None
-    if not sides:
+    if not sides or (u, v) in g.graph.get("agent_modules", {}):  # (an agent edge: unchecked)
         return None
     enter, leave, cu, cv = sides
     calls = state[2] if state else ()
@@ -713,8 +794,11 @@ def transition(g, u, v, state):
         return cache[key]
     out = set()
     by_start = pairs_by(g, u, v, 0)
+    agent = g.graph.get("agent_pairs", {})
     for a_u, prev, shared_prev, calls, entry in (state or fresh(g, u)):
         for b in by_start.get(a_u, ()):
+            if (a_u, b) in agent:  # (an agent edge: unchecked, a fresh stretch at b)
+                out.add((b, None, None, (), None))
             sides = atom_sides(g, u, v, a_u, b)
             if not sides:  # (unchecked: a fresh state at b)
                 out.add((b, None, None, (), None))
@@ -760,8 +844,11 @@ def back(g, u, v, state):
         return back_nodes(g, u, v, state)
     out = set()
     by_end = pairs_by(g, u, v, 1)
+    agent = g.graph.get("agent_pairs", {})
     for b_v, nxt, shared_nxt, calls, exit_ in (state or fresh(g, v)):
         for a in by_end.get(b_v, ()):
+            if (a, b_v) in agent:  # (an agent edge: unchecked)
+                out.add((a, None, None, (), None))
             sides = atom_sides(g, u, v, a, b_v)
             if not sides:
                 out.add((a, None, None, (), None))
@@ -859,7 +946,7 @@ def back_nodes(g, u, v, state):
     aside, and resumes when the path, going back, reaches the module's request. ENTRY_RESPONSE, backwards: the
     response a stretch leaves through (its exit) must answer the request it was entered by"""
     sides = stretch_sides(g, u, v)
-    if not sides:
+    if not sides or (u, v) in g.graph.get("agent_modules", {}):  # (an agent edge: unchecked)
         return None
     enter, leave, cu, cv = sides
     calls = state[2] if state else ()
@@ -885,6 +972,15 @@ def add_args(ap):
     ap.add_argument("--run", required=True, help="a paramtrack run's --out directory (all its modules)")
     ap.add_argument("--api-ids", help="as unmatched_messages.py's")
     ap.add_argument("--external", help="as unmatched_messages.py's")
+    ap.add_argument("--agent-links", action="append", default=[], metavar="MODULE=CSV",
+                    help="a refinematches run's reply_chains.csv for a module: its reply => later message links "
+                         "become edges (build); repeatable, several files per module are unioned")
+    ap.add_argument("--agent-links-min", type=int, default=1, metavar="N",
+                    help="keep only the agent links in at least N of a module's --agent-links files (default "
+                         "%(default)s; e.g. 2 with two runs' files: the links both found)")
+    ap.add_argument("--agent-links-min-weight", type=float, metavar="W",
+                    help="keep only the agent links whose weight (the lowest over the files that have it) is at "
+                         "least W; unweighted links are left out")
     ap.add_argument("--decision", action="append", default=[], metavar="NAME=VALUE",
                     help="override a grouping decision's setting (GROUPING, COMPARE, ...; True/False for the flags), "
                          "e.g. --decision COMPARE=equality; repeatable")
@@ -907,8 +1003,10 @@ def build_from_args(a, params=False):
     """build, from add_args' arguments"""
     set_decisions(a.decision)
     g = build(a.run, um.ApiIds(um.read_api_ids(a.api_ids)) if a.api_ids else None,
-              um.read_globs(a.external) if a.external else [], params)
-    print(f"graph: {g.number_of_nodes()} nodes, {g.number_of_edges()} edges", file=sys.stderr)
+              um.read_globs(a.external) if a.external else [], params,
+              read_agent_links(a.agent_links, a.agent_links_min, a.agent_links_min_weight) if a.agent_links else None)
+    print(f"graph: {g.number_of_nodes()} nodes, {g.number_of_edges()} edges"
+          + (f" ({len(g.graph['agent_modules'])} with agent links)" if a.agent_links else ""), file=sys.stderr)
     return g
 
 
