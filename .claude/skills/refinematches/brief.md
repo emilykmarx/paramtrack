@@ -267,6 +267,7 @@ A summary of your Q1 answer (keep it compact: Q2 is the main output, but Q1 is i
 A csv containing all (key, message label) pairs in each matrix where you answer "yes" to Q2, with columns as follows:
   - `key`:
     - As defined in "Rows" above - hover over all the matrix rows to see all the keys. (Non-interactive "hover": the rows' `title` attributes, above; or the key file, whose `eligible_keys` and `ineligible_keys` columns together list every key of each section.)
+    - For a module with several config sources (its sections named `<config source>/<section>`), write each key with its source as a prefix, `<config source>/<key>`, e.g. `tracing/endpoint` for the key `endpoint` of a section `tracing/ @ ...`: the same key name may appear in more than one source. Do the same wherever these outputs name a key (Q1 Summary, False positives, Reply chains).
   - `message_label`:
     - "Message label" is defined in the matrix legend ("Columns") - hover over all the matrix column headers to see all the message labels. (Non-interactive "hover": the column headers' `title` attributes, above, which list every label of a collapsed column.)
   - `receivers`: The receiver(s) in this row's message's ancestries that have access to the key (Q1). If there are multiple such receivers, separate them with a `;` and order them by where they appear in the ancestry. Each (receiver, this row's key's section) must have a row in the Q1 Summary. Empty if the influence is only through stored data (`via_store`).

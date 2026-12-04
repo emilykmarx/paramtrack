@@ -62,7 +62,8 @@ if a.transcript:
     uses = {}
     for line in open(a.transcript):
         d = json.loads(line)
-        for b in (d.get("message") or {}).get("content") or []:
+        m = d.get("message")
+        for b in (m.get("content") or [] if isinstance(m, dict) else []):
             if not isinstance(b, dict):
                 continue
             if b.get("type") == "tool_use":

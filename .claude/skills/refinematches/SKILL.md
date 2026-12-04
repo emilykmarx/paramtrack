@@ -58,7 +58,8 @@ notification (don't poll).
   yourself only if the user says so; never answer questions about the module's code.
 - **Done:** spot-check before relaying:
   - the output files exist, are valid CSV with the brief's columns, and are non-empty where expected;
-  - every `key` is a key in `{key_file}` and every `message_label` is a label on the pages (column `title`s);
+  - every `key` is a key in `{key_file}` (for a multi-source module, prefixed with its source: `<source>/<key>`)
+    and every `message_label` is a label on the pages (column `title`s);
   - reply_chains.csv: every `request_label` has a Q2 row for its key, and every `reply_label` is in
     `{received_labels_file}`;
   - every Q2 row's receivers have a Q1 Summary row for the key's section (a `via_store` writer needs none);
