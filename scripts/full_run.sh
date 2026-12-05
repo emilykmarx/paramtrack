@@ -1,7 +1,8 @@
 #!/bin/bash
 # A full run: all six modules on their concrete configs (concreteconfig/), on the
 # prombench testbed on the paramtrack-e2e VM. Before a run whose labels are compared, delete the VM's kind cluster
-# (kind delete cluster --name prombench) so the testbed deploys a fresh one.
+# (kind delete cluster --name prombench) so the testbed deploys a fresh one. Another VM: --vm <name>
+# [--vm-project <project>].
 #
 # Usage: scripts/full_run.sh <out> [more paramtrack.py arguments]
 # e.g. scripts/full_run.sh results/runs/2026-11-30-all6-caps > results/runs/2026-11-30-all6-caps/launch.out 2>&1
@@ -9,7 +10,7 @@
 # directories exist: README "Running parts of the workflow"). Then scripts/derive.sh <out> for the derived outputs.
 set -eu
 [ $# -ge 1 ] || { echo "usage: $0 <out> [paramtrack.py arguments]" >&2; exit 2; }
-P=$HOME/projects/config_tracing/paramtrack
+P=$(cd "$(dirname "$0")/.." && pwd)  # (this checkout)
 OUT=$(realpath -m "$1"); shift
 C=$P/concreteconfig  # (each config's files/ next to it: its --config-files)
 cd $P

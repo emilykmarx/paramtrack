@@ -11,7 +11,8 @@ uv run --with pandas --with matplotlib --with tabulate python paramtrack.py \
   --module <name of a directory in `modules/`> ... \
   [--config <concrete config> ...] \
   [--config-files <dir> ...] \
-  [--vm paramtrack-e2e] [--pcap] [--wait 240] [--redo <step>] [--until <step>] [--only <step> ...]
+  [--vm paramtrack-e2e] [--vm-project conftamer] [--vm-zone us-central1-b] [--pcap] \
+  [--wait 240] [--redo <step>] [--until <step>] [--only <step> ...]
 ```
 
 For a run you may want to keep, pass `--out results/runs/<date>-<name>`, since runs record absolute paths and later steps resume from earlier ones, so moving a run afterwards breaks those links; use `/tmp` only for throwaway runs. [results/runs/RUNS.md](results/runs/RUNS.md) indexes the kept runs and says how their large files are stored.
@@ -197,7 +198,7 @@ Columns:
 - `unambiguous`: whether the full key is unambiguous (see TERMINOLOGY.md; values are compared across all the module's config sources in the run), as in stats.py's "Unambiguous" column; empty if the row has no full key. An evidence row whose key is ambiguous may not be real evidence: its needle may stand for another concrete key, or come from the code rather than the config. The confidences don't account for this.
 
 ## Running the testbed
-The testbed runs on the GCE VM `--vm` (default `paramtrack-e2e`). Paramtrack orchestrates it over ssh as follows (all part of `paramtrack.py`):
+The testbed runs on the GCE VM `--vm` (default `paramtrack-e2e`), in GCE project `--vm-project` and zone `--vm-zone` (defaults: `$PARAMTRACK_VM_PROJECT` and `$PARAMTRACK_VM_ZONE`, else `conftamer` and `us-central1-b`; the environment variables also reach the scripts that use the VM without paramtrack.py, e.g. `argmatch-experiment/caps_vms.py`). To make one: [testbeds/prombench/README.md](testbeds/prombench/README.md#a-vm-of-your-own). Paramtrack orchestrates it over ssh as follows (all part of `paramtrack.py`):
 - Copy the inputs to the VM
 - Deploy the cluster ([testbeds/prombench/upstream.py](testbeds/prombench/upstream.py), about 5 minutes) or reuse the one already running on the VM (the workload attempts to force a reused cluster to produce the same messages, e.g. by expiring certs)
 - For each `--module` (not necessarily in this order), using the info in TESTBED.md

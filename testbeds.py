@@ -1432,10 +1432,11 @@ def check_viewer(viewer, out_dir):
 class PrombenchVM:
     """Prombench on a GCE VM (`vm`): copies this code and the run's inputs there, runs Prombench on it (main), and
     copies the outputs back. The VM needs what testbeds/prombench/vm_setup.sh installs and clones, at the same paths
-    as here."""
+    as here. Its GCE project and zone: project and zone, else $PARAMTRACK_VM_PROJECT and $PARAMTRACK_VM_ZONE, else
+    PROJECT and ZONE."""
 
-    ZONE = "us-central1-b"
-    PROJECT = "conftamer"
+    ZONE = os.environ.get("PARAMTRACK_VM_ZONE") or "us-central1-b"
+    PROJECT = os.environ.get("PARAMTRACK_VM_PROJECT") or "conftamer"
     REMOTE = "/tmp/paramtrack-testbed"
     # Files under HERE that the testbed reads, besides its code and patches
     FILES = ["modules/caddy/argmatch.Dockerfile", "modules/kube-apiserver/argmatch.Dockerfile",
@@ -1451,16 +1452,18 @@ class PrombenchVM:
     POLL = 30  # seconds between checks on the run
     GIVE_UP = 1200  # seconds of failed ssh calls before giving up
 
-    def __init__(self, wait=240, vm=None, pcap=False):
+    def __init__(self, wait=240, vm=None, pcap=False, project=None, zone=None):
         self.wait = wait
         self.vm = vm
+        self.project = project or self.PROJECT
+        self.zone = zone or self.ZONE
         self.pcap = pcap  # Prombench's
 
     def ssh(self, command, timeout, stdin=None, stdout=None, log=True):
         """Runs command on the VM, retrying while ssh itself fails (exit 255, e.g. the network dropped) for up to
         GIVE_UP seconds. stdin and stdout are files (stdin is rewound for each try). log=False leaves it out of the
         commands log (for polls)."""
-        cmd = ["gcloud", "compute", "ssh", "--zone", self.ZONE, self.vm, "--project", self.PROJECT, "--command",
+        cmd = ["gcloud", "compute", "ssh", "--zone", self.zone, self.vm, "--project", self.project, "--command",
                command, "--", "-o", "ServerAliveInterval=30", "-o", "ConnectTimeout=30"]
         if log:
             log_command(cmd)

@@ -11,7 +11,7 @@
 # Reads the runs' compressed matches.csv/label_keys.csv (.zst) as well (common.open_text).
 set -u
 [ $# -ge 1 ] || { echo "usage: $0 <run> [--compare <run>]... [--skip <part>]..." >&2; exit 2; }
-P=$HOME/projects/config_tracing/paramtrack
+P=$(cd "$(dirname "$0")/.." && pwd)  # (this checkout)
 R=$(realpath --relative-to=$P "$1"); shift  # (relative to the repo, as the outputs name it)
 compare=() skip=" "
 while [ $# -gt 0 ]; do

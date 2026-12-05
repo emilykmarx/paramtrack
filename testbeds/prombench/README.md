@@ -21,6 +21,23 @@ Shared by all:
   reason. The deployments run upstream's images; `testbeds.py` sets an instrumented module's image for each run.
 - [vm_setup.sh](vm_setup.sh): sets up a fresh VM.
 
+**A VM of your own:** in a GCE project with billing and the Compute Engine API on, an Ubuntu VM. Its size is a
+guess, not measured: argmatch's memory cap is 16 GB per module, and the images' builds and the packet captures take
+tens of GB of disk.
+
+```sh
+gcloud services enable compute.googleapis.com --project <project>
+gcloud compute instances create paramtrack-e2e --project <project> --zone us-central1-b --machine-type n2-standard-32 \
+  --image-family ubuntu-2404-lts-amd64 --image-project ubuntu-os-cloud --boot-disk-size 300GB --boot-disk-type pd-balanced
+gcloud compute ssh paramtrack-e2e --project <project> --zone us-central1-b
+```
+
+On the VM, run vm_setup.sh's bootstrap (its header), then log out and back in. gcloud logs you in as your local user,
+so the VM's checkouts are at the same paths as here (`$HOME/projects/config_tracing`), as `PrombenchVM` needs. Then
+point paramtrack at it: `--vm-project <project>` (and `--vm-zone`), or `export PARAMTRACK_VM_PROJECT=<project>`.
+Stop the VM between runs (`gcloud compute instances stop`); a stopped VM keeps its kind cluster's container, but
+reboots have left clusters broken, so delete it (`kind delete cluster --name prombench`) after a restart.
+
 **Reused or fresh cluster:** a run reuses the cluster it finds, unless there's none or it's another variant's, in
 which case it deploys one (`upstream.deploy`). Reusing is quicker; a fresh cluster gives runs the same starting state,
 without earlier runs' leftovers (ConfigMaps, mounts, flags), so their labels compare exactly. To start fresh, delete

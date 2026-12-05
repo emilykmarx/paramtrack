@@ -17,8 +17,8 @@ UV_VERSION=0.13.12
 ARCH=$(dpkg --print-architecture) # amd64 or arm64
 
 sudo apt-get update
-# (tcpdump: testbeds.PacketCapture; nsenter is util-linux's)
-sudo apt-get install -y curl git ca-certificates tcpdump
+# (tcpdump: testbeds.PacketCapture; nsenter is util-linux's. zstd: PrombenchVM's fetch)
+sudo apt-get install -y curl git ca-certificates tcpdump zstd
 
 # Go
 curl -fsSL "https://go.dev/dl/go${GO_VERSION}.linux-${ARCH}.tar.gz" -o /tmp/go.tar.gz
@@ -82,6 +82,8 @@ git clone https://github.com/emilykmarx/conftamer
 # upstream.py's NODE_IMAGE (blobs fetched on demand: the history is large)
 git clone --filter=blob:none --single-branch --branch conftamer-ancestry https://github.com/emilykmarx/kubernetes.git \
     $HOME/go/src/k8s.io/kubernetes
+# etcd (modules/etcd/): upstream's v3.5.15, the version the kind node runs (testbeds.py's Etcd.SRC)
+git -c advice.detachedHead=false clone --depth 1 --branch v3.5.15 https://github.com/etcd-io/etcd.git etcd-paramtrack
 # Alertmanager and Grafana (modules/alertmanager/, modules/grafana/): upstream's, at the versions their module.py's
 # MODULE_DIR comments give
 git -c advice.detachedHead=false clone --depth 1 --branch v0.27.0 https://github.com/prometheus/alertmanager.git \
