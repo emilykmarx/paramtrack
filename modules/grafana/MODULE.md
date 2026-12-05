@@ -6,7 +6,7 @@ provisioning file kinds; grafana.ini is out of scope), and how the documented ke
 edges for the keys Grafana reads from generic maps (`extra_graph`: datasources' `jsonData`/`secureJsonData`, contact
 points' `settings`).
 
-- **Checkout:** `/home/emily/projects/config_tracing/grafana-paramtrack` (v13.1.0; same path locally and on the
+- **Checkout:** `$HOME/projects/config_tracing/grafana-paramtrack` (v13.1.0; same path locally and on the
   prombench VM). The testbed runs the same version, stock or instrumented (TESTBED.md).
 - **Module, config sources and format:** `--module grafana`, YAML (yaml.v3). Config sources: `datasources`, `dashboards`, `plugins`,
   `alerting`, each a provisioning file kind; the skill writes a config for each config source it sets. prombench ships

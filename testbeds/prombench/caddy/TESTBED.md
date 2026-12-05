@@ -4,7 +4,7 @@ prombench with Caddy's ingress controller in place of ingress-nginx. The module 
 `caddy-caddy-ingress-controller` in namespace `caddy-system`, in prombench's kind cluster on the GCE VM
 `paramtrack-e2e` (zone `us-central1-b`, project `conftamer`): `gcloud compute ssh --zone us-central1-b paramtrack-e2e
 --project conftamer`. kubectl context `kind-prombench`. On the VM, the checkouts are under
-`/home/emily/projects/config_tracing`.
+`$HOME/projects/config_tracing`.
 
 paramtrack's testbed, with `--module caddy` (`CaddyController` in `testbeds.py`), builds the controller under
 argmatch and contexttrack, deploys the cluster if there's none or it's an older variant (`../upstream.py`, variant

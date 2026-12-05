@@ -10,7 +10,7 @@ with the keys that the static analysis finds in the code. The format is the one 
 Each list starts at its own file's root, as a paramtrack run rooted at that file's versioned Go type would produce
 it. The kind is not a prefix, and `apiVersion`/`kind` are not keys.
 
-Version analyzed: Kubernetes **v1.31.1**, at `/home/emily/go/src/k8s.io/kubernetes` (`835c875ca06`). That is
+Version analyzed: Kubernetes **v1.31.1**, at `$HOME/go/src/k8s.io/kubernetes` (`835c875ca06`). That is
 v1.31.1 plus 3 commits that only touch Dockerfiles. Only git-tracked files were read. Paths below are relative to that
 checkout, and `apiserver/` stands for `staging/src/k8s.io/apiserver/`.
 
@@ -30,7 +30,7 @@ That is 68 keys in total.
 
 To rerun (a few seconds):
 ```
-timeout 300 uv run --with beautifulsoup4 python list_config_keys.py [--fetch] [--source /home/emily/go/src/k8s.io/kubernetes]
+timeout 300 uv run --with beautifulsoup4 python list_config_keys.py [--fetch] [--source $HOME/go/src/k8s.io/kubernetes]
 ```
 
 ## Sources
@@ -198,7 +198,7 @@ has a map. As the workflow would classify them:
 | `[]string:Stage` | 2 | a list of a named string type (audit stages) | string |
 
 ## Checks
-- `--source /home/emily/go/src/k8s.io/kubernetes` compares every documented struct on the four pages with the json
+- `--source $HOME/go/src/k8s.io/kubernetes` compares every documented struct on the four pages with the json
   tags of the same-named struct in v1.31.1 (`apiserver/pkg/apis/{apiserver/{v1,v1beta1,v1alpha1},audit/v1}`,
   `component-base/tracing/api/v1`). It found **no differences**, so the release-1.31 pages match v1.31.1 for
   these types.

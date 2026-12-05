@@ -15,7 +15,7 @@ context, and the main session stays free meanwhile.
 ## 1. Gather the inputs
 Ask the user only for what you can't find:
 - **Module:** its name, and its Go module path(s).
-- **Checkouts:** local paths, usually under `/home/emily/projects/config_tracing/`; for a module that imports another
+- **Checkouts:** local paths, usually under `$HOME/projects/config_tracing/`; for a module that imports another
   project's config code (e.g. Caddy's ingress controller and Caddy), all of them. Note the most recent tag in the checkout. If there are no recent tags, ask the user.
 - **Documentation website,** if the repos' docs might not be enough (e.g. https://caddyserver.com/).
 - **Output directory:** default to a `documentedkeys` directory under the module's directory in paramtrack (e.g. [here](../../../modules/prometheus/documentedkeys) for Prometheus).

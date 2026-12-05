@@ -8,7 +8,7 @@ prompt=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 mkdir -p "$2"
 out=$(cd "$2" && pwd)
 limit=${3:-14400}
-cd /home/emily/projects/config_tracing/paramtrack
+cd $HOME/projects/config_tracing/paramtrack
 # What the run starts from: the tools' checkouts (local_build_versions.json; with the module's too in its checks'
 # paramtrack steps)
 python3 .claude/skills/concreteconfig/scripts/versions.py "$out" > /dev/null
@@ -21,7 +21,7 @@ allow=(Read Write Edit Glob Grep Skill
   'Bash(test:*)' 'Bash(ps:*)')
 setsid nohup bash -c '
   timeout "$1" claude -p "$(cat "$2")" --output-format stream-json --verbose --allowedTools "${@:5}" \
-    --add-dir /home/emily/projects/config_tracing --add-dir /tmp --add-dir "$HOME/go/pkg/mod" \
+    --add-dir $HOME/projects/config_tracing --add-dir /tmp --add-dir "$HOME/go/pkg/mod" \
     > "$3/agent.jsonl" 2> "$3/agent.err"
   echo "exit $?" > "$3/agent.exit"' _ "$limit" "$prompt" "$out" unused "${allow[@]}" > /dev/null 2>&1 < /dev/null &
 echo "started (pid $!); transcript: $out/agent.jsonl; done when $out/agent.exit exists"

@@ -320,16 +320,17 @@ class Workflow:
     # ---------------------------------------------------------------------------------------------------------------
     # Dynamic phase
 
-    def testbed(self, d):
+    def testbed(self, d, pcap=False):
         """The testbed for a run, whose effective settings (defaults filled in) it records in <d>/testbed.json, so
-        later runs can match them (e.g. the concreteconfig skill's label checks match the baseline run's)"""
-        tb = self.make_testbed()
+        later runs can match them (e.g. the concreteconfig skill's label checks match the baseline run's). pcap: capture
+        packets (testbeds.PacketCapture; not a setting: it doesn't change the run)"""
+        tb = self.make_testbed(pcap)
         with open(f"{d}/testbed.json", "w") as f:
             json.dump(self.testbed_settings(tb), f, indent=2)
         return tb
 
-    def make_testbed(self):
-        return PrombenchVM(wait=self.a.wait, vm=self.a.vm)
+    def make_testbed(self, pcap=False):
+        return PrombenchVM(wait=self.a.wait, vm=self.a.vm, pcap=pcap, project=self.a.vm_project, zone=self.a.vm_zone)
 
     def testbed_settings(self, tb):
         """The testbed's effective settings, as recorded in testbed.json: modules are the instrumented ones (the
@@ -436,7 +437,7 @@ class Workflow:
         specs = {m.name: {**self.testbed_config(m), "stacklog": m.file("3-chains", "stacklog.txt"),
                           "matchfile": self.matchfile(m, d)} if m.targets else self.testbed_config(m)
                  for m, d in zip(self.mods, ds)}
-        self.testbed(tb).run(tb, specs)
+        self.testbed(tb, pcap=self.a.pcap).run(tb, specs)
         for m, d in zip(self.mods, ds):
             self.module_outputs(tb, m, d)
             if m.targets and os.path.getsize(f"{d}/matches.calls.csv") == 0:
@@ -753,9 +754,15 @@ def main():
                     help="A module to instrument: its Go module path (as in go.mod) or its modules/ directory name; "
                          "repeatable (the testbed's other modules run stock); known: " + ", ".join(modules.names()))
     ap.add_argument("--vm", default="paramtrack-e2e", help="GCE VM the testbed (testbeds.py) runs on")
+    ap.add_argument("--vm-project", help=f"The VM's GCE project (default: $PARAMTRACK_VM_PROJECT, else "
+                                         f"{PrombenchVM.PROJECT})")
+    ap.add_argument("--vm-zone", help=f"The VM's GCE zone (default: $PARAMTRACK_VM_ZONE, else {PrombenchVM.ZONE})")
     ap.add_argument("--wait", type=int, default=240, help="Seconds to run the modules under the workload, per run")
     ap.add_argument("--argmatch-arg", action="append", default=[], metavar="KEY=VALUE",
                     help="an argmatch build arg for every module, over argmatch_args' (e.g. IGNORELIBS=false); repeatable")
+    ap.add_argument("--pcap", action="store_true",
+                    help="Capture packets during run 2 (5-matches), as ground truth for which messages crossed the wire "
+                         "(testbeds.PacketCapture; in the step's testbed directory, pcap/)")
     ap.add_argument("--redo", metavar="STEP", help="Rerun this step and the later ones, even if done (name or number)")
     ap.add_argument("--until", metavar="STEP", help="Stop after this step")
     ap.add_argument("--only", metavar="STEP", action="append", default=[],

@@ -4,7 +4,7 @@ The concreteconfig skill's module file for Prometheus' Alertmanager (`github.com
 config is, its config sources and how the documented keys were listed are in
 [documentedkeys/README.md](documentedkeys/README.md); module.py has the paramtrack settings.
 
-- **Checkout:** `/home/emily/projects/config_tracing/alertmanager-paramtrack` (v0.27.0, the version prombench runs;
+- **Checkout:** `$HOME/projects/config_tracing/alertmanager-paramtrack` (v0.27.0, the version prombench runs;
   same path locally and on the prombench VM). prometheus/common and exporter-toolkit are in the Go module cache: `go
   list -m -f '{{.Dir}}' github.com/prometheus/common` (and `.../exporter-toolkit`) in the checkout.
 - **Module, config sources and format:** `--module alertmanager`, YAML; the skill writes a config for each config
