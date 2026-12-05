@@ -27,7 +27,8 @@ Edges, X -> Y (between atoms, so between the nodes they're in):
   message_label; .claude/skills/refinematches/brief.md, "Reply chains"), by the matrices' message labels (an atom's
   events' labels); with --agent-links-min N, only the links at least N of the module's files have (e.g. 2: both
   runs'), and with --agent-links-min-weight W, only those weighted at least W; annotated with the agents' weight
-  (read_agent_links). These have no context ID: decision 7 doesn't check them (the agent judged the two related), and a
+  (read_agent_links), e.g. "grafana refinematches agent, weight 0.7", only on an edge that exists only through agent
+  links (agent_only). These have no context ID: decision 7 doesn't check them (the agent judged the two related), and a
   path goes on past one with a fresh stretch.
 
 A path follows edges and, while it stays in one module, stays in one request there: all that module's messages on
@@ -230,7 +231,7 @@ def build(run, api_ids=None, external=(), params=False, agent_links=None):
     modules whose agent links make that edge; and, to look into the grouping: "refine_log" (refine's splits),
     "node_of" (atom => node) and "protos" (the rows, as merge takes them)"""
     events = []  # (module, side, type, context ID, (method, path), ts)
-    labels = collections.defaultdict(set)  # (side, type) => its events' labels (side_labels)
+    labels = collections.defaultdict(set)  # (module, side, type) => its events' labels (side_labels)
     shown = event_labels(run) if agent_links else {}  # (module, kind, ts, goroutine) => the matrices' label
     event_shown = []  # events[i]'s matrices' label, or None
 
@@ -238,7 +239,7 @@ def build(run, api_ids=None, external=(), params=False, agent_links=None):
 
     def on_message(module, side, typ, ev):
         peers.record_server(module, side, typ, ev)
-        labels[(side, typ)].add(side_labels(ev))
+        labels[(module, side, typ)].add(side_labels(ev))
         cid = (ev.get("context") or {}).get("context_id")
         m = ev.get("message") or {}
         events.append((module, side, typ, cid, (m.get("req.Method"), m.get("req.URL.Path")), ev.get("ts")))
@@ -248,19 +249,27 @@ def build(run, api_ids=None, external=(), params=False, agent_links=None):
     rows = um.match(run, api_ids, on_message, sides)
     by_id = {f"{name}#{i}": typ for name, side in sides.items() for typ, i in side.ids.items()}
     unmatched, protos = [], []
+    # (a type several modules logged, e.g. alertmanager;grafana's AWS SDK requests, is one row per module on each
+    # side: a module's events go only to its own rows (atoms_of), so a node never claims messages some of its
+    # modules didn't log)
     for row in rows:
         req = row["message"] == "request"
         s, r = by_id.get(row.get("snd_type_id")), by_id.get(row.get("rcv_type_id"))
         if row["status"].startswith("matched"):
-            snd, rcv = row["snd_components"], row["rcv_components"]
+            snds, rcvs = row["snd_components"].split(";"), row["rcv_components"].split(";")
         else:
             name, desc = peers.classify(row)
             unmatched.append((row, name))
             name = name or f"<unexplained: {desc}>"
-            snd, rcv = (row["snd_components"], name) if s else (name, row["rcv_components"])
+            snds, rcvs = (row["snd_components"].split(";"), [name]) if s else ([name], row["rcv_components"].split(";"))
         ss, rs = ("snd_req", "rcv_req") if req else ("snd_resp", "rcv_resp")
-        protos.append((row["message"], snd, rcv, s, r, frozenset(labels[(ss, s)]) if s else frozenset(),
-                       frozenset(labels[(rs, r)]) if r else frozenset()))
+        for snd in snds:
+            for rcv in rcvs:
+                protos.append((row["message"], snd, rcv, s, r, frozenset(labels[(snd, ss, s)]) if s else frozenset(),
+                               frozenset(labels[(rcv, rs, r)]) if r else frozenset()))
+
+    def row_module(i, side):  # (row i's module on a side: its sender's or receiver's)
+        return protos[i][1] if side.startswith("snd") else protos[i][2]
 
     def row_type(i, side):  # (row i's type on a side, or None)
         return protos[i][3] if side.startswith("snd") else protos[i][4]
@@ -285,28 +294,30 @@ def build(run, api_ids=None, external=(), params=False, agent_links=None):
         for side in (CLIENT[p[0]], SERVER[p[0]]):
             if row_type(i, side) and canon[i] not in rows_of[(side, row_type(i, side))]:
                 rows_of[(side, row_type(i, side))].append(canon[i])
-    of_type = collections.defaultdict(set)  # (side, type) => its events' (method, path)s
-    for _, side, typ, _, mp, _ in events:
-        of_type[(side, typ)].add(mp)
+    of_type = collections.defaultdict(set)  # (side, type, module) => its events' (method, path)s
+    for module, side, typ, _, mp, _ in events:
+        of_type[(side, typ, module)].add(mp)
     paths_of, atom_side = [], []  # row => its atoms' (method, path)s, and the side they're from
     for i, p in enumerate(protos):
         side = CLIENT[p[0]] if row_type(i, CLIENT[p[0]]) else SERVER[p[0]]
         atom_side.append(side)
-        paths_of.append(set().union(*(of_type[(side, row_type(j, side))] for j in same_rows[i])) or {(None, None)}
+        paths_of.append(set().union(*(of_type[(side, row_type(j, side), row_module(j, side))] for j in same_rows[i]))
+                        or {(None, None)}
                         if canon[i] == i else set())
 
-    def atoms_of(side, typ, mp):
+    def atoms_of(module, side, typ, mp):
         """An event's atoms, each with the event's concrete path as an annotation when the atoms' paths are the other
         side's (another run's: None otherwise). The other side's paths say nothing about which of them the event's
         is, so the event goes to all its rows' atoms (decision 8); with RECEIVER_SPLITS, to those with its path, or all
-        its rows' if none has it (as if both sides logged the same paths)"""
+        its rows' if none has it (as if both sides logged the same paths). Only the rows of the event's module"""
         out = []
-        for i in rows_of[(side, typ)]:
+        rows = [i for i in rows_of[(side, typ)] if row_module(i, side) == module]
+        for i in rows:
             if side != atom_side[i] and not RECEIVER_SPLITS:
                 out += [((i, q), mp) for q in paths_of[i]]
             elif mp in paths_of[i]:
                 out.append(((i, mp), None))
-        return out or [((i, q), None) for i in rows_of[(side, typ)] for q in paths_of[i]]
+        return out or [((i, q), None) for i in rows for q in paths_of[i]]
 
     # Each atom's events: context IDs (by side, and as the matrices' cell rule wants them) and the within-module edges
     d = {"ids": collections.defaultdict(set), "exchanges": collections.defaultdict(set)}
@@ -319,7 +330,7 @@ def build(run, api_ids=None, external=(), params=False, agent_links=None):
     key_paths = collections.defaultdict(lambda: collections.defaultdict(set))  # event key => cid => (method, path)s
     atom_shown = collections.defaultdict(set)  # (module, kind, the matrices' label) => atoms (agent links)
     for (module, side, typ, cid, mp, ts), lab in zip(events, event_shown):
-        for a, via in atoms_of(side, typ, mp):
+        for a, via in atoms_of(module, side, typ, mp):
             if lab:
                 atom_shown[(module, SIDE_KIND[side], lab)].add(a)
             via_patterns[(module, side, mp[1])].add(typ[3] if side.endswith("req") else typ[2][3])
@@ -384,7 +395,7 @@ def build(run, api_ids=None, external=(), params=False, agent_links=None):
                 cross = ev_side != atom_side[a[0]] and not RECEIVER_SPLITS
                 ts = {row_type(j, ev_side) for j in same_rows[a[0]]} - {None}
                 for module in modules.split(";"):
-                    for q in (set().union(*(of_type[(ev_side, t)] for t in ts)) if cross and ts else [a[1]]):
+                    for q in (set().union(*(of_type[(ev_side, t, module)] for t in ts)) if cross and ts else [a[1]]):
                         for c in cells.get((module, kind) + q + (code,), ()):
                             out[side].add((module,) + c)
                             param_via[(a, side, (module,) + c)].add((module, q))
@@ -612,15 +623,28 @@ def via_text(g, u, v, pairs=None):
         texts = ([as_text(u, "previous", "rcv") + show_paths(g, m, side_u, rcvd, u.rlabels)] if rcvd else []) + (
             [as_text(v, "next", "snd") + show_paths(g, m, side_v, sent, v.slabels)] if sent else [])
         parts.append(f"{m} " + " and ".join(texts) + (f" ({len(pairs)} pairs)" if rcvd and sent else ""))
-    # (an agent edge: reply_chains.csv's link, no concrete paths; with pairs, only if the path uses an agent pair)
+    # (an agent edge: reply_chains.csv's link, no concrete paths; with pairs, only if the path uses an agent pair;
+    # only if the edge wouldn't exist without the agent links (agent_only): e.g. "grafana refinematches agent, weight
+    # 0.7")
     agent = g.graph.get("agent_pairs", {})
-    ms = set().union(*(agent[pr] for pr in pairs_ if pr in agent)) if pairs_ is not None else \
-        g.graph.get("agent_modules", {}).get((u, v), set())
+    if not agent_only(g, u, v):
+        ms = set()
+    elif pairs_ is not None:
+        ms = set().union(*(agent[pr] for pr in pairs_ if pr in agent))
+    else:
+        ms = g.graph.get("agent_modules", {}).get((u, v), set())
     for m in sorted({m for m, _ in ms}):
         ws = sorted({w for mm, w in ms if mm == m and w is not None})
-        parts.append(f"{m} agent link (reply => later message" + (f", weight {'/'.join(f'{w:g}' for w in ws)}"
-                                                                    if ws else "") + ")")
+        parts.append(f"{m} refinematches agent" + (f", weight {'/'.join(f'{w:g}' for w in ws)}" if ws else ""))
     return "; ".join(parts)
+
+
+def agent_only(g, u, v):
+    """Whether the edge u -> v exists only through agent links: each of its atom pairs is an agent pair (agent_pairs)
+    that no context ID also links (atom_via)"""
+    agent = g.graph.get("agent_pairs", {})
+    return bool(agent) and all(pr in agent and not g.graph["atom_via"].get(pr)
+                               for pr in g.graph["atom_edges"].get((u, v), ()))
 
 
 def show_paths(g, module, side, ps, labs):

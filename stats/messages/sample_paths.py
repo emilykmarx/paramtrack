@@ -31,8 +31,7 @@ def route(p):
 
 def route_text(hops):
     """A route as its endpoints in order, X => Y => Z; a hop whose sender isn't the previous hop's receiver (which
-    message_paths' edges don't make, but a type logged by several modules, a;b, could) starts a new run, after a
-    " | " """
+    message_paths' edges don't make) starts a new run, after a " | " """
     out = f"{hops[0][0]} => {hops[0][1]}"
     for (_, prev), (s, r) in zip(hops, hops[1:]):
         out += f" => {r}" if s == prev else f" | {s} => {r}"
