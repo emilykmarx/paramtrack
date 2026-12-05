@@ -11,7 +11,7 @@ uv run --with pandas --with matplotlib --with tabulate python paramtrack.py \
   --module <name of a directory in `modules/`> ... \
   [--config <concrete config> ...] \
   [--config-files <dir> ...] \
-  [--vm paramtrack-e2e] [--wait 240] [--redo <step>] [--until <step>] [--only <step> ...]
+  [--vm paramtrack-e2e] [--pcap] [--wait 240] [--redo <step>] [--until <step>] [--only <step> ...]
 ```
 
 For a run you may want to keep, pass `--out results/runs/<date>-<name>`, since runs record absolute paths and later steps resume from earlier ones, so moving a run afterwards breaks those links; use `/tmp` only for throwaway runs. [results/runs/RUNS.md](results/runs/RUNS.md) indexes the kept runs and says how their large files are stored.

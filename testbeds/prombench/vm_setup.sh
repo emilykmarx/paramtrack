@@ -17,7 +17,8 @@ UV_VERSION=0.13.12
 ARCH=$(dpkg --print-architecture) # amd64 or arm64
 
 sudo apt-get update
-sudo apt-get install -y curl git ca-certificates
+# (tcpdump: testbeds.PacketCapture; nsenter is util-linux's)
+sudo apt-get install -y curl git ca-certificates tcpdump
 
 # Go
 curl -fsSL "https://go.dev/dl/go${GO_VERSION}.linux-${ARCH}.tar.gz" -o /tmp/go.tar.gz
@@ -74,8 +75,9 @@ git clone https://github.com/emilykmarx/argmatch.git dump_ancestors
 git clone https://github.com/emilykmarx/golang.org-x-tools.git
 # Caddy's ingress controller, for the prombench-caddyICingress-caddyIC testbed
 git clone https://github.com/emilykmarx/caddyserver-ingress.git
+# main: the contexttrack patches and analysis/plumbing.json the modules' argmatch.Dockerfile copy, and
+# debug/go-keylog.patch (the TLS key logs packet captures are decrypted with)
 git clone https://github.com/emilykmarx/conftamer
-pushd conftamer; git checkout paramtrack-routes; popd  # (contexttrack patches: go-openapi route, received path in "Response sent"; until merged)
 # The Kubernetes API server (modules/kube-apiserver/module.py's MODULE_DIR, outside this directory): v1.31.1, as
 # upstream.py's NODE_IMAGE (blobs fetched on demand: the history is large)
 git clone --filter=blob:none --single-branch --branch conftamer-ancestry https://github.com/emilykmarx/kubernetes.git \

@@ -42,6 +42,18 @@ Across B6-B9, every difference in Alertmanager's, Caddy's, Grafana's and Prometh
 their labels is known to depend on timing. kube-apiserver's do, also across runs with modules on concrete configs; and,
 since the six-module runs of 2026-11-22, Caddy's storage-clean lease (caddy/TESTBED.md).
 
+**Packet captures** (none by default): `paramtrack.py --pcap` captures packets during run 2 (5-matches), and
+`testbeds.py --pcap` during a testbed run (`testbeds.PacketCapture`), in the run's `pcap/`: tcpdump in each kind node's
+network namespace (pod-to-pod traffic on a node never reaches the host's `kind` bridge), plus conntrack, `ss` and
+cluster snapshots, as conftamer's `contexttrack/debug/pcap_messages.py` reads them. The captures start before the
+modules restart, so they see the handshakes of the connections the restarted modules make and accept, and stop just
+before the modules' events are copied; the run fails if a tcpdump dropped more than 0.1% of its packets (fewer: a warning). An instrumented module writes the
+TLS secrets of each connection it makes or accepts to `tls.keys` (`testbeds.OUTPUTS`; conftamer's
+`contexttrack/debug/go-keylog.patch`, applied in its Dockerfile). One end's secrets decrypt a connection, so
+instrumenting etcd and kube-apiserver decrypts everything that talks to them; connections between two stock processes
+(e.g. the controller manager to a kubelet) stay encrypted. A pod's own loopback isn't captured (it's in the pod's
+network namespace).
+
 **After the VM restarts,** Docker may give the kind nodes different IPs, and the API server's manifest keeps the
 control plane's old one (`--advertise-address`), so it restarts in a loop and in-cluster clients get "connection
 refused" (e.g. Caddy's controller, "not ready 600s after the restart"). Docker assigns IPs in start order, so restart

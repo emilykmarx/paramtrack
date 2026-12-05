@@ -30,10 +30,13 @@ ARG ARGMATCH_STATS=false
 # embedded Kubernetes-style API server's (k8s.io/apiserver's PathRecorderMux, go-restful: the /apis/... endpoints);
 # see conftamer/contexttrack/README.md. Nothing is logged unless CONFTAMER_EVENTS is set. (Not gRPC: grpc-client.patch
 # doesn't apply to Grafana's grpc v1.81.1, and prombench's traffic to Grafana is HTTP.)
-COPY conftamer/contexttrack/go-inlibrary.patch conftamer/contexttrack/grafana-web-route.patch \
+COPY conftamer/contexttrack/go-inlibrary.patch conftamer/contexttrack/debug/go-keylog.patch \
+     conftamer/contexttrack/grafana-web-route.patch \
      conftamer/contexttrack/gorilla-mux-route.patch conftamer/contexttrack/k8s-pathrecorder-route.patch \
      conftamer/contexttrack/go-restful-route.patch /patches/
-RUN cd /usr/local/go && patch -p4 < /patches/go-inlibrary.patch
+# (go-keylog.patch: crypto/tls appends each connection's TLS secrets to $CONFTAMER_KEYLOG, if set, so packet
+# captures can be decrypted)
+RUN cd /usr/local/go && patch -p4 < /patches/go-inlibrary.patch && patch -p4 < /patches/go-keylog.patch
 COPY golang.org-x-tools/gopls/conftamer/stacklog/ /golang.org-x-tools/gopls/conftamer/stacklog/
 COPY dump_ancestors/argmatch/ /dump_ancestors/argmatch/
 # (argmatch's -plumbing default: the conftamer checkout next to argmatch's)

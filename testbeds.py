@@ -38,8 +38,9 @@ import fixtures  # noqa: E402  (kube-apiserver's: the servers its configs point 
 # The testbed's name, as testbed.json records it
 NAME = "prombench-caddyICingress"
 # An instrumented module's outputs, in <out_dir>/<module>/ (matches.stats.log: argmatch's per-check lines, which
-# argmatch wrote to the pod log before 2026-11-29)
-OUTPUTS = ("events.jsonl", "matches.csv", "matches.calls.csv", "matches.chans.csv", "matches.stats.log")
+# argmatch wrote to the pod log before 2026-11-29; tls.keys: the TLS secrets of every connection it made or accepted,
+# in NSS key log format, for decrypting a packet capture of the run, e.g. Wireshark's tls.keylog_file: Component.env)
+OUTPUTS = ("events.jsonl", "matches.csv", "matches.calls.csv", "matches.chans.csv", "matches.stats.log", "tls.keys")
 
 # argmatch build args for both runs, as in argmatch-labels/bootstrap-example/bootstrap.sh: search all of each
 # receiver (no types ignored), except the fields of the standard library's and generic message plumbing's types
@@ -176,7 +177,8 @@ class Component:
         subprocess.run(cmd, capture_output=True, timeout=660)
 
     def configure(self):
-        """While stopped: the image, CONFTAMER_EVENTS (instrumented) or none (stock), and no earlier outputs"""
+        """While stopped: the image, contexttrack's environment (instrumented: env()) or none (stock), and no earlier
+        outputs"""
         image = self.TAG if self.instrumented else self.STOCK_IMAGE
         self.k("set", "image", self.DEPLOY, f"{self.CONTAINER}={image}")
         # (argmatch's run-time settings: this run's, and none left from an earlier run's)
@@ -186,19 +188,25 @@ class Component:
         if gone := [f"{n}-" for n in old if n not in env]:
             self.k("set", "env", self.DEPLOY, "-c", self.CONTAINER, *gone)
         if self.instrumented:
-            self.k("set", "env", self.DEPLOY, "-c", self.CONTAINER, f"CONFTAMER_EVENTS={self.pod_out}/events.jsonl",
+            self.k("set", "env", self.DEPLOY, "-c", self.CONTAINER, *(f"{k}={v}" for k, v in self.env().items()),
                    *(f"{k}={v}" for k, v in sorted(env.items())))
             # Writable by any user: Caddy's ingress controller runs as root but drops every capability
             run(["sudo", "mkdir", "-p", self.host_out], timeout=60)
             run(["sudo", "chmod", "777", self.host_out], timeout=60)
             run(["sudo", "rm", "-f"] + [f"{self.host_out}/{f}" for f in OUTPUTS], timeout=60)
         else:
-            self.k("set", "env", self.DEPLOY, "-c", self.CONTAINER, "CONFTAMER_EVENTS-")
+            self.k("set", "env", self.DEPLOY, "-c", self.CONTAINER, *(f"{k}-" for k in self.env()))
         # The same rollout every run (a new ReplicaSet, the deployment's status updates), whatever the cluster's state:
         # otherwise only a run that changes the pod template (e.g. the first after a deploy: image, env, mount) rolls
         # out, and its API server sees messages (labels) the next run's doesn't
         patch = {"spec": {"template": {"metadata": {"annotations": {"paramtrack/run": RUN_ID}}}}}
         self.k("patch", self.DEPLOY, "--type", "strategic", "-p", json.dumps(patch))
+
+    def env(self):
+        """contexttrack's environment for the instrumented module: CONFTAMER_EVENTS, where it records the events, and
+        CONFTAMER_KEYLOG, where crypto/tls (with conftamer's go-keylog.patch, in the module's Dockerfile) appends the
+        TLS secrets of each connection the module makes or accepts. Both in /argmatch-out/<module>/ (OUTPUTS)."""
+        return {"CONFTAMER_EVENTS": f"{self.pod_out}/events.jsonl", "CONFTAMER_KEYLOG": f"{self.pod_out}/tls.keys"}
 
     def start(self):
         self.k("scale", self.DEPLOY, "--replicas=1")
@@ -580,12 +588,12 @@ class StaticPod(Component):
         """Anything to do before it stops, while it still runs (e.g. needs the cluster's API)"""
 
     def instrument_pod(self, pod, command):
-        """pod (the parsed original manifest) with the instrumented image, command, CONFTAMER_EVENTS, /argmatch-out
-        mounted, and patient probes (under argmatch it starts and answers slowly: let the kubelet wait, up to 20
-        minutes to start, rather than restart it); returns its container"""
+        """pod (the parsed original manifest) with the instrumented image, command, contexttrack's environment
+        (env()), /argmatch-out mounted, and patient probes (under argmatch it starts and answers slowly: let the kubelet
+        wait, up to 20 minutes to start, rather than restart it); returns its container"""
         c = pod["spec"]["containers"][0]
         c["image"], c["imagePullPolicy"], c["command"] = self.TAG, "Never", command
-        c["env"] = [{"name": "CONFTAMER_EVENTS", "value": f"{self.pod_out}/events.jsonl"}] + [
+        c["env"] = [{"name": k, "value": v} for k, v in self.env().items()] + [
             {"name": f"ARGMATCH_{k}", "value": v} for k, v in sorted(self.argmatch_env.items())]
         c.setdefault("volumeMounts", []).append({"name": "argmatch-out", "mountPath": "/argmatch-out"})
         pod["spec"].setdefault("volumes", []).append(
@@ -1061,6 +1069,133 @@ class Grafana(Component):
 COMPONENTS = {c.NAME: c for c in (Etcd, KubeAPIServer, PrometheusMeta, CaddyController, Alertmanager, Grafana)}
 
 
+class PacketCapture:
+    """Packet captures of a run, the ground truth for which messages crossed the wire (`Prombench(pcap=True)`), in
+    <out_dir>/pcap/, laid out as conftamer's contexttrack/debug/pcap_messages.py reads a run (its docstring):
+      <node>/pcap/any.pcap[N]      tcpdump -i any -y LINUX_SLL2 in the kind node's network namespace (-C: rotated)
+      <node>/pcap/tcpdump.err      tcpdump's stderr (its dropped-packet count, at the end)
+      <node>/pcap/links.start.txt  `ip -o link` (interface names)
+      <node>/pcap/conntrack.log    `conntrack -E -e NEW -p tcp -o timestamp` (each end's view of a NATed connection)
+      <node>/pcap/listen.start.txt `ss -tlnpH`, and ss.log: `ss -tnpH` every SS_EVERY seconds (which host-network
+                                   process has which socket)
+      cluster/{services,pods,nodes}.json at the end, and pods-watch.json (`kubectl get pods --watch
+                                   --output-watch-events`, from the start: pods deleted during the run)
+      window.json                  {"start", "end"}: when every node's capture was running (Unix seconds)
+    Captured in each node's network namespace, since pod-to-pod traffic on a node never reaches the host's kind
+    bridge; a pod's own loopback (its network namespace's) isn't captured. Started before the modules restart, so the
+    captures see the handshakes of the connections the restarted modules make and accept (their TLS secrets are in
+    each module's tls.keys)."""
+
+    SS_EVERY = 5
+    ROTATE_MB = 1000
+    BUFFER_KB = 131072  # (tcpdump -B: the default 2 MB dropped packets on the control-plane node, 2026-12-02)
+    MAX_DROPPED = 0.001  # the share of a node's packets the kernel may drop (a warning) before the run fails
+
+    def __init__(self, out_dir):
+        self.dir = f"{out_dir}/pcap"
+        self.procs = []  # (name, Popen)
+        self.tcpdumps = {}  # node => Popen
+        self.done = threading.Event()
+        self.ss = None
+
+    def nodes(self):
+        return run(["kind", "get", "nodes", "--name", upstream.CLUSTER], timeout=60).split()
+
+    def start(self):
+        nodes = self.nodes()
+        os.makedirs(f"{self.dir}/cluster", exist_ok=True)
+        self.procs.append(("pods watch", popen(
+            ["kubectl", "--context", upstream.CTX, "get", "pods", "-A", "--watch", "--output-watch-events", "-o",
+             "json"], stdout=open(f"{self.dir}/cluster/pods-watch.json", "w"),
+            stderr=open(f"{self.dir}/cluster/pods-watch.err", "w"))))
+        for n in nodes:
+            d = f"{self.dir}/{n}/pcap"
+            os.makedirs(d, exist_ok=True)
+            os.chmod(d, 0o777)  # (tcpdump writes rotated files as its -Z user)
+            open(f"{d}/links.start.txt", "w").write(run(["docker", "exec", n, "ip", "-o", "link"], timeout=60))
+            open(f"{d}/listen.start.txt", "w").write(run(["docker", "exec", n, "ss", "-tlnpH"], timeout=60))
+            pid = run(["docker", "inspect", "-f", "{{.State.Pid}}", n], timeout=60).strip()
+            # (tcpdump's own pid in tcpdump.pid, to stop it with: sudo doesn't relay a SIGTERM sent to it)
+            self.tcpdumps[n] = popen(
+                ["sudo", "sh", "-c", 'echo $$ > "$0"; exec nsenter -t "$1" -n tcpdump -i any -y LINUX_SLL2 -s 0 -U '
+                 f'-B {self.BUFFER_KB} -C {self.ROTATE_MB} -Z root -w "$2"', f"{d}/tcpdump.pid", pid, f"{d}/any.pcap"],
+                stdout=subprocess.DEVNULL, stderr=open(f"{d}/tcpdump.err", "w"))
+            self.procs.append((f"{n} conntrack", popen(
+                ["docker", "exec", n, "conntrack", "-E", "-e", "NEW", "-p", "tcp", "-o", "timestamp"],
+                stdout=open(f"{d}/conntrack.log", "w"), stderr=open(f"{d}/conntrack.err", "w"))))
+        self.ss = threading.Thread(target=self.poll_ss, args=(nodes,), daemon=True)
+        self.ss.start()
+        # tcpdump says "listening on any" once it's capturing
+        deadline = time.time() + 30
+        for n, p in self.tcpdumps.items():
+            while "listening on" not in open(f"{self.dir}/{n}/pcap/tcpdump.err").read():
+                if p.poll() is not None or time.time() > deadline:
+                    raise RuntimeError(f"tcpdump on {n} didn't start; see {self.dir}/{n}/pcap/tcpdump.err")
+                time.sleep(0.5)
+        self.started = time.time()
+        say(f"capturing packets on {', '.join(nodes)} in {self.dir}")
+
+    def poll_ss(self, nodes):
+        logs = {n: open(f"{self.dir}/{n}/pcap/ss.log", "a") for n in nodes}
+        while not self.done.is_set():
+            for n in nodes:
+                p = subprocess.run(["docker", "exec", n, "ss", "-tnpH"], capture_output=True, text=True, timeout=60)
+                logs[n].write(p.stdout)
+                logs[n].flush()
+            self.done.wait(self.SS_EVERY)
+
+    def stop(self):
+        """Snapshots the cluster, stops the captures, and raises if a tcpdump exited early or dropped packets"""
+        if self.ss is None:
+            return
+        for what in ("services", "pods", "nodes"):
+            p = subprocess.run(["kubectl", "--context", upstream.CTX, "get", what, "-A", "-o", "json"],
+                               capture_output=True, text=True, timeout=120)
+            if p.returncode == 0:
+                open(f"{self.dir}/cluster/{what}.json", "w").write(p.stdout)
+            else:
+                say(f"warning: no cluster/{what}.json: {p.stderr.strip()[-300:]}")
+        with open(f"{self.dir}/window.json", "w") as f:
+            json.dump({"start": self.started, "end": time.time()}, f)
+        self.done.set()
+        self.ss.join(timeout=120)
+        self.ss = None
+        early = [n for n, p in self.tcpdumps.items() if p.poll() is not None]
+        for n, p in self.tcpdumps.items():
+            if p.poll() is None:  # (tcpdump writes its counts on SIGTERM)
+                subprocess.run(["sudo", "kill", "-TERM", open(f"{self.dir}/{n}/pcap/tcpdump.pid").read().strip()],
+                               timeout=60)
+        for _, p in self.procs:
+            if p.poll() is None:
+                p.terminate()
+        for n, p in [*self.procs, *self.tcpdumps.items()]:
+            try:
+                p.wait(timeout=60)
+            except subprocess.TimeoutExpired:
+                if n in self.tcpdumps:
+                    subprocess.run(["sudo", "kill", "-KILL", open(f"{self.dir}/{n}/pcap/tcpdump.pid").read().strip()],
+                                   timeout=60)
+                p.kill()
+        if early:
+            raise RuntimeError(f"tcpdump exited before the end of the run on {', '.join(early)}; see their "
+                               f"{self.dir}/<node>/pcap/tcpdump.err")
+        drops = {}
+        for n in self.tcpdumps:
+            err = open(f"{self.dir}/{n}/pcap/tcpdump.err").read()
+            m, c = re.search(r"(\d+) packets? dropped by kernel", err), re.search(r"(\d+) packets? captured", err)
+            if not (m and c):
+                raise RuntimeError(f"tcpdump on {n} reported no counts; see {self.dir}/{n}/pcap/tcpdump.err")
+            if int(m[1]):
+                drops[n] = (int(m[1]), int(c[1]))
+        if not drops:
+            say(f"packet captures in {self.dir}: no packets dropped")
+            return
+        what = ", ".join(f"{n}: {k} of {k + c}" for n, (k, c) in drops.items())
+        if any(k > self.MAX_DROPPED * (k + c) for k, c in drops.values()):
+            raise RuntimeError(f"tcpdump dropped packets (more than {self.MAX_DROPPED:.1%} of a node's): {what}")
+        say(f"warning: tcpdump dropped packets (pcap_messages' truth.report.txt counts them): {what}")
+
+
 class Prombench:
     """One run of prombench, in the kind cluster on the machine this runs on (upstream.py deploys it if there's none,
     or it's another variant). Builds the instrumented modules' images and loads them; restarts every module, the
@@ -1080,8 +1215,9 @@ class Prombench:
     # A pod on the host network has its node's IP, so an IP can have several names.
     ADDRESSES = "addresses.json"
 
-    def __init__(self, wait=240):
+    def __init__(self, wait=240, pcap=False):
         self.wait = wait
+        self.pcap = pcap  # whether to capture packets (PacketCapture)
 
     def run(self, out_dir, modules):
         """modules: module name => {configs, files, stacklog, matchfile, argmatch_args} for each instrumented module
@@ -1111,6 +1247,18 @@ class Prombench:
             upstream.deploy("caddy", f"{out_dir}/deploy")
         for c in instrumented:
             upstream.load(c.TAG)
+        capture = PacketCapture(out_dir) if self.pcap else None
+        if capture:
+            capture.start()
+        try:
+            self.restart_and_run(out_dir, comps, instrumented, capture)
+        finally:
+            if capture:
+                capture.stop()
+
+    def restart_and_run(self, out_dir, comps, instrumented, capture):
+        """run's restart of the modules, workload and capture of their outputs (capture: the packet captures, which
+        stop when the modules' outputs are captured)"""
         for c in reversed(comps):
             c.stop()
         try:
@@ -1162,6 +1310,8 @@ class Prombench:
                 time.sleep(5)
             check_viewer(viewer, out_dir)
             say(f"capturing after {time.time() - loaded:.0f}s of workload")
+            if capture:
+                capture.stop()  # (just before the events are copied: messages after it are in neither)
             for c in instrumented:
                 c.capture()
             for c in instrumented:
@@ -1301,9 +1451,10 @@ class PrombenchVM:
     POLL = 30  # seconds between checks on the run
     GIVE_UP = 1200  # seconds of failed ssh calls before giving up
 
-    def __init__(self, wait=240, vm=None):
+    def __init__(self, wait=240, vm=None, pcap=False):
         self.wait = wait
         self.vm = vm
+        self.pcap = pcap  # Prombench's
 
     def ssh(self, command, timeout, stdin=None, stdout=None, log=True):
         """Runs command on the VM, retrying while ssh itself fails (exit 255, e.g. the network dropped) for up to
@@ -1351,7 +1502,7 @@ class PrombenchVM:
                 inputs[f"testbeds/prombench/{d}/{p}"] = f"{HERE}/testbeds/prombench/{d}/{p}"
         for d in self.FILES:
             inputs[d] = f"{HERE}/{d}"
-        args = ["python3", "testbeds.py", "--out", "out", "--wait", str(self.wait)]
+        args = ["python3", "testbeds.py", "--out", "out", "--wait", str(self.wait)] + (["--pcap"] if self.pcap else [])
         dirs = {}
         for name, m in sorted(modules.items()):
             args += ["--instrument", name]
@@ -1437,7 +1588,9 @@ class PrombenchVM:
             # doesn't help: keeping the call column, which join.py needs, it removed 0.3% of rows, in 11 minutes.
             say(f"copying outputs from {self.vm}")
             with open(f"{out_dir}/.outputs.tar.zst", "wb") as f:
-                self.ssh(f"set -o pipefail; tar -C {self.REMOTE}/out -cf - . | zstd -q -T0 -3", timeout=900, stdout=f)
+                # (packet captures: GBs more)
+                self.ssh(f"set -o pipefail; tar -C {self.REMOTE}/out -cf - . | zstd -q -T0 -3",
+                         timeout=3600 if self.pcap else 900, stdout=f)
             run(["tar", "-C", out_dir, "--zstd", "-xf", f"{out_dir}/.outputs.tar.zst"], timeout=300)
             os.remove(f"{out_dir}/.outputs.tar.zst")
             self.ssh(f"touch {self.REMOTE}/fetched", timeout=120)
@@ -1500,6 +1653,7 @@ def main():
                     help="argmatch's run-time setting ARGMATCH_KEY for an instrumented module (Component's argmatch_env)")
     ap.add_argument("--instrument", action="append", default=[], metavar="MODULE",
                     help="A module to instrument (the others run stock): with its --configs, or its shipped configs")
+    ap.add_argument("--pcap", action="store_true", help="Capture packets on every node (PacketCapture), in <out>/pcap")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     # (PrombenchVM copies out/ back into the step's directory, next to its commands.log)
@@ -1522,7 +1676,7 @@ def main():
             modules.setdefault(name, {}).setdefault(key, {})[k] = val
     if set(modules) - set(a.instrument):
         sys.exit(f"modules not given --instrument: {', '.join(sorted(set(modules) - set(a.instrument)))}")
-    Prombench(wait=a.wait).run(os.path.abspath(a.out), modules)
+    Prombench(wait=a.wait, pcap=a.pcap).run(os.path.abspath(a.out), modules)
 
 
 if __name__ == "__main__":

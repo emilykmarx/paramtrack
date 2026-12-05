@@ -32,11 +32,14 @@ ARG ARGMATCH_STATS=false
 # net/http logs only through http.Client), and the upgrade proxy's backend response (port-forward, exec: read by
 # apimachinery itself, k8s-upgradeaware-response.patch) to log theirs; see conftamer/contexttrack/README.md. Nothing is logged unless
 # CONFTAMER_EVENTS is set.
-COPY conftamer/contexttrack/go-inlibrary.patch conftamer/contexttrack/k8s-pathrecorder-route.patch \
+COPY conftamer/contexttrack/go-inlibrary.patch conftamer/contexttrack/debug/go-keylog.patch \
+     conftamer/contexttrack/k8s-pathrecorder-route.patch \
      conftamer/contexttrack/go-restful-route.patch conftamer/contexttrack/grpc-route.patch \
      conftamer/contexttrack/grpc-client.patch conftamer/contexttrack/x-net-http2-server.sh \
      conftamer/contexttrack/x-net-http2-client.sh conftamer/contexttrack/k8s-upgradeaware-response.patch /patches/
-RUN cd /usr/local/go && patch -p4 < /patches/go-inlibrary.patch
+# (go-keylog.patch: crypto/tls appends each connection's TLS secrets to $CONFTAMER_KEYLOG, if set, so packet
+# captures can be decrypted)
+RUN cd /usr/local/go && patch -p4 < /patches/go-inlibrary.patch && patch -p4 < /patches/go-keylog.patch
 COPY golang.org-x-tools/gopls/conftamer/stacklog/ /golang.org-x-tools/gopls/conftamer/stacklog/
 COPY dump_ancestors/argmatch/ /dump_ancestors/argmatch/
 # (argmatch's -plumbing default: the conftamer checkout next to argmatch's)
