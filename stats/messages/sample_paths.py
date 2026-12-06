@@ -23,6 +23,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../comptool"))
 import message_paths as mp  # noqa: E402  (paramtrack's comptool/: the graph and its paths)
 import path_influence  # noqa: E402  (comptool/: the keys that influence the paths' messages)
+import path_format  # noqa: E402  (comptool/: a path's text a message per line)
 
 
 def route(p):
@@ -60,12 +61,9 @@ def sample(paths, per_length):
 
 def path_lines(g, p):
     """A path's messages, a line each (mp.label), an edge's annotations (mp.via_text, only the pairs of concrete
-    messages the path can be on: mp.path_pairs) on an indented [...] line before the message it leads to"""
-    lines, pairs = [], mp.path_pairs(g, p)
-    for j, n in enumerate(p):
-        via = mp.via_text(g, p[j - 1], n, pairs[j - 1]) if j else ""
-        lines += ([f"      [{via}]"] if via else []) + [f"    {mp.label(n)}"]
-    return lines
+    messages the path can be on: mp.path_pairs) on an indented [...] line before the message it leads to: its
+    message_paths.txt line (mp.path_text) as path_format.to_lines lays it out, indented four spaces"""
+    return ["    " + x for x in path_format.to_lines(mp.path_text(g, p))]
 
 
 def main():
