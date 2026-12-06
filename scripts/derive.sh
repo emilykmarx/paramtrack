@@ -2,7 +2,7 @@
 # A finished paramtrack run's derived outputs (as results/runs/RUNS.md's full runs have them), in the run directory:
 # - matrices/: pmtool/evidence_matrix.py per module (sent, with --extra-info, and --received), messages/param_receive.py;
 # - argmatch_stats/: stats/argmatch/argmatch_stats.py, comparing the run with --compare's runs, if any (with matrices/' --extra-info counts);
-# - paths/: comptool/message_paths.py, stats/messages/{path_stats,sample_paths (--influence),stream_edges,path_ends}.py,
+# - paths/: comptool/message_paths.py (--influence), stats/messages/{path_stats,sample_paths (--influence),stream_edges,path_ends (--influence)}.py,
 #   all from one build of the graph (stats/messages/paths_outputs.py);
 # - unmatched/: stats/messages/unmatched_messages.py;
 # - matrices/refined/: the final refined param-send matrix per module, combining the run's repeated refinematches runs

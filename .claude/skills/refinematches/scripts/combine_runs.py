@@ -23,6 +23,7 @@ change the policy.
 import argparse
 import collections
 import csv
+import math
 import os
 import re
 import subprocess
@@ -50,7 +51,8 @@ def score(weights_per_run):
     """weights_per_run: one entry per run: the row's weight in that run, None if unweighted there, or absent (the
     run doesn't have the row) as the string "absent". Returns the pooled score."""
     ws = [0.0 if w == "absent" else (UNWEIGHTED if w is None else w) for w in weights_per_run]
-    return sum(ws) / len(ws) if ws else 0.0
+    return math.fsum(ws) / len(ws) if ws else 0.0  # (fsum: exact, so a score at SCORE_MIN passes on every Python;
+    # plain sum() is compensated only from 3.12 on, e.g. ten weights summing to 3.5 gave 0.34999... on 3.10)
 
 
 def keep(weights_per_run):

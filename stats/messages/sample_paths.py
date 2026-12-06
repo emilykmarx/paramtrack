@@ -22,7 +22,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../comptool"))
 import message_paths as mp  # noqa: E402  (paramtrack's comptool/: the graph and its paths)
-import path_influence  # noqa: E402  (comptool/: the sections that influence the paths' messages)
+import path_influence  # noqa: E402  (comptool/: the keys that influence the paths' messages)
 
 
 def route(p):
@@ -75,10 +75,12 @@ def main():
     ap.add_argument("--min-length", type=int, default=4, help="shortest length sampled (default %(default)s, as "
                                                                "message_paths.py's)")
     ap.add_argument("--out", required=True, help="the sample (text)")
-    ap.add_argument("--influence", help="also write the config sections that influence each sampled path's messages "
-                                        "here (path_influence.py), with the same path IDs")
+    ap.add_argument("--influence", help="also write the keys that influence each sampled path's messages here "
+                                        "(path_influence.py), with the same path IDs")
+    ap.add_argument("--matrix", choices=path_influence.MATRICES, default="refined",
+                    help="with --influence, the param-send matrices it reads (path_influence.py; default %(default)s)")
     a = ap.parse_args()
-    g = mp.build_from_args(a, params=bool(a.influence))
+    g = mp.build_from_args(a, sent_labels=bool(a.influence))
     picked = sample((p for p in mp.maximal_paths(g) if len(p) >= a.min_length), a.per_length)
     lines = [f"# Sampled paths (stats/messages/sample_paths.py --run {a.run}): up to {a.per_length} per length, "
              "each with a route no earlier sample has where possible, and the most messages no earlier sample has", ""]
@@ -92,12 +94,13 @@ def main():
     open(a.out, "w").write("\n".join(lines))
     print(f"wrote {a.out}: {sum(len(ps) for ps in picked.values())} paths")
     if a.influence:
-        lines = [f"# Config sections influencing the sampled paths' messages (stats/messages/sample_paths.py --run "
-                 f"{a.run} --influence; path IDs as in {os.path.basename(a.out)}; see path_influence.py for the rules)",
-                 ""]
+        inf = path_influence.Influence(g, a.run, a.matrix)
+        lines = [f"# Keys influencing the sampled paths' messages (stats/messages/sample_paths.py --run {a.run} "
+                 f"--influence --matrix {a.matrix}; path IDs as in {os.path.basename(a.out)}; see path_influence.py "
+                 "for the rules)", ""]
         for length, ps in picked.items():
             for i, (p, _) in enumerate(ps, 1):
-                lines += [f"{length}.{i}"] + path_influence.lines_for(f"{length}.{i}", p, g) + [""]
+                lines += [f"{length}.{i}"] + inf.lines_for(f"{length}.{i}", p) + [""]
         open(a.influence, "w").write("\n".join(lines))
         print(f"wrote {a.influence}")
 

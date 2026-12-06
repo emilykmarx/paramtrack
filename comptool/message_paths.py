@@ -110,6 +110,12 @@ RECEIVER_SPLITS = False  # 8: a node also splits by its receiver's side (its edg
 #                          parameters), tying the receiver's events to the sender's concrete paths: assumes both
 #                          logged the same concrete paths (one shared run). False: the receiver's side annotates the
 #                          node's edges and parameters with its own concrete paths (edge attribute "via")
+SKIP_CALLS = True  # 9: a request's edge to its own response (the responder answering it) is left out for a concrete
+#                    request (atom) all of whose requests (context IDs) led its receiver to send requests of its own
+#                    (calls out: a within-module edge to a sent request), so a path can't skip them: e.g. every Grafana
+#                    POST /grafana/api/ds/query queried Prometheus, so Caddy's request to it reaches its response only
+#                    through that query; kube-apiserver's GET /api/v1/nodes, answered 66 of 68 times from its cache
+#                    without calling etcd, keeps it. False: every request has the edge
 # (Not a decision: the sender's parameters count among a send's edges, SENDER_PARAMS; the design has them)
 SENDER_PARAMS = True
 
@@ -217,7 +223,7 @@ def read_agent_links(specs, min_files=1, min_weight=None):
     return out
 
 
-def build(run, api_ids=None, external=(), params=False, agent_links=None):
+def build(run, api_ids=None, external=(), params=False, agent_links=None, sent_labels=False):
     """The graph (networkx DiGraph) of a run's messages. A node is a group of atoms: a type row of the matching and
     one concrete (method, path) its events have. params: also compute the parameters that directly influence each
     node (param_cells: needed for GROUPING "edges" anyway). Its graph attributes (g.graph) keep, for path_stats.py:
@@ -228,11 +234,13 @@ def build(run, api_ids=None, external=(), params=False, agent_links=None):
     ID)s of its events on that side; "params", node => {"send": {(module, root, section)}, "receive": ...} (with
     params or GROUPING "edges"); "agent_pairs", the (atom, atom) pairs of the agent edges (agent_links: module =>
     {(reply label, later message label): weight}, as read_agent_links reads them), and "agent_modules", (node, node) => the
-    modules whose agent links make that edge; and, to look into the grouping: "refine_log" (refine's splits),
+    modules whose agent links make that edge; with sent_labels, "sent_labels", node => {(module, kind, label)}: the
+    matrices' labels (event_labels) of the node's sender's sent events, e.g. ("prometheus", "Request sent",
+    "GET /16075/prometheus-pr/metrics") (path_influence.py: the param-send matrices' cells); and, to look into the grouping: "refine_log" (refine's splits),
     "node_of" (atom => node) and "protos" (the rows, as merge takes them)"""
     events = []  # (module, side, type, context ID, (method, path), ts)
     labels = collections.defaultdict(set)  # (module, side, type) => its events' labels (side_labels)
-    shown = event_labels(run) if agent_links else {}  # (module, kind, ts, goroutine) => the matrices' label
+    shown = event_labels(run) if agent_links or sent_labels else {}  # (module, kind, ts, goroutine) => the matrices' label
     event_shown = []  # events[i]'s matrices' label, or None
 
     peers = um.Peers(run, external)
@@ -460,11 +468,26 @@ def build(run, api_ids=None, external=(), params=False, agent_links=None):
     g.graph["atoms_of"] = collections.defaultdict(list)  # node => its atoms
     for a, n in node_of.items():
         g.graph["atoms_of"][n].append(a)
+    if sent_labels:
+        g.graph["sent_labels"] = collections.defaultdict(set)
+        for (module, kind, lab), ats in atom_shown.items():
+            if kind.endswith("sent"):
+                for a in ats:
+                    if node_of[a].snd == module:
+                        g.graph["sent_labels"][node_of[a]].add((module, kind, lab))
+    # 9: the request atoms all of whose requests (context IDs, on the receiving side) made calls out
+    called = collections.defaultdict(set)  # request atom => the (module, context ID)s it made calls out in
+    for a, b, (module, _, _) in edges:
+        if protos[a[0]][0] == "request" and protos[b[0]][0] == "request":
+            called[a] |= {(module, cid) for cid, _, _ in edge_paths[(a, b, module)]}
+    always_calls = {a for a, cs in called.items() if cs and not cids.get((a, "rcv"), set()) - cs} if SKIP_CALLS else set()
     g.graph["requests_of"] = collections.defaultdict(set)  # response node => its requests' nodes (request_of)
     for a, qs in request_of.items():
         for q in qs:
-            g.graph["atom_edges"][(node_of[q], node_of[a])].add((q, a))
             g.graph["requests_of"][node_of[a]].add(node_of[q])
+            if q in always_calls:  # (9: no edge to its response)
+                continue
+            g.graph["atom_edges"][(node_of[q], node_of[a])].add((q, a))
             if not g.has_edge(node_of[q], node_of[a]):
                 g.add_edge(node_of[q], node_of[a], via=set())
     # Each type's events per module: how many, and when the first and last were logged
@@ -923,13 +946,22 @@ def maximal_paths(g):
                 yield [n for n, _, _ in stack]
 
 
-def ancestors(g, n):
-    """The nodes from which a path, as maximal_paths allows them (decision 7), reaches n"""
+def ancestors(g, n, atoms=None, states=None):
+    """The nodes from which a path, as maximal_paths allows them (decision 7), reaches n; with atoms (ATOM_CONTEXT),
+    only the paths that reach n at one of those atoms (its concrete messages: e.g. the ones a path through n can be on,
+    path_pairs), so that a node joined to n only through n's other concrete messages isn't one (e.g. Grafana's response
+    to GET /grafana/d/:uid isn't an ancestor of Caddy's response to a .../resources/api/v1/series request, though both
+    are in Caddy's ["/grafana","/grafana/*"] node); with states (ATOM_CONTEXT), from those states, as back takes them
+    (e.g. a path's own states at n: path_influence.Influence.path_states), so that only paths in the same request as
+    that path reach n"""
     if not CONTEXT_PATHS:
         return nx.ancestors(g, n)
     if ATOM_CONTEXT:  # (each atom's state on its own: a node is an ancestor if any reaches it)
         seen = collections.defaultdict(list)  # node => per-atom states it was reached with
-        out, todo = set(), [(n, None)]
+        start = frozenset((a, None, None, (), None) for a in atoms) if atoms is not None else None
+        if states is not None:
+            start = frozenset(states)
+        out, todo = set(), [(n, start)]
         while todo:
             v, state = todo.pop()
             for u in g.predecessors(v):
@@ -1011,7 +1043,7 @@ def add_args(ap):
 
 
 DECISIONS = ("GROUPING", "MERGE_LABELS", "ATOM_CONTEXT", "COMPARE", "AMBIGUOUS", "REFINE", "EMPTY_MERGES", "RECEIVER_PARAMS", "CONTEXT_PATHS", "ENTRY_RESPONSE",
-             "RECEIVER_SPLITS", "SENDER_PARAMS")
+             "RECEIVER_SPLITS", "SENDER_PARAMS", "SKIP_CALLS")
 
 
 def set_decisions(settings):
@@ -1023,12 +1055,13 @@ def set_decisions(settings):
         globals()[name] = {"True": True, "False": False}.get(value, value)
 
 
-def build_from_args(a, params=False):
+def build_from_args(a, params=False, sent_labels=False):
     """build, from add_args' arguments"""
     set_decisions(a.decision)
     g = build(a.run, um.ApiIds(um.read_api_ids(a.api_ids)) if a.api_ids else None,
               um.read_globs(a.external) if a.external else [], params,
-              read_agent_links(a.agent_links, a.agent_links_min, a.agent_links_min_weight) if a.agent_links else None)
+              read_agent_links(a.agent_links, a.agent_links_min, a.agent_links_min_weight) if a.agent_links else None,
+              sent_labels)
     print(f"graph: {g.number_of_nodes()} nodes, {g.number_of_edges()} edges"
           + (f" ({len(g.graph['agent_modules'])} with agent links)" if a.agent_links else ""), file=sys.stderr)
     return g
@@ -1039,19 +1072,35 @@ def main():
     add_args(ap)
     ap.add_argument("--min-length", type=int, default=4, help="shortest path printed, in nodes (default %(default)s)")
     ap.add_argument("--grep", help="only paths whose text matches this regex")
+    ap.add_argument("--influence", help="also write the keys that influence each printed path's messages here "
+                                        "(path_influence.py), the paths numbered by their line in the output, e.g. "
+                                        "\"12.3\" for the 3rd message of line 12's path")
+    ap.add_argument("--matrix", default="refined", help="with --influence, the param-send matrices it reads "
+                                                         "(path_influence.MATRICES; default %(default)s)")
     a = ap.parse_args()
-    g = build_from_args(a)
+    g = build_from_args(a, sent_labels=bool(a.influence))
     rx = re.compile(a.grep) if a.grep else None
     paths = []
     for p in maximal_paths(g):
         if len(p) >= a.min_length:
             text = path_text(g, p)
             if not rx or rx.search(text):
-                paths.append((len(p), text))
+                paths.append((len(p), text, p))
     paths.sort(key=lambda x: (-x[0], x[1]))
-    for n, text in paths:
+    for n, text, _ in paths:
         print(f"{n}: {text}")
     print(f"{len(paths)} paths", file=sys.stderr)
+    if a.influence:
+        import path_influence  # (next to this file; it imports this module, so it gets this one, run as a script too)
+        path_influence.mp = sys.modules[__name__]
+        inf = path_influence.Influence(g, a.run, a.matrix)
+        lines = [f"# Keys influencing the messages of message_paths.py's paths (--run {a.run} --matrix {a.matrix}; "
+                 "path numbers: lines of its output, message_paths.txt; see path_influence.py for the rules)", ""]
+        for i, (_, _, p) in enumerate(paths, 1):
+            lines += [f"{i}"] + inf.lines_for(str(i), p) + [""]
+        with open(a.influence, "w") as f:
+            f.write("\n".join(lines))
+        print(f"wrote {a.influence}", file=sys.stderr)
 
 
 if __name__ == "__main__":

@@ -90,7 +90,7 @@ class HelloExample(unittest.TestCase):
     """splitting/SPLITTING.md's decision 8 by example: GROUPING "edges" (refine), which it is about"""
 
     def setUp(self):
-        for name in ("GROUPING", "RECEIVER_SPLITS", "ENTRY_RESPONSE"):
+        for name in ("GROUPING", "RECEIVER_SPLITS", "ENTRY_RESPONSE", "SKIP_CALLS"):
             self.addCleanup(setattr, mp, name, getattr(mp, name))
         mp.GROUPING = "edges"
 
@@ -162,7 +162,11 @@ server => backend req GET: /msg/2 => /msg/{n} [paths: /msg/2]""")
             self.assertTrue(first.startswith("client => server req"), p)
             self.assertTrue(last.startswith("server => client resp"), p)
             self.assertEqual(first.endswith("[paths: /hello/X]"), last.endswith("[paths: /hello/X]"), p)
-        # (X and Y, each through M1, through M2, and straight to its response)
+        # (X and Y, each through M1 and through M2; not straight to its response: every request called M1 or M2,
+        # SKIP_CALLS)
+        self.assertEqual(paths.count("server => client resp"), 4)
+        mp.SKIP_CALLS = False  # (also straight to its response)
+        paths, _ = hello(SEPARATE, responses=True)
         self.assertEqual(paths.count("server => client resp"), 6)
         mp.ENTRY_RESPONSE = False
         paths, _ = hello(SEPARATE, responses=True)
