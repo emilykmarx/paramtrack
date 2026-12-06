@@ -13,7 +13,7 @@ import subprocess
 import common  # (paramtrack's paths)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CT = "/home/emily/projects/config_tracing"
+CT = os.path.expanduser("~/projects/config_tracing")
 
 GO_MODULE = "github.com/grafana/grafana"
 # Upstream's v13.1.0, the version contexttrack's Grafana patches were made against (prombench ships 11.0.0; the testbed

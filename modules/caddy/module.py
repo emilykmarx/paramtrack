@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CT = "/home/emily/projects/config_tracing"
+CT = os.path.expanduser("~/projects/config_tracing")
 
 GO_MODULE = "github.com/caddyserver/ingress"
 MODULE_DIR = f"{CT}/caddyserver-ingress"

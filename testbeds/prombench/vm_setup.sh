@@ -1,7 +1,7 @@
 #!/bin/bash -e
 
 # Sets up a fresh Ubuntu VM for paramtrack's prombench testbed (../../testbeds.py, upstream.py). Bootstrap:
-#   mkdir -p /home/emily/projects/config_tracing && cd /home/emily/projects/config_tracing &&
+#   mkdir -p $HOME/projects/config_tracing && cd $HOME/projects/config_tracing &&
 #   git clone https://github.com/emilykmarx/paramtrack.git &&
 #   bash paramtrack/testbeds/prombench/vm_setup.sh
 # Then log out and back in. upstream.py clones upstream prometheus/test-infra and builds its infra tool itself.
@@ -17,7 +17,8 @@ UV_VERSION=0.13.12
 ARCH=$(dpkg --print-architecture) # amd64 or arm64
 
 sudo apt-get update
-sudo apt-get install -y curl git ca-certificates
+# (tcpdump: testbeds.PacketCapture; nsenter is util-linux's. zstd: PrombenchVM's fetch)
+sudo apt-get install -y curl git ca-certificates tcpdump zstd
 
 # Go
 curl -fsSL "https://go.dev/dl/go${GO_VERSION}.linux-${ARCH}.tar.gz" -o /tmp/go.tar.gz
@@ -66,7 +67,7 @@ python3 -m playwright install --with-deps chromium
 curl -LsSf "https://astral.sh/uv/${UV_VERSION}/install.sh" | sh
 
 # 2. REPOS
-cd /home/emily/projects/config_tracing
+cd $HOME/projects/config_tracing
 git clone https://github.com/emilykmarx/prometheus.git
 pushd prometheus; git checkout prombench; popd
 git clone https://github.com/emilykmarx/argmatch.git dump_ancestors
@@ -74,12 +75,15 @@ git clone https://github.com/emilykmarx/argmatch.git dump_ancestors
 git clone https://github.com/emilykmarx/golang.org-x-tools.git
 # Caddy's ingress controller, for the prombench-caddyICingress-caddyIC testbed
 git clone https://github.com/emilykmarx/caddyserver-ingress.git
+# main: the contexttrack patches and analysis/plumbing.json the modules' argmatch.Dockerfile copy, and
+# debug/go-keylog.patch (the TLS key logs packet captures are decrypted with)
 git clone https://github.com/emilykmarx/conftamer
-pushd conftamer; git checkout paramtrack-routes; popd  # (contexttrack patches: go-openapi route, received path in "Response sent"; until merged)
 # The Kubernetes API server (modules/kube-apiserver/module.py's MODULE_DIR, outside this directory): v1.31.1, as
 # upstream.py's NODE_IMAGE (blobs fetched on demand: the history is large)
 git clone --filter=blob:none --single-branch --branch conftamer-ancestry https://github.com/emilykmarx/kubernetes.git \
-    /home/emily/go/src/k8s.io/kubernetes
+    $HOME/go/src/k8s.io/kubernetes
+# etcd (modules/etcd/): upstream's v3.5.15, the version the kind node runs (testbeds.py's Etcd.SRC)
+git -c advice.detachedHead=false clone --depth 1 --branch v3.5.15 https://github.com/etcd-io/etcd.git etcd-paramtrack
 # Alertmanager and Grafana (modules/alertmanager/, modules/grafana/): upstream's, at the versions their module.py's
 # MODULE_DIR comments give
 git -c advice.detachedHead=false clone --depth 1 --branch v0.27.0 https://github.com/prometheus/alertmanager.git \

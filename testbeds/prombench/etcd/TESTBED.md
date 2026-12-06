@@ -4,7 +4,7 @@ The module is the cluster's own etcd: kubeadm's static pod `etcd-prombench-contr
 the control-plane node of prombench's kind cluster, on the GCE VM `paramtrack-e2e` (zone `us-central1-b`, project
 `conftamer`): `gcloud compute ssh --zone us-central1-b paramtrack-e2e --project conftamer`. kubectl context
 `kind-prombench`; the node is the docker container `prombench-control-plane` (`docker exec` into it for its files and
-`crictl`). On the VM, the checkouts are under `/home/emily/projects/config_tracing`.
+`crictl`). On the VM, the checkouts are under `$HOME/projects/config_tracing`.
 
 paramtrack's testbed, with `--module etcd` (`Etcd` in `testbeds.py`; its docstring says what it installs), builds etcd
 under argmatch and contexttrack and runs the static pod with that image and the command `etcd

@@ -4,7 +4,7 @@ The concreteconfig skill's module file for Caddy's ingress controller (`github.c
 module's decisions (version, what "the config" is, how its keys are resolved) are in [README.md](README.md); read it
 first.
 
-- **Checkout:** `/home/emily/projects/config_tracing/caddyserver-ingress` (commit faf444a; same path locally and on the
+- **Checkout:** `$HOME/projects/config_tracing/caddyserver-ingress` (commit faf444a; same path locally and on the
   prombench VM). It runs Caddy v2.11.4, from the Go module cache: `go list -m -f '{{.Dir}}'
   github.com/caddyserver/caddy/v2` in the checkout (`$HOME/go/pkg/mod/github.com/caddyserver/caddy/v2@v2.11.4`).
 - **Module, root and format:** `--module caddy` (module.py: `github.com/caddyserver/ingress`, root

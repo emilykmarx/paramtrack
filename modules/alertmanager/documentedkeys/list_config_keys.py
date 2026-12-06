@@ -22,7 +22,7 @@ import os
 import re
 import sys
 
-DEFAULT_DOCS = "/home/emily/projects/config_tracing/alertmanager-paramtrack/docs"
+DEFAULT_DOCS = os.path.expanduser("~/projects/config_tracing/alertmanager-paramtrack/docs")
 
 # (doc, top-level heading => section name, section to start from, output file)
 LISTS = [

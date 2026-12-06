@@ -7,7 +7,7 @@ They are meant to be compared with the full keys the static analysis finds (see 
 and `../../caddy/documentedkeys/README.md`.
 
 ## What "the config" is (and what's in scope)
-Grafana v13.1.0 (`/home/emily/projects/config_tracing/grafana-paramtrack`, tag v13.1.0, commit `b309c9bb3b81`) has
+Grafana v13.1.0 (`$HOME/projects/config_tracing/grafana-paramtrack`, tag v13.1.0, commit `b309c9bb3b81`) has
 these user-written inputs:
 - **Provisioning YAML: in scope.** These files live in the directory named by `[paths] provisioning` (the testbed sets
   it with `GF_PATHS_PROVISIONING`). Each of the four kinds is read from its subdirectory with `go.yaml.in/yaml/v3`
@@ -73,7 +73,7 @@ only the standard library.
 
 ## Rerun
 ```sh
-cd /home/emily/projects/config_tracing/paramtrack/modules/grafana/documentedkeys
+cd $HOME/projects/config_tracing/paramtrack/modules/grafana/documentedkeys
 timeout 60 python3 -I list_provisioning_keys.py   # --grafana-dir <checkout> --out-dir <dir>
 ```
 It runs in under a second and overwrites the lists here.

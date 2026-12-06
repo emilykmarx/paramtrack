@@ -25,8 +25,11 @@ ARG ARGMATCH_OUT=
 ARG ARGMATCH_STATS=false
 # Patch Go's net/http to log HTTP messages, and Caddy's caddyhttp routes to
 # log their routing; see conftamer/contexttrack/README.md. Nothing is logged unless CONFTAMER_EVENTS is set.
-COPY conftamer/contexttrack/go-inlibrary.patch conftamer/contexttrack/caddy-route.patch /patches/
-RUN cd /usr/local/go && patch -p4 < /patches/go-inlibrary.patch
+COPY conftamer/contexttrack/go-inlibrary.patch conftamer/contexttrack/debug/go-keylog.patch \
+     conftamer/contexttrack/caddy-route.patch /patches/
+# (go-keylog.patch: crypto/tls appends each connection's TLS secrets to $CONFTAMER_KEYLOG, if set, so packet
+# captures can be decrypted)
+RUN cd /usr/local/go && patch -p4 < /patches/go-inlibrary.patch && patch -p4 < /patches/go-keylog.patch
 COPY golang.org-x-tools/gopls/conftamer/stacklog/ /golang.org-x-tools/gopls/conftamer/stacklog/
 COPY dump_ancestors/argmatch/ /dump_ancestors/argmatch/
 # (argmatch's -plumbing default: the conftamer checkout next to argmatch's)

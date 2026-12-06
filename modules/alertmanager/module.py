@@ -8,7 +8,7 @@ import json
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CT = "/home/emily/projects/config_tracing"
+CT = os.path.expanduser("~/projects/config_tracing")
 
 GO_MODULE = "github.com/prometheus/alertmanager"
 # Upstream's v0.27.0, the version prombench runs (prombench/manifests/cluster-infra/5a_alertmanager_deployment.yaml)

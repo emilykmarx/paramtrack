@@ -49,7 +49,8 @@ def vm_at(vm, paths, when):
     script = "; ".join(
         f'c=$(git -C {p} rev-list -1 --before="{when}" HEAD 2>/dev/null); '
         f'd=$(git -C {p} describe --tags --always $c 2>/dev/null); echo "{p}|$c|$d"' for p in paths)
-    out = subprocess.run(["gcloud", "compute", "ssh", "--zone", "us-central1-b", vm, "--project", "conftamer",
+    out = subprocess.run(["gcloud", "compute", "ssh", "--zone", testbeds.PrombenchVM.ZONE, vm, "--project",
+                          testbeds.PrombenchVM.PROJECT,
                           "--command", script], capture_output=True, text=True, timeout=300, check=True).stdout
     got = {}
     for line in out.splitlines():

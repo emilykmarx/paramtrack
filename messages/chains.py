@@ -31,7 +31,7 @@ import sys
 
 import pandas as pd
 
-sys.path.insert(0, "/home/emily/projects/config_tracing/dump_ancestors/argmatch-labels")
+sys.path.insert(0, os.path.expanduser("~/projects/config_tracing/dump_ancestors/argmatch-labels"))
 import join  # noqa: E402  (argmatch-labels' join.py: message_labels)
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))

@@ -7,7 +7,7 @@ import os
 import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CT = "/home/emily/projects/config_tracing"
+CT = os.path.expanduser("~/projects/config_tracing")
 
 GO_MODULE = "github.com/prometheus/prometheus"
 MODULE_DIR = f"{CT}/prometheus"

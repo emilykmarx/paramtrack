@@ -28,12 +28,18 @@ ARG ARGMATCH_OUT=
 ARG ARGMATCH_STATS=false
 # Patch Go's net/http to log HTTP messages, and Kubernetes' copies of its
 # routers (k8s.io/apiserver's PathRecorderMux, go-restful), gRPC (its client: etcd calls) and x/net's HTTP/2 server
-# (which serves the API over HTTP/2) to log theirs; see conftamer/contexttrack/README.md. Nothing is logged unless
+# (which serves the API over HTTP/2) and client (client-go's transport, e.g. the proxy to the kubelets, whose responses
+# net/http logs only through http.Client), and the upgrade proxy's backend response (port-forward, exec: read by
+# apimachinery itself, k8s-upgradeaware-response.patch) to log theirs; see conftamer/contexttrack/README.md. Nothing is logged unless
 # CONFTAMER_EVENTS is set.
-COPY conftamer/contexttrack/go-inlibrary.patch conftamer/contexttrack/k8s-pathrecorder-route.patch \
+COPY conftamer/contexttrack/go-inlibrary.patch conftamer/contexttrack/debug/go-keylog.patch \
+     conftamer/contexttrack/k8s-pathrecorder-route.patch \
      conftamer/contexttrack/go-restful-route.patch conftamer/contexttrack/grpc-route.patch \
-     conftamer/contexttrack/grpc-client.patch conftamer/contexttrack/x-net-http2-server.sh /patches/
-RUN cd /usr/local/go && patch -p4 < /patches/go-inlibrary.patch
+     conftamer/contexttrack/grpc-client.patch conftamer/contexttrack/x-net-http2-server.sh \
+     conftamer/contexttrack/x-net-http2-client.sh conftamer/contexttrack/k8s-upgradeaware-response.patch /patches/
+# (go-keylog.patch: crypto/tls appends each connection's TLS secrets to $CONFTAMER_KEYLOG, if set, so packet
+# captures can be decrypted)
+RUN cd /usr/local/go && patch -p4 < /patches/go-inlibrary.patch && patch -p4 < /patches/go-keylog.patch
 COPY golang.org-x-tools/gopls/conftamer/stacklog/ /golang.org-x-tools/gopls/conftamer/stacklog/
 COPY dump_ancestors/argmatch/ /dump_ancestors/argmatch/
 # (argmatch's -plumbing default: the conftamer checkout next to argmatch's)
@@ -45,10 +51,12 @@ COPY --from=kubernetes . /src/
 RUN --mount=type=cache,target=/root/.cache/go-build \
     cd /src && \
     (cd staging/src/k8s.io/apiserver && patch -p1 < /patches/k8s-pathrecorder-route.patch) && \
+    (cd staging/src/k8s.io/apimachinery && patch -p1 < /patches/k8s-upgradeaware-response.patch) && \
     (cd vendor/github.com/emicklei/go-restful/v3 && patch -p1 < /patches/go-restful-route.patch) && \
     (cd vendor/google.golang.org/grpc && patch -p1 < /patches/grpc-route.patch && \
      patch -p1 < /patches/grpc-client.patch) && \
     sh /patches/x-net-http2-server.sh vendor/golang.org/x/net && \
+    sh /patches/x-net-http2-client.sh vendor/golang.org/x/net && \
     ARGMATCH_FUNC="${ARGMATCH_FUNC}" ARGMATCH_MATCH="${ARGMATCH_MATCH}" ARGMATCH_MATCHFILE="${ARGMATCH_MATCHFILE}" ARGMATCH_STACKLOG="${ARGMATCH_STACKLOG}" ARGMATCH_RECVONLY="${ARGMATCH_RECVONLY}" ARGMATCH_EXACT="${ARGMATCH_EXACT}" ARGMATCH_IGNORECLOSURES="${ARGMATCH_IGNORECLOSURES}" ARGMATCH_IGNORELIBS="${ARGMATCH_IGNORELIBS}" ARGMATCH_IGNORETYPES="${ARGMATCH_IGNORETYPES}" ARGMATCH_DEPTH="${ARGMATCH_DEPTH}" ARGMATCH_MAXELEMS="${ARGMATCH_MAXELEMS}" ARGMATCH_MAXFIELDS="${ARGMATCH_MAXFIELDS}" ARGMATCH_MAXTIME="${ARGMATCH_MAXTIME}" ARGMATCH_MAXMEM="${ARGMATCH_MAXMEM}" ARGMATCH_MAXCALLS="${ARGMATCH_MAXCALLS}" ARGMATCH_CALLINTERVAL="${ARGMATCH_CALLINTERVAL}" ARGMATCH_OUT="${ARGMATCH_OUT}" ARGMATCH_STATS="${ARGMATCH_STATS}" \
     GOFLAGS=-toolexec=/dump_ancestors/argmatch/argmatch CGO_ENABLED=0 GOTOOLCHAIN=local \
     go build -ldflags "-X k8s.io/component-base/version.gitVersion=v1.31.1 -X k8s.io/component-base/version.gitMajor=1 -X k8s.io/component-base/version.gitMinor=31" \

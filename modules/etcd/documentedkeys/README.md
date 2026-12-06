@@ -37,7 +37,7 @@ etcd differs.
 | `local_build_versions.json` | Checkout versions (not written by the script) |
 
 ## Sources
-- `/home/emily/projects/config_tracing/etcd-paramtrack`, tag v3.5.15, commit `9a5533382d84999e4e79642e1ec0f8bfa9b70ba8`:
+- `$HOME/projects/config_tracing/etcd-paramtrack`, tag v3.5.15, commit `9a5533382d84999e4e79642e1ec0f8bfa9b70ba8`:
   - `server/etcdmain/help.go` (`flagsline`): the `etcd --help` text, which the website names as the authoritative,
     up-to-date flag list. Used for the keys, defaults and descriptions.
   - `etcd.conf.yml.sample`: the sample the website links; used for the TLS sections and for YAML list values.
@@ -51,7 +51,7 @@ etcd differs.
 
 ## Rerun
 ```sh
-cd /home/emily/projects/config_tracing/paramtrack/modules/etcd/documentedkeys
+cd $HOME/projects/config_tracing/paramtrack/modules/etcd/documentedkeys
 timeout 120 uv run --with pyyaml python list_config_keys.py   # --etcd DIR, --out FILE
 ```
 Exits non-zero on a duplicate key or a flag whose type can't be read from its default and has no override.

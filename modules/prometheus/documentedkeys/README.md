@@ -3,7 +3,7 @@
 Notes from the session that generated `list_config_keys.py` to list Prometheus' documented keys (from an ad-hoc prompt predating the /documentedkeys skill).
 
 ## Source
-- The input is `/home/emily/projects/config_tracing/prometheus/docs/configuration/configuration.md`.
+- The input is `$HOME/projects/config_tracing/prometheus/docs/configuration/configuration.md`.
 - That checkout is at `v3.2.1-16-g8a4cb4fef`, 16 commits past the v3.2.1 tag. Compare
   it against source from the same checkout, not upstream v3.2.1.
 - The keys come only from the docs. No Go code was read to produce them.

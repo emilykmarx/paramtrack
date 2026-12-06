@@ -35,7 +35,7 @@ Alertmanager differs.
 | `cluster_tls_config_keys.txt` | Keys of the `--cluster.tls-config` file (14) |
 
 ## Sources
-- `docs/configuration.md` and `docs/https.md` in `/home/emily/projects/config_tracing/alertmanager-paramtrack`, tag
+- `docs/configuration.md` and `docs/https.md` in `$HOME/projects/config_tracing/alertmanager-paramtrack`, tag
   v0.27.0, commit `0aa3c2aad14cff039931923ab16b26b7481783b5` (read 2026-11-16). This is the version prombench runs,
   so docs and code match. https://prometheus.io/docs/alerting/latest/configuration/ renders the same markdown for the
   latest release and wasn't needed or fetched.
@@ -44,7 +44,7 @@ Alertmanager differs.
 
 ## Rerun
 ```sh
-cd /home/emily/projects/config_tracing/paramtrack/modules/alertmanager/documentedkeys
+cd $HOME/projects/config_tracing/paramtrack/modules/alertmanager/documentedkeys
 timeout 60 python3 list_config_keys.py   # --docs-dir DIR, --out-dir DIR; prints counts and recursion cuts to stderr
 ```
 It exits non-zero if a section has more than one candidate code block or a key is listed twice.

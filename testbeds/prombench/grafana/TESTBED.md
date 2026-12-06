@@ -3,7 +3,7 @@
 The module runs as the deployment `grafana-core` in namespace `default`, in prombench's kind cluster on the GCE VM
 `paramtrack-e2e` (zone `us-central1-b`, project `conftamer`): `gcloud compute ssh --zone us-central1-b paramtrack-e2e
 --project conftamer`. kubectl context `kind-prombench`. On the VM, the checkouts are under
-`/home/emily/projects/config_tracing`.
+`$HOME/projects/config_tracing`.
 
 paramtrack's testbed, with `--module grafana` (`Grafana` in `testbeds.py`; its docstring says what it installs and
 where), builds Grafana under argmatch and contexttrack, deploys prombench if the VM has no cluster (or an older

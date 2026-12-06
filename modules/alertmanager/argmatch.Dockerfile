@@ -30,9 +30,12 @@ ARG ARGMATCH_STATS=false
 # their routes: prometheus/common/route (the UI, /-/ready, /-/reload, ...) and go-openapi/runtime's (the go-swagger
 # generated /api/v2, where Prometheus posts alerts); see conftamer/contexttrack/README.md. Nothing is logged unless
 # CONFTAMER_EVENTS is set.
-COPY conftamer/contexttrack/go-inlibrary.patch conftamer/contexttrack/prometheus-common-route.patch \
+COPY conftamer/contexttrack/go-inlibrary.patch conftamer/contexttrack/debug/go-keylog.patch \
+     conftamer/contexttrack/prometheus-common-route.patch \
      conftamer/contexttrack/go-openapi-route.patch /patches/
-RUN cd /usr/local/go && patch -p4 < /patches/go-inlibrary.patch
+# (go-keylog.patch: crypto/tls appends each connection's TLS secrets to $CONFTAMER_KEYLOG, if set, so packet
+# captures can be decrypted)
+RUN cd /usr/local/go && patch -p4 < /patches/go-inlibrary.patch && patch -p4 < /patches/go-keylog.patch
 COPY golang.org-x-tools/gopls/conftamer/stacklog/ /golang.org-x-tools/gopls/conftamer/stacklog/
 COPY dump_ancestors/argmatch/ /dump_ancestors/argmatch/
 # (argmatch's -plumbing default: the conftamer checkout next to argmatch's)

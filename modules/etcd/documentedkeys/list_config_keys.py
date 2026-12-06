@@ -25,7 +25,7 @@ import sys
 import yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_ETCD = "/home/emily/projects/config_tracing/etcd-paramtrack"
+DEFAULT_ETCD = os.path.expanduser("~/projects/config_tracing/etcd-paramtrack")
 WEBSITE = os.path.join(HERE, "raw", "website-v3.5-configuration.md")
 
 # Flags that aren't config settings (help.go's usageline, not flagsline, has these; listed to be safe)

@@ -7,7 +7,7 @@ import time
 
 # Where the other checkouts are: the one place paramtrack, stats/ and the skills name them (paramtrack moved out of
 # golang.org-x-tools on 2026-11-18; gopls conftamer and configkeys stayed there)
-CT = "/home/emily/projects/config_tracing"
+CT = os.path.expanduser("~/projects/config_tracing")
 REPO = os.path.dirname(os.path.abspath(__file__))  # this repo (paramtrack)
 GOPLS = f"{CT}/golang.org-x-tools/gopls"
 QUERYGRAPH = f"{GOPLS}/internal/cmd/conftamer/querygraph"
